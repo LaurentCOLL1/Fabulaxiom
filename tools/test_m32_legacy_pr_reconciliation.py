@@ -935,5 +935,22 @@ class Pr35ContinuityNoReplay(unittest.TestCase):
         for task in ("M32-007", "M32-050", "M32-078"):
             self.assertIn(f"- [ ] **{task}**", checklist)
 
+class Pr35BuildCiNoReplay(unittest.TestCase):
+    def test_46_historical_build_ci_no_replay_scope(self):
+        report = (ROOT / "docs/qualification/M3_2_PR35_BUILD_CI_NO_REPLAY_20261128.md").read_text(encoding="utf-8")
+        for marker in ("KEEP_CURRENT_NO_REPLAY", "SOURCE_ONLY_CANDIDATE_UNQUALIFIED", "NO_RUNTIME_ADMISSION", "39 noms", "88 actuels", "18 noms communs", "21 historiques absents", "aucun ancien test exécuté", "12/84", "72 autres"):
+            self.assertIn(marker, report)
+        cargo = (ROOT / "src-tauri/Cargo.toml").read_text(encoding="utf-8")
+        build = (ROOT / "src-tauri/build.rs").read_text(encoding="utf-8")
+        workflow = (ROOT / ".github/workflows/m0-ci.yml").read_text(encoding="utf-8")
+        self.assertNotIn("m32-isolated-preflight", cargo)
+        self.assertNotIn("CARGO_FEATURE_M32_ISOLATED_PREFLIGHT", build)
+        self.assertNotIn("--features m32-isolated-preflight", workflow)
+        self.assertIn("m32-synthetic-preview", cargo)
+        self.assertIn("m32-g3-owned-ram-toy", cargo)
+        checklist = CHECKLIST.read_text(encoding="utf-8")
+        for task in ("M32-007", "M32-050", "M32-078"):
+            self.assertIn(f"- [ ] **{task}**", checklist)
+
 if __name__ == "__main__":
     unittest.main()
