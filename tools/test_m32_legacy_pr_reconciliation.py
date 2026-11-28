@@ -897,5 +897,34 @@ class Pr35TwoAbsentRustSourceOnly(unittest.TestCase):
                 self.guard(report, audit, checklist.replace(f"- [ ] **{task}**",
                                                              f"- [x] **{task}**"))
 
+
+class Pr35SqlNoReplay(unittest.TestCase):
+    """Read-only Git object reconstruction; never execute SQL or an old module."""
+    def test_43_comment_only_change_retains_historical_sql_bytes(self):
+        import hashlib
+        path = ROOT / "src-tauri/sql/m3_2_chronology_decisions_candidate.sql"
+        current = path.read_text(encoding="utf-8")
+        header = "-- Apply only AFTER the M3.1 v7 candidate in disposable in-memory fixtures\n-- or freshly created runner-owned file fixtures (never operator SQLite)."
+        self.assertEqual(current.count(header), 1)
+        historic = current.replace(header, "-- Apply only AFTER the M3.1 v7 candidate in disposable in-memory fixtures.")
+        def git_blob(text):
+            raw = text.encode("utf-8")
+            return hashlib.sha1(("blob %d\0" % len(raw)).encode("ascii") + raw).hexdigest()
+        self.assertEqual(git_blob(current), "786dc766769467ab6bf3243971855da31ff0dfbd")
+        self.assertEqual(git_blob(historic), "fbd2a6244e6356a68e4fa707a7395fcbafe0449e")
+        def sql_lines(text):
+            return [line for line in text.splitlines() if line.strip() and not line.lstrip().startswith("--")]
+        self.assertEqual(sql_lines(current), sql_lines(historic))
+        self.assertEqual(len(sql_lines(current)), 108)
+        self.assertIn("Never register as an automatic migration", current)
+
+    def test_44_no_replay_disposition_is_not_admission(self):
+        report = (ROOT / "docs/qualification/M3_2_PR35_SQL_NO_REPLAY_20261128.md").read_text(encoding="utf-8")
+        for marker in ("KEEP_CURRENT_NO_REPLAY", "SOURCE_ONLY_CANDIDATE_UNQUALIFIED", "NO_RUNTIME_ADMISSION", "NO_SQL_EXECUTION", "M32-007 [ ]", "M32-050 [ ]", "M32-078 [ ]"):
+            self.assertIn(marker, report)
+        checklist = CHECKLIST.read_text(encoding="utf-8")
+        for task in ("M32-007", "M32-050", "M32-078"):
+            self.assertIn(f"- [ ] **{task}**", checklist)
+
 if __name__ == "__main__":
     unittest.main()
