@@ -410,6 +410,39 @@
         "operator_acceptance": false,
         "writer_admission": false,
         "source_ci_status": "NOT_RUN_CANDIDATE"
+      },
+      "pr35_sql_no_replay_20261128": {
+        "date": "2026-11-28",
+        "source_main": "f06fcb2cbce05955b59c791cf763cc2a84c2bcd3",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "identical_sql_paths": 5,
+        "comment_only_sql_paths": 1,
+        "sql_path": "src-tauri/sql/m3_2_chronology_decisions_candidate.sql",
+        "old_blob": "fbd2a6244e6356a68e4fa707a7395fcbafe0449e",
+        "current_blob": "786dc766769467ab6bf3243971855da31ff0dfbd",
+        "nonblank_noncomment_lines": 108,
+        "exact_text_reconstruction": true,
+        "disposition": "KEEP_CURRENT_NO_REPLAY",
+        "report": "docs/qualification/M3_2_PR35_SQL_NO_REPLAY_20261128.md",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr215_tree_reaudit_20261128": {
+        "source_main": "f06fcb2cbce05955b59c791cf763cc2a84c2bcd3",
+        "old_head": "8203b7323877edc87ffabaad1694c52d2523023d",
+        "paths": 23,
+        "identical": 6,
+        "divergent": 17,
+        "absent": 0,
+        "changed_continuity_blobs": 9,
+        "technical_review_blobs_unchanged": 4,
+        "report": "docs/qualification/M3_2_PR215_TREE_REAUDIT_20261128.md",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false,
+        "source_ci_status": "NOT_RUN_CANDIDATE"
       }
     },
     {
@@ -2096,6 +2129,24 @@
         "operator_acceptance": false,
         "writer_admission": false,
         "source_ci_status": "NOT_RUN_CANDIDATE"
+      },
+      "pr35_sql_no_replay_20261128": {
+        "date": "2026-11-28",
+        "source_main": "f06fcb2cbce05955b59c791cf763cc2a84c2bcd3",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "identical_sql_paths": 5,
+        "comment_only_sql_paths": 1,
+        "sql_path": "src-tauri/sql/m3_2_chronology_decisions_candidate.sql",
+        "old_blob": "fbd2a6244e6356a68e4fa707a7395fcbafe0449e",
+        "current_blob": "786dc766769467ab6bf3243971855da31ff0dfbd",
+        "nonblank_noncomment_lines": 108,
+        "exact_text_reconstruction": true,
+        "disposition": "KEEP_CURRENT_NO_REPLAY",
+        "report": "docs/qualification/M3_2_PR35_SQL_NO_REPLAY_20261128.md",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -3513,6 +3564,17 @@
         "real_ollama_attested": false,
         "new_head_ci_and_postmain_required": true,
         "requalify_on_live_integration": true
+      },
+      "registry_qualified_20261128_pr440": {
+        "source_run": 46128070391,
+        "source_head": "a478955cbeb76aa48bfbc9e828f26895332f0fa7",
+        "postmain_run": 46145278732,
+        "postmain_sha": "f06fcb2cbce05955b59c791cf763cc2a84c2bcd3",
+        "postmain_job": 140979868107,
+        "postmain_conclusion": "completed_success",
+        "scope": "UNMOUNTED_FICTIONAL_RAM_ACCESSIBILITY_AND_LOADED_OFFLINE_DESIGN_ONLY",
+        "operator_acceptance": false,
+        "writer_admitted": false
       }
     },
     {
@@ -3709,6 +3771,19 @@
       "registry_reconciliation_20261128_pr439": {
         "source_main": "215600b328f982521d4e957b9d9551338b9e9f2b",
         "postmain_run": 46125365604,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34,
+          "SCOPED_EVIDENCE_REQUIRED": 10
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "registry_reconciliation_20261128_pr440": {
+        "source_main": "f06fcb2cbce05955b59c791cf763cc2a84c2bcd3",
+        "postmain_run": 46145278732,
         "closed_scoped": 21,
         "open_not_accepted": 83,
         "gate_open_counts": {
