@@ -500,6 +500,34 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_historical_docs_archive_20261128": {
+        "date": "2026-11-28",
+        "source_main": "0578020c8b0eac4459fe8939b80032dc02017322",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "paths": 26,
+        "disposition": "ARCHIVE_AT_OLD_SHA_NO_REPLAY",
+        "review_scope": "TREE_SHA_AND_DOCUMENT_OPENING_END_SCOPE_ONLY",
+        "full_assertion_review": false,
+        "report": "docs/qualification/M3_2_PR35_HISTORICAL_DOCS_ARCHIVE_20261128.md",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_build_ci_postmain_qualification_20261128": {
+        "source_run": 46164864107,
+        "source_head": "a9ade5553201fdd1ac2042959c7ec251b9b42818",
+        "postmain_run": 46166276075,
+        "postmain_sha": "0578020c8b0eac4459fe8939b80032dc02017322",
+        "postmain_job": 141044400698,
+        "named_tests": [
+          "test_46_historical_build_ci_no_replay_scope"
+        ],
+        "result": "SUCCESS_SOURCE_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -2261,6 +2289,34 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_historical_docs_archive_20261128": {
+        "date": "2026-11-28",
+        "source_main": "0578020c8b0eac4459fe8939b80032dc02017322",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "paths": 26,
+        "disposition": "ARCHIVE_AT_OLD_SHA_NO_REPLAY",
+        "review_scope": "TREE_SHA_AND_DOCUMENT_OPENING_END_SCOPE_ONLY",
+        "full_assertion_review": false,
+        "report": "docs/qualification/M3_2_PR35_HISTORICAL_DOCS_ARCHIVE_20261128.md",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_build_ci_postmain_qualification_20261128": {
+        "source_run": 46164864107,
+        "source_head": "a9ade5553201fdd1ac2042959c7ec251b9b42818",
+        "postmain_run": 46166276075,
+        "postmain_sha": "0578020c8b0eac4459fe8939b80032dc02017322",
+        "postmain_job": 141044400698,
+        "named_tests": [
+          "test_46_historical_build_ci_no_replay_scope"
+        ],
+        "result": "SUCCESS_SOURCE_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -3924,6 +3980,19 @@
       "registry_reconciliation_20261128_pr442": {
         "source_main": "c0e3b3ca0b54195c61e3db2a8da87a97f5e05f0d",
         "postmain_run": 46162790596,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34,
+          "SCOPED_EVIDENCE_REQUIRED": 10
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "registry_reconciliation_20261128_pr443": {
+        "source_main": "0578020c8b0eac4459fe8939b80032dc02017322",
+        "postmain_run": 46166276075,
         "closed_scoped": 21,
         "open_not_accepted": 83,
         "gate_open_counts": {
