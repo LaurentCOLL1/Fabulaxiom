@@ -969,5 +969,28 @@ class Pr35HistoricalDocsArchive(unittest.TestCase):
         for task in ("M32-007", "M32-050", "M32-078"):
             self.assertIn(f"- [ ] **{task}**", checklist)
 
+class Pr35AbsentCodeNoReplay(unittest.TestCase):
+    def test_48_absent_code_no_bulk_replay_scope(self):
+        import re
+        report = (ROOT / "docs/qualification/M3_2_PR35_ABSENT_CODE_NO_REPLAY_20261128.md").read_text(encoding="utf-8")
+        audit = (ROOT / "docs/qualification/M3_2_PR35_84_PATH_TREE_AUDIT_20261121.md").read_text(encoding="utf-8")
+        expected = dict(re.findall(r"\| `((?:tools/[^`]+\.py|src-tauri/src/[^`]+\.rs))` \| `([a-f0-9]{40})` \| ABSENT \| ABSENT", audit))
+        observed = dict(re.findall(r"\| `((?:tools/[^`]+\.py|src-tauri/src/[^`]+\.rs))` \| `([a-f0-9]{40})` \| ARCHIVE_CODE_NO_BULK_REPLAY", report))
+        self.assertEqual(len(expected), 42)
+        self.assertEqual(observed, expected)
+        workflow = (ROOT / ".github/workflows/m0-ci.yml").read_text(encoding="utf-8")
+        tests = [path for path in observed if path.startswith("tools/test_")]
+        self.assertEqual(len(tests), 20)
+        for path in observed:
+            self.assertFalse((ROOT / path).exists(), path)
+        for path in tests:
+            self.assertNotIn(path.rsplit("/", 1)[-1], workflow)
+        self.assertNotIn("--features m32-isolated-preflight", workflow)
+        for marker in ("SOURCE_ONLY_CANDIDATE_UNQUALIFIED", "NO_SEMANTIC_EQUIVALENCE", "NO_RUNTIME_ADMISSION", "écarts de couverture toujours ouverts", "80/84", "4 autres chemins"):
+            self.assertIn(marker, report)
+        checklist = CHECKLIST.read_text(encoding="utf-8")
+        for task in ("M32-007", "M32-050", "M32-078"):
+            self.assertIn(f"- [ ] **{task}**", checklist)
+
 if __name__ == "__main__":
     unittest.main()
