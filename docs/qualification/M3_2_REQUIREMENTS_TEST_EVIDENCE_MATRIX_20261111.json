@@ -443,6 +443,33 @@
         "operator_acceptance": false,
         "writer_admission": false,
         "source_ci_status": "NOT_RUN_CANDIDATE"
+      },
+      "pr35_continuity_no_replay_20261128": {
+        "date": "2026-11-28",
+        "source_main": "4af608fdb027375738d60a1ae9814c7eab57b4d6",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "paths": 2,
+        "disposition": "KEEP_CURRENT_NO_REPLAY",
+        "report": "docs/qualification/M3_2_PR35_CONTINUITY_NO_REPLAY_20261128.md",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_sql_postmain_qualification_20261128": {
+        "source_run": 46149744188,
+        "source_head": "191cc969af6081e65f115f0f95a8ccd5472a1150",
+        "postmain_run": 46159396915,
+        "postmain_sha": "4af608fdb027375738d60a1ae9814c7eab57b4d6",
+        "postmain_job": 141023085974,
+        "named_tests": [
+          "test_43_comment_only_change_retains_historical_sql_bytes",
+          "test_44_no_replay_disposition_is_not_admission"
+        ],
+        "result": "SUCCESS_SOURCE_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -2147,6 +2174,33 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_continuity_no_replay_20261128": {
+        "date": "2026-11-28",
+        "source_main": "4af608fdb027375738d60a1ae9814c7eab57b4d6",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "paths": 2,
+        "disposition": "KEEP_CURRENT_NO_REPLAY",
+        "report": "docs/qualification/M3_2_PR35_CONTINUITY_NO_REPLAY_20261128.md",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_sql_postmain_qualification_20261128": {
+        "source_run": 46149744188,
+        "source_head": "191cc969af6081e65f115f0f95a8ccd5472a1150",
+        "postmain_run": 46159396915,
+        "postmain_sha": "4af608fdb027375738d60a1ae9814c7eab57b4d6",
+        "postmain_job": 141023085974,
+        "named_tests": [
+          "test_43_comment_only_change_retains_historical_sql_bytes",
+          "test_44_no_replay_disposition_is_not_admission"
+        ],
+        "result": "SUCCESS_SOURCE_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -3784,6 +3838,19 @@
       "registry_reconciliation_20261128_pr440": {
         "source_main": "f06fcb2cbce05955b59c791cf763cc2a84c2bcd3",
         "postmain_run": 46145278732,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34,
+          "SCOPED_EVIDENCE_REQUIRED": 10
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "registry_reconciliation_20261128_pr441": {
+        "source_main": "4af608fdb027375738d60a1ae9814c7eab57b4d6",
+        "postmain_run": 46159396915,
         "closed_scoped": 21,
         "open_not_accepted": 83,
         "gate_open_counts": {

@@ -926,5 +926,14 @@ class Pr35SqlNoReplay(unittest.TestCase):
         for task in ("M32-007", "M32-050", "M32-078"):
             self.assertIn(f"- [ ] **{task}**", checklist)
 
+class Pr35ContinuityNoReplay(unittest.TestCase):
+    def test_45_historical_continuity_no_replay_scope(self):
+        report = (ROOT / "docs/qualification/M3_2_PR35_CONTINUITY_NO_REPLAY_20261128.md").read_text(encoding="utf-8")
+        for marker in ("KEEP_CURRENT_NO_REPLAY", "SOURCE_ONLY_CANDIDATE_UNQUALIFIED", "NO_RUNTIME_ADMISSION", "b24b245b02c423f26f1a2315de0a6110a724eca0", "0d05054b5bb5d7e7bbcffab846d09285f3272067", "d3ac1ab64b5f4957c6ed18d83074ffa8b2271dc1", "7c40a36d3e55f59a75a469da0fea2ebb43cea2e3", "main.protected=false", "bypass=[]", "76 autres"):
+            self.assertIn(marker, report)
+        checklist = CHECKLIST.read_text(encoding="utf-8")
+        for task in ("M32-007", "M32-050", "M32-078"):
+            self.assertIn(f"- [ ] **{task}**", checklist)
+
 if __name__ == "__main__":
     unittest.main()
