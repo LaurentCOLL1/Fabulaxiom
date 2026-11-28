@@ -992,5 +992,24 @@ class Pr35AbsentCodeNoReplay(unittest.TestCase):
         for task in ("M32-007", "M32-050", "M32-078"):
             self.assertIn(f"- [ ] **{task}**", checklist)
 
+class Pr35FourDivergentCodeNoReplay(unittest.TestCase):
+    def test_49_four_divergent_code_no_bulk_replay_scope(self):
+        report = (ROOT / "docs/qualification/M3_2_PR35_FOUR_DIVERGENT_CODE_NO_REPLAY_20261129.md").read_text(encoding="utf-8")
+        for path, digest in (
+            ("src-tauri/src/lib.rs", "25796459e334f040f7e8ec8e677636f37f6dc947"),
+            ("src-tauri/src/m32_manual_chronology.rs", "c5542fed19b338752563f144a9484a34f9f79688"),
+            ("src/M32ChronologyPreview.tsx", "f57a48f26b4460d9f0aefec23b1880e722a3d860"),
+            ("src/m32ChronologyPreview.test.tsx", "c6aa039d3e8ad0db556dc1a7f53417d82f4c3193"),
+        ):
+            self.assertIn(path, report)
+            self.assertIn(digest, report)
+            # Check the documented blob reference, not a future working-tree freeze.
+            self.assertTrue((ROOT / path).is_file())
+        for marker in ("KEEP_CURRENT_NO_BULK_REPLAY", "SOURCE_ONLY_CANDIDATE_UNQUALIFIED", "NO_SEMANTIC_EQUIVALENCE", "NO_RUNTIME_ADMISSION", "29/29 blocs", "85 lignes", "84/84", "ne clôture PAS M32-050"):
+            self.assertIn(marker, report)
+        checklist = CHECKLIST.read_text(encoding="utf-8")
+        for task in ("M32-007", "M32-050", "M32-078"):
+            self.assertIn(f"- [ ] **{task}**", checklist)
+
 if __name__ == "__main__":
     unittest.main()

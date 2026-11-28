@@ -559,6 +559,36 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_four_divergent_code_no_replay_20261129": {
+        "date": "2026-11-29",
+        "source_main": "17ca4185fab1787df736d92c41b7154122c66495",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "paths": 4,
+        "disposition": "KEEP_CURRENT_NO_BULK_REPLAY",
+        "review_scope": "TREE_SHA_AND_LEXICAL_SOURCE_COMPARISON",
+        "path_dispositions_total": 84,
+        "coverage_gaps_open": true,
+        "full_assertion_review": false,
+        "report": "docs/qualification/M3_2_PR35_FOUR_DIVERGENT_CODE_NO_REPLAY_20261129.md",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_absent_code_postmain_qualification_20261129": {
+        "source_run": 46175629795,
+        "source_head": "3252b479e3c2eee1bb8315ec3ee090a095ebefd1",
+        "postmain_run": 46200023852,
+        "postmain_sha": "17ca4185fab1787df736d92c41b7154122c66495",
+        "postmain_job": 141149898126,
+        "named_tests": [
+          "test_48_absent_code_no_bulk_replay_scope"
+        ],
+        "result": "SUCCESS_SOURCE_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -2379,6 +2409,36 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_four_divergent_code_no_replay_20261129": {
+        "date": "2026-11-29",
+        "source_main": "17ca4185fab1787df736d92c41b7154122c66495",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "paths": 4,
+        "disposition": "KEEP_CURRENT_NO_BULK_REPLAY",
+        "review_scope": "TREE_SHA_AND_LEXICAL_SOURCE_COMPARISON",
+        "path_dispositions_total": 84,
+        "coverage_gaps_open": true,
+        "full_assertion_review": false,
+        "report": "docs/qualification/M3_2_PR35_FOUR_DIVERGENT_CODE_NO_REPLAY_20261129.md",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_absent_code_postmain_qualification_20261129": {
+        "source_run": 46175629795,
+        "source_head": "3252b479e3c2eee1bb8315ec3ee090a095ebefd1",
+        "postmain_run": 46200023852,
+        "postmain_sha": "17ca4185fab1787df736d92c41b7154122c66495",
+        "postmain_job": 141149898126,
+        "named_tests": [
+          "test_48_absent_code_no_bulk_replay_scope"
+        ],
+        "result": "SUCCESS_SOURCE_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -4068,6 +4128,19 @@
       "registry_reconciliation_20261128_pr444": {
         "source_main": "6301c0816faaa002c49dc28325ca47c55cc1e78c",
         "postmain_run": 46172358003,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34,
+          "SCOPED_EVIDENCE_REQUIRED": 10
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "registry_reconciliation_20261129_pr445": {
+        "source_main": "17ca4185fab1787df736d92c41b7154122c66495",
+        "postmain_run": 46200023852,
         "closed_scoped": 21,
         "open_not_accepted": 83,
         "gate_open_counts": {
