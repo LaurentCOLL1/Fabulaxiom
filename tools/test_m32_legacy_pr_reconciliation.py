@@ -952,5 +952,22 @@ class Pr35BuildCiNoReplay(unittest.TestCase):
         for task in ("M32-007", "M32-050", "M32-078"):
             self.assertIn(f"- [ ] **{task}**", checklist)
 
+class Pr35HistoricalDocsArchive(unittest.TestCase):
+    def test_47_historical_docs_archive_scope(self):
+        import re
+        report = (ROOT / "docs/qualification/M3_2_PR35_HISTORICAL_DOCS_ARCHIVE_20261128.md").read_text(encoding="utf-8")
+        audit = (ROOT / "docs/qualification/M3_2_PR35_84_PATH_TREE_AUDIT_20261121.md").read_text(encoding="utf-8")
+        expected = dict(re.findall(r"\| `(docs/qualification/[^`]+)` \| `([a-f0-9]{40})` \| ABSENT \| ABSENT", audit))
+        observed = dict(re.findall(r"\| `(docs/qualification/[^`]+)` \| `([a-f0-9]{40})` \| ARCHIVE_AT_OLD_SHA_NO_REPLAY", report))
+        self.assertEqual(len(expected), 26)
+        self.assertEqual(observed, expected)
+        for path in observed:
+            self.assertFalse((ROOT / path).exists(), path)
+        for marker in ("SOURCE_ONLY_CANDIDATE_UNQUALIFIED", "NO_RUNTIME_ADMISSION", "pas audit intégral", "38/84", "46 autres", "#38635376121"):
+            self.assertIn(marker, report)
+        checklist = CHECKLIST.read_text(encoding="utf-8")
+        for task in ("M32-007", "M32-050", "M32-078"):
+            self.assertIn(f"- [ ] **{task}**", checklist)
+
 if __name__ == "__main__":
     unittest.main()
