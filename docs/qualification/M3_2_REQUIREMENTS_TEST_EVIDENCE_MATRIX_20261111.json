@@ -470,6 +470,36 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_build_ci_no_replay_20261128": {
+        "date": "2026-11-28",
+        "source_main": "c0e3b3ca0b54195c61e3db2a8da87a97f5e05f0d",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "paths": 4,
+        "disposition": "KEEP_CURRENT_NO_REPLAY",
+        "old_named_steps": 39,
+        "current_named_steps": 88,
+        "shared_named_steps": 18,
+        "old_only_named_steps": 21,
+        "report": "docs/qualification/M3_2_PR35_BUILD_CI_NO_REPLAY_20261128.md",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_continuity_postmain_qualification_20261128": {
+        "source_run": 46161676998,
+        "source_head": "160222a703961ae656a1f261c8ae96cf08b33021",
+        "postmain_run": 46162790596,
+        "postmain_sha": "c0e3b3ca0b54195c61e3db2a8da87a97f5e05f0d",
+        "postmain_job": 141033644069,
+        "named_tests": [
+          "test_45_historical_continuity_no_replay_scope"
+        ],
+        "result": "SUCCESS_SOURCE_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -2201,6 +2231,36 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_build_ci_no_replay_20261128": {
+        "date": "2026-11-28",
+        "source_main": "c0e3b3ca0b54195c61e3db2a8da87a97f5e05f0d",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "paths": 4,
+        "disposition": "KEEP_CURRENT_NO_REPLAY",
+        "old_named_steps": 39,
+        "current_named_steps": 88,
+        "shared_named_steps": 18,
+        "old_only_named_steps": 21,
+        "report": "docs/qualification/M3_2_PR35_BUILD_CI_NO_REPLAY_20261128.md",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_continuity_postmain_qualification_20261128": {
+        "source_run": 46161676998,
+        "source_head": "160222a703961ae656a1f261c8ae96cf08b33021",
+        "postmain_run": 46162790596,
+        "postmain_sha": "c0e3b3ca0b54195c61e3db2a8da87a97f5e05f0d",
+        "postmain_job": 141033644069,
+        "named_tests": [
+          "test_45_historical_continuity_no_replay_scope"
+        ],
+        "result": "SUCCESS_SOURCE_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -3851,6 +3911,19 @@
       "registry_reconciliation_20261128_pr441": {
         "source_main": "4af608fdb027375738d60a1ae9814c7eab57b4d6",
         "postmain_run": 46159396915,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34,
+          "SCOPED_EVIDENCE_REQUIRED": 10
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "registry_reconciliation_20261128_pr442": {
+        "source_main": "c0e3b3ca0b54195c61e3db2a8da87a97f5e05f0d",
+        "postmain_run": 46162790596,
         "closed_scoped": 21,
         "open_not_accepted": 83,
         "gate_open_counts": {
