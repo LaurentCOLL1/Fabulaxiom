@@ -619,6 +619,44 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage23_postmain_qualification_20261129": {
+        "source_run": 46238677302,
+        "source_head": "3478c1da4b3b4a162bfc2b4acc8ed434d8a8dd26",
+        "source_job": 141270321345,
+        "postmain_run": 46241214706,
+        "postmain_sha": "09ed4fdccec3391fc226b013d2ba63b87fbcacdf",
+        "postmain_job": 141278208993,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 31,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_nfc_label_search_candidate_20261129": {
+        "source_main": "09ed4fdccec3391fc226b013d2ba63b87fbcacdf",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_NFC_LABEL_SEARCH_20261129.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "matches a composed query against a decomposed fictional label without rewriting it",
+          "matches a decomposed query against a composed fictional label case-insensitively",
+          "does not strip accents or apply compatibility folding in fictional label search",
+          "keeps canonical-equivalent anchor IDs distinct in the ID search and exact selections",
+          "keeps exact revision IDs and historical status independent of canonical label search",
+          "keeps full graph refusal and the selected witness independent of canonical label search"
+        ],
+        "disposition": "TARGETED_MODERN_NFC_LABEL_SEARCH_ONLY",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -2499,6 +2537,44 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage23_postmain_qualification_20261129": {
+        "source_run": 46238677302,
+        "source_head": "3478c1da4b3b4a162bfc2b4acc8ed434d8a8dd26",
+        "source_job": 141270321345,
+        "postmain_run": 46241214706,
+        "postmain_sha": "09ed4fdccec3391fc226b013d2ba63b87fbcacdf",
+        "postmain_job": 141278208993,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 31,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_nfc_label_search_candidate_20261129": {
+        "source_main": "09ed4fdccec3391fc226b013d2ba63b87fbcacdf",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_NFC_LABEL_SEARCH_20261129.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "matches a composed query against a decomposed fictional label without rewriting it",
+          "matches a decomposed query against a composed fictional label case-insensitively",
+          "does not strip accents or apply compatibility folding in fictional label search",
+          "keeps canonical-equivalent anchor IDs distinct in the ID search and exact selections",
+          "keeps exact revision IDs and historical status independent of canonical label search",
+          "keeps full graph refusal and the selected witness independent of canonical label search"
+        ],
+        "disposition": "TARGETED_MODERN_NFC_LABEL_SEARCH_ONLY",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -4233,6 +4309,57 @@
           "keeps a fictional world witness stable across page changes without a cursor"
         ],
         "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "pr35_stage23_postmain_qualification_20261129": {
+        "source_run": 46238677302,
+        "source_head": "3478c1da4b3b4a162bfc2b4acc8ed434d8a8dd26",
+        "source_job": 141270321345,
+        "postmain_run": 46241214706,
+        "postmain_sha": "09ed4fdccec3391fc226b013d2ba63b87fbcacdf",
+        "postmain_job": 141278208993,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 31,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_nfc_label_search_candidate_20261129": {
+        "source_main": "09ed4fdccec3391fc226b013d2ba63b87fbcacdf",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_NFC_LABEL_SEARCH_20261129.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "matches a composed query against a decomposed fictional label without rewriting it",
+          "matches a decomposed query against a composed fictional label case-insensitively",
+          "does not strip accents or apply compatibility folding in fictional label search",
+          "keeps canonical-equivalent anchor IDs distinct in the ID search and exact selections",
+          "keeps exact revision IDs and historical status independent of canonical label search",
+          "keeps full graph refusal and the selected witness independent of canonical label search"
+        ],
+        "disposition": "TARGETED_MODERN_NFC_LABEL_SEARCH_ONLY",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "registry_reconciliation_20261129_pr447": {
+        "source_main": "09ed4fdccec3391fc226b013d2ba63b87fbcacdf",
+        "postmain_run": 46241214706,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34,
+          "SCOPED_EVIDENCE_REQUIRED": 10
+        },
         "requirement_acceptance": false,
         "operator_acceptance": false
       }
