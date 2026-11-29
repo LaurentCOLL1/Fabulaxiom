@@ -188,3 +188,46 @@ describe("M3.2 bounded fictional event explorer, isolated read-only", () => {
     expect(markup).not.toContain('aria-label="Choisir N01 comme premier événement" aria-pressed="true"');
   });
 });
+
+
+describe("M3.2 Stage23 scoped modern pagination decision, invented only", () => {
+  it("covers each fictional ID exactly once across all bounded pages even after input reversal", () => {
+    const reversed = { ...invented, anchors: [...invented.anchors].reverse() };
+    const before = JSON.stringify(reversed);
+    const expected = [...Array.from({ length: 21 }, (_, i) =>
+      "N" + String(i + 1).padStart(2, "0")), "old", "same-name"];
+    const pages = Array.from({ length: 3 }, (_, page) =>
+      derive("", "all", page, empty, reversed).rows.map(row => row.id));
+    expect(pages.map(rows => rows.length)).toEqual([8, 8, 7]);
+    expect(pages.flat()).toEqual(expected);
+    expect(new Set(pages.flat()).size).toBe(23);
+    expect(JSON.stringify(reversed)).toBe(before);
+  });
+  it("keeps the modern 512-anchor ceiling and refuses 513 before exposing any page", () => {
+    const make = (length: number): M32ChronologyProjection => ({
+      ...invented,
+      anchors: Array.from({ length }, (_, i) => ({
+        ...invented.anchors[0], id: "A" + String(i).padStart(3, "0"),
+      })),
+      precedences: [], narration: [],
+    });
+    const bounded = derive("", "all", 63, empty, make(512));
+    expect(bounded.count).toBe(512);
+    expect(bounded.pageCount).toBe(64);
+    expect(bounded.rows.map(row => row.id)).toEqual(
+      Array.from({ length: 8 }, (_, i) => "A" + String(504 + i)));
+    expect(() => derive("A000", "all", 0, empty, make(513))).toThrow();
+    expect(() => derive("", "all", 63, empty, make(513))).toThrow();
+  });
+  it("keeps a fictional world witness stable across page changes without a cursor", () => {
+    const selection = { leftAnchorId: "N01", rightAnchorId: "N03" };
+    const first = derive("", "all", 0, selection);
+    const last = derive("", "all", 2, selection);
+    expect(last.rows.some(row => row.id === "N01")).toBe(false);
+    expect(first.comparison?.relation).toBe("before");
+    expect(last.comparison).toEqual(first.comparison);
+    expect(last.comparison?.witness.map(w => w.precedence_id)).toEqual(["e1", "e2"]);
+    expect(last.source_kind).toBe("invented_only");
+    expect(last.can_write).toBe(false);
+  });
+});
