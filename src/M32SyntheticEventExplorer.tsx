@@ -70,6 +70,9 @@ export function deriveM32Explorer(
   }
   const approved = inspectM32Consultation(snapshot, universeId, selection);
   const normalized = query.trim().toLowerCase();
+  // NFC is a presentation-only comparison of labels; never normalize IDs,
+  // revision filters, the validated graph, or the displayed original text.
+  const normalizedLabelQuery = query.trim().normalize("NFC").toLowerCase().normalize("NFC");
   const anchors = approved.snapshot?.anchors ?? [];
   // Identity suggestions use the entire validated fictional graph, not the
   // currently visible rows; these counts never authenticate provenance.
@@ -101,7 +104,8 @@ export function deriveM32Explorer(
       a.source_revision_id === sourceRevisionId;
     const textMatch = !normalized ||
       a.id.toLowerCase().includes(normalized) ||
-      (a.fictional_label ?? "").toLowerCase().includes(normalized);
+      (a.fictional_label ?? "").normalize("NFC").toLowerCase().normalize("NFC")
+        .includes(normalizedLabelQuery);
     return statusMatch && revisionMatch && textMatch;
   }).sort((a, b) => compareM32IdentityScalars(a.id, b.id));
   const pageCount = Math.max(1, Math.ceil(filtered.length / M32_EXPLORER_PAGE_SIZE));

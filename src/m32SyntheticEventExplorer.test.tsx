@@ -231,3 +231,68 @@ describe("M3.2 Stage23 scoped modern pagination decision, invented only", () => 
     expect(last.can_write).toBe(false);
   });
 });
+
+
+describe("M3.2 Stage24 canonical fictional label search, not identity", () => {
+  const decomposed = "e\u0301clipse";
+  const composed = "Éclipse";
+  const nfcData: M32ChronologyProjection = {
+    ...invented,
+    anchors: invented.anchors.map(a => a.id === "old"
+      ? { ...a, fictional_label: decomposed, source_revision_id: "rev-e\u0301" }
+      : a.id === "same-name"
+        ? { ...a, fictional_label: composed, source_revision_id: "rev-é" }
+        : a),
+  };
+  it("matches a composed query against a decomposed fictional label without rewriting it", () => {
+    const before = JSON.stringify(nfcData);
+    const result = derive("ÉCLIPSE", "historical", 0, empty, nfcData);
+    expect(result.rows.map(r => [r.id, r.label])).toEqual([["old", decomposed]]);
+    expect(JSON.stringify(nfcData)).toBe(before);
+  });
+  it("matches a decomposed query against a composed fictional label case-insensitively", () => {
+    const result = derive("  e\u0301CLIPSE  ", "current", 0, empty, nfcData);
+    expect(result.rows.map(r => [r.id, r.label])).toEqual([["same-name", composed]]);
+    expect(derive("éclipse", "all", 0, empty, nfcData).rows.map(r => r.id))
+      .toEqual(["old", "same-name"]);
+  });
+  it("does not strip accents or apply compatibility folding in fictional label search", () => {
+    expect(derive("eclipse", "all", 0, empty, nfcData).count).toBe(0);
+    const ligatureData = { ...nfcData, anchors: nfcData.anchors.map(a =>
+      a.id === "old" ? { ...a, fictional_label: "o\uFB03ce" } : a) };
+    expect(derive("office", "all", 0, empty, ligatureData).count).toBe(0);
+    expect(derive("o\uFB03ce", "all", 0, empty, ligatureData).rows.map(r => r.id))
+      .toEqual(["old"]);
+  });
+  it("keeps canonical-equivalent anchor IDs distinct in the ID search and exact selections", () => {
+    const data: M32ChronologyProjection = {
+      ...invented, anchors: [
+        { ...invented.anchors[0], id: "clé" },
+        { ...invented.anchors[0], id: "cle\u0301" },
+      ], precedences: [], narration: [],
+    };
+    expect(derive("clé", "all", 0, empty, data).rows.map(r => r.id)).toEqual(["clé"]);
+    expect(derive("cle\u0301", "all", 0, empty, data).rows.map(r => r.id))
+      .toEqual(["cle\u0301"]);
+    expect(derive("", "all", 0, { leftAnchorId: "clé", rightAnchorId: "cle\u0301" }, data)
+      .comparison?.relation).toBe("incomparable");
+  });
+  it("keeps exact revision IDs and historical status independent of canonical label search", () => {
+    const search = (status: "all" | "historical" | "current", revision: string) =>
+      deriveM32Explorer(nfcData, "fiction", empty, "ÉCLIPSE", status, 0, revision);
+    expect(search("historical", "rev-e\u0301").rows.map(r => r.id)).toEqual(["old"]);
+    expect(search("historical", "rev-é").count).toBe(0);
+    expect(search("current", "rev-é").rows.map(r => r.id)).toEqual(["same-name"]);
+    expect(search("all", "rev-e\u0301").rows[0].revision).toBe("rev-e\u0301");
+  });
+  it("keeps full graph refusal and the selected witness independent of canonical label search", () => {
+    const selected = { leftAnchorId: "N01", rightAnchorId: "N03" };
+    const filtered = derive("ÉCLIPSE", "historical", 0, selected, nfcData);
+    expect(filtered.rows.map(r => r.id)).toEqual(["old"]);
+    expect(filtered.comparison?.witness.map(w => w.precedence_id)).toEqual(["e1", "e2"]);
+    const foreign = { ...nfcData, anchors: [...nfcData.anchors,
+      { ...nfcData.anchors[0], id: "foreign", universe_id: "other" }] };
+    expect(() => derive("ÉCLIPSE", "historical", 0, selected, foreign)).toThrow();
+    expect(filtered.can_write).toBe(false);
+  });
+});

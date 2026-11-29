@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=914f1dab0e1e0322de29e15ebbc69bf5acffee15 ; #446 MERGED CI #46201475717 PASS HEAD exact 148289afbc0bef0bcf26e370068cc32ebbb7c01b ; postmain #46231170371 PASS SHA exact main ; date=2026-11-29 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=09ed4fdccec3391fc226b013d2ba63b87fbcacdf ; #447 MERGED CI #46238677302 PASS HEAD exact 3478c1da4b3b4a162bfc2b4acc8ed434d8a8dd26 ; postmain #46241214706 PASS SHA exact main ; date=2026-11-29 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #446 postmain PASS ; registre append-only #38 #7252509262.
-2. M32-007/050 [ ] 84/84 dispositions qualifiées source-only ; Stage23 pagination bornée candidate, autres écarts fonctionnels ouverts ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
+1. #447 postmain PASS ; registre append-only #38 #7255381608.
+2. M32-007/050 [ ] 84/84 dispositions qualifiées source-only ; Stage23 qualifiée suite 31/31 ; Stage24 NFC libellés fictifs candidate, autres écarts ouverts ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
