@@ -589,6 +589,36 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_four_divergent_postmain_qualification_20261129": {
+        "source_run": 46201475717,
+        "source_head": "148289afbc0bef0bcf26e370068cc32ebbb7c01b",
+        "postmain_run": 46231170371,
+        "postmain_sha": "914f1dab0e1e0322de29e15ebbc69bf5acffee15",
+        "postmain_job": 141247071271,
+        "named_tests": [
+          "test_49_four_divergent_code_no_bulk_replay_scope"
+        ],
+        "result": "SUCCESS_SOURCE_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage23_bounded_pagination_candidate_20261129": {
+        "source_main": "914f1dab0e1e0322de29e15ebbc69bf5acffee15",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE23_BOUNDED_PAGINATION_DECISION_20261129.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "covers each fictional ID exactly once across all bounded pages even after input reversal",
+          "keeps the modern 512-anchor ceiling and refuses 513 before exposing any page",
+          "keeps a fictional world witness stable across page changes without a cursor"
+        ],
+        "disposition": "KEEP_MODERN_BOUNDED_ID_PAGING_NO_LEGACY_CURSOR",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -2439,6 +2469,36 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_four_divergent_postmain_qualification_20261129": {
+        "source_run": 46201475717,
+        "source_head": "148289afbc0bef0bcf26e370068cc32ebbb7c01b",
+        "postmain_run": 46231170371,
+        "postmain_sha": "914f1dab0e1e0322de29e15ebbc69bf5acffee15",
+        "postmain_job": 141247071271,
+        "named_tests": [
+          "test_49_four_divergent_code_no_bulk_replay_scope"
+        ],
+        "result": "SUCCESS_SOURCE_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage23_bounded_pagination_candidate_20261129": {
+        "source_main": "914f1dab0e1e0322de29e15ebbc69bf5acffee15",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE23_BOUNDED_PAGINATION_DECISION_20261129.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "covers each fictional ID exactly once across all bounded pages even after input reversal",
+          "keeps the modern 512-anchor ceiling and refuses 513 before exposing any page",
+          "keeps a fictional world witness stable across page changes without a cursor"
+        ],
+        "disposition": "KEEP_MODERN_BOUNDED_ID_PAGING_NO_LEGACY_CURSOR",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -4148,6 +4208,31 @@
           "RUNTIME_NOT_ADMITTED": 34,
           "SCOPED_EVIDENCE_REQUIRED": 10
         },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "registry_reconciliation_20261129_pr446": {
+        "source_main": "914f1dab0e1e0322de29e15ebbc69bf5acffee15",
+        "postmain_run": 46231170371,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34,
+          "SCOPED_EVIDENCE_REQUIRED": 10
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "pr35_stage23_candidate_named_tests_20261129": {
+        "source_main": "914f1dab0e1e0322de29e15ebbc69bf5acffee15",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "covers each fictional ID exactly once across all bounded pages even after input reversal",
+          "keeps the modern 512-anchor ceiling and refuses 513 before exposing any page",
+          "keeps a fictional world witness stable across page changes without a cursor"
+        ],
+        "source_ci_status": "NOT_RUN_CANDIDATE",
         "requirement_acceptance": false,
         "operator_acceptance": false
       }
