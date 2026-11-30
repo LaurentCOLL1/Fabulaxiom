@@ -734,6 +734,44 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_precision_postmain_qualification_20261130": {
+        "source_run": 46438360337,
+        "source_head": "de43852d68af18d86a95fc732ae95859204cb476",
+        "source_job": 141916360166,
+        "postmain_run": 46456498506,
+        "postmain_sha": "a3831fef3a3d333a396d010b838f5cfd4b67e018",
+        "postmain_job": 141980857265,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 50,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_status_sets_candidate_20261130": {
+        "source_main": "a3831fef3a3d333a396d010b838f5cfd4b67e018",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_STATUS_SETS_20261130.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "supports all status subsets without conflating historical subtypes",
+          "intersects status sets with text revision and time kind",
+          "preserves witness and counts even when no status is selected",
+          "rejects invalid duplicate sparse and oversized status sets",
+          "validates the full graph before filtering and does not mutate input",
+          "exposes the missing status combinations through the existing accessible selector"
+        ],
+        "disposition": "TARGETED_MODERN_FICTIONAL_STATUS_SETS",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -2729,6 +2767,44 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_precision_postmain_qualification_20261130": {
+        "source_run": 46438360337,
+        "source_head": "de43852d68af18d86a95fc732ae95859204cb476",
+        "source_job": 141916360166,
+        "postmain_run": 46456498506,
+        "postmain_sha": "a3831fef3a3d333a396d010b838f5cfd4b67e018",
+        "postmain_job": 141980857265,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 50,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_status_sets_candidate_20261130": {
+        "source_main": "a3831fef3a3d333a396d010b838f5cfd4b67e018",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_STATUS_SETS_20261130.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "supports all status subsets without conflating historical subtypes",
+          "intersects status sets with text revision and time kind",
+          "preserves witness and counts even when no status is selected",
+          "rejects invalid duplicate sparse and oversized status sets",
+          "validates the full graph before filtering and does not mutate input",
+          "exposes the missing status combinations through the existing accessible selector"
+        ],
+        "disposition": "TARGETED_MODERN_FICTIONAL_STATUS_SETS",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -4610,6 +4686,57 @@
       "registry_reconciliation_20261130_pr449": {
         "source_main": "a8a1678e9cf502464dfce189a08a1ad5e43ce939",
         "postmain_run": 46352999517,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34,
+          "SCOPED_EVIDENCE_REQUIRED": 10
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "pr35_stage24_precision_postmain_qualification_20261130": {
+        "source_run": 46438360337,
+        "source_head": "de43852d68af18d86a95fc732ae95859204cb476",
+        "source_job": 141916360166,
+        "postmain_run": 46456498506,
+        "postmain_sha": "a3831fef3a3d333a396d010b838f5cfd4b67e018",
+        "postmain_job": 141980857265,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 50,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_status_sets_candidate_20261130": {
+        "source_main": "a3831fef3a3d333a396d010b838f5cfd4b67e018",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_STATUS_SETS_20261130.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "supports all status subsets without conflating historical subtypes",
+          "intersects status sets with text revision and time kind",
+          "preserves witness and counts even when no status is selected",
+          "rejects invalid duplicate sparse and oversized status sets",
+          "validates the full graph before filtering and does not mutate input",
+          "exposes the missing status combinations through the existing accessible selector"
+        ],
+        "disposition": "TARGETED_MODERN_FICTIONAL_STATUS_SETS",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "registry_reconciliation_20261130_pr450": {
+        "source_main": "a3831fef3a3d333a396d010b838f5cfd4b67e018",
+        "postmain_run": 46456498506,
         "closed_scoped": 21,
         "open_not_accepted": 83,
         "gate_open_counts": {
