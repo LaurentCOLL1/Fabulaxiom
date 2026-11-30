@@ -430,3 +430,66 @@ describe("M3.2 Stage24 fictional approximate precision search", () => {
     expect(search("fiction", hostile).rows[0].precision).toBe("<script>fiction</script>");
   });
 });
+
+
+describe("M3.2 Stage24 fictional status sets", () => {
+  const historical = invented.anchors.find(a => a.id === "old")!;
+  const sample: M32ChronologyProjection = {
+    ...invented,
+    anchors: [...invented.anchors, { ...historical, id: "withdrawn", status: "revoked" }],
+  };
+  const filter = (statuses: Parameters<typeof deriveM32Explorer>[4], data = sample,
+    selection = empty, query = "", revision = "", kinds: Parameters<typeof deriveM32Explorer>[7] = undefined,
+    page = 0) => deriveM32Explorer(data, "fiction", selection, query, statuses, page, revision, kinds);
+  it("supports all status subsets without conflating historical subtypes", () => {
+    expect(filter(["revoked", "superseded"]).rows.map(r => r.id)).toEqual(["old", "withdrawn"]);
+    expect(filter(["superseded", "revoked"])).toEqual(filter("historical"));
+    expect(filter("current-or-revoked").count).toBe(23);
+    expect(filter("current-or-superseded").count).toBe(23);
+    expect(filter("revoked").rows.map(r => r.id)).toEqual(["withdrawn"]);
+    expect(filter("superseded").rows.map(r => r.id)).toEqual(["old"]);
+    expect(filter("all").count).toBe(24);
+    expect(filter(["current", "revoked", "superseded"])).toEqual(filter("all"));
+    expect(filter("current")).toEqual(filter(["current"]));
+  });
+  it("intersects status sets with text revision and time kind", () => {
+    expect(filter(["current", "revoked"], sample, empty, "vague", "", ["exact"]).rows.map(r => r.id))
+      .toEqual(["same-name", "withdrawn"]);
+    expect(filter(["current", "revoked"], sample, empty, "vague", "fiction-r1", ["exact"]).rows.map(r => r.id))
+      .toEqual(["withdrawn"]);
+    expect(filter(["revoked"], sample, empty, "vague", "fiction-r1", ["unknown"]).count).toBe(0);
+  });
+  it("preserves witness and counts even when no status is selected", () => {
+    const selection = { leftAnchorId: "N01", rightAnchorId: "N03" };
+    const result = filter([], sample, selection, "", "", undefined, 7);
+    expect(result).toEqual(filter("none", sample, selection, "", "", undefined, 7));
+    expect(result.rows).toEqual([]);
+    expect(result.page).toBe(0);
+    expect(result.status_counts).toEqual({ current: 22, revoked: 1, superseded: 1, total: 24 });
+    expect(result.comparison?.witness.map(w => w.precedence_id)).toEqual(["e1", "e2"]);
+    expect(result.can_write).toBe(false);
+  });
+  it("rejects invalid duplicate sparse and oversized status sets", () => {
+    for (const bad of [null, "__proto__", ["all"], ["active"], ["current", "current"],
+      Array(1), ["current", "revoked", "superseded", "current"]]) {
+      expect(() => filter(bad as never)).toThrow();
+    }
+  });
+  it("validates the full graph before filtering and does not mutate input", () => {
+    const before = JSON.stringify(sample);
+    const requested = Object.freeze(["revoked", "current"] as const);
+    filter(requested);
+    expect(JSON.stringify(sample)).toBe(before);
+    expect(requested).toEqual(["revoked", "current"]);
+    const foreign = { ...sample, anchors: [...sample.anchors,
+      { ...sample.anchors[0], id: "foreign", universe_id: "other" }] };
+    expect(() => filter([], foreign)).toThrow();
+  });
+  it("exposes the missing status combinations through the existing accessible selector", () => {
+    const markup = html(sample);
+    for (const value of ["current-or-revoked", "current-or-superseded", "none"]) {
+      expect(markup).toContain('value="' + value + '"');
+    }
+    expect(markup).toContain("Filtre de statut");
+  });
+});
