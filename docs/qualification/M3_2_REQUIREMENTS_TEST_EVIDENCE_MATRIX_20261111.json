@@ -696,6 +696,44 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_time_kind_postmain_qualification_20261130": {
+        "source_run": 46308217893,
+        "source_head": "da6bfbcc252e6fdb1dcccfc6fd43e5290c888fa0",
+        "source_job": 141488378838,
+        "postmain_run": 46352999517,
+        "postmain_sha": "a8a1678e9cf502464dfce189a08a1ad5e43ce939",
+        "postmain_job": 141630543647,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 44,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_precision_search_candidate_20261130": {
+        "source_main": "a8a1678e9cf502464dfce189a08a1ad5e43ce939",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_PRECISION_SEARCH_20261130.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "finds canonical approximate precision in both Unicode representations",
+          "preserves literal precision and refuses accent stripping",
+          "intersects precision search with status time kind and exact revision",
+          "does not search calendars revisions or inferred dates as precision",
+          "keeps the active witness and global refusal when precision hides anchors",
+          "renders original approximate precision as escaped text"
+        ],
+        "disposition": "TARGETED_MODERN_NFC_APPROXIMATE_PRECISION_SEARCH",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -2653,6 +2691,44 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_time_kind_postmain_qualification_20261130": {
+        "source_run": 46308217893,
+        "source_head": "da6bfbcc252e6fdb1dcccfc6fd43e5290c888fa0",
+        "source_job": 141488378838,
+        "postmain_run": 46352999517,
+        "postmain_sha": "a8a1678e9cf502464dfce189a08a1ad5e43ce939",
+        "postmain_job": 141630543647,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 44,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_precision_search_candidate_20261130": {
+        "source_main": "a8a1678e9cf502464dfce189a08a1ad5e43ce939",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_PRECISION_SEARCH_20261130.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "finds canonical approximate precision in both Unicode representations",
+          "preserves literal precision and refuses accent stripping",
+          "intersects precision search with status time kind and exact revision",
+          "does not search calendars revisions or inferred dates as precision",
+          "keeps the active witness and global refusal when precision hides anchors",
+          "renders original approximate precision as escaped text"
+        ],
+        "disposition": "TARGETED_MODERN_NFC_APPROXIMATE_PRECISION_SEARCH",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -4483,6 +4559,57 @@
       "registry_reconciliation_20261129_pr448": {
         "source_main": "de6e1c11c2129ba0570fa46edea358d61c522915",
         "postmain_run": 46297255085,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34,
+          "SCOPED_EVIDENCE_REQUIRED": 10
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "pr35_stage24_time_kind_postmain_qualification_20261130": {
+        "source_run": 46308217893,
+        "source_head": "da6bfbcc252e6fdb1dcccfc6fd43e5290c888fa0",
+        "source_job": 141488378838,
+        "postmain_run": 46352999517,
+        "postmain_sha": "a8a1678e9cf502464dfce189a08a1ad5e43ce939",
+        "postmain_job": 141630543647,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 44,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_precision_search_candidate_20261130": {
+        "source_main": "a8a1678e9cf502464dfce189a08a1ad5e43ce939",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_PRECISION_SEARCH_20261130.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "finds canonical approximate precision in both Unicode representations",
+          "preserves literal precision and refuses accent stripping",
+          "intersects precision search with status time kind and exact revision",
+          "does not search calendars revisions or inferred dates as precision",
+          "keeps the active witness and global refusal when precision hides anchors",
+          "renders original approximate precision as escaped text"
+        ],
+        "disposition": "TARGETED_MODERN_NFC_APPROXIMATE_PRECISION_SEARCH",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "registry_reconciliation_20261130_pr449": {
+        "source_main": "a8a1678e9cf502464dfce189a08a1ad5e43ce939",
+        "postmain_run": 46352999517,
         "closed_scoped": 21,
         "open_not_accepted": 83,
         "gate_open_counts": {
