@@ -296,3 +296,76 @@ describe("M3.2 Stage24 canonical fictional label search, not identity", () => {
     expect(filtered.can_write).toBe(false);
   });
 });
+
+
+describe("M3.2 Stage24 fictional time-kind filter", () => {
+  const mixed: M32ChronologyProjection = {
+    ...invented,
+    anchors: invented.anchors.map(a => a.id === "N01"
+      ? { ...a, time_kind: "relative" as const }
+      : a.id === "N02"
+        ? { ...a, time_kind: "approximate" as const, calendar_name: "Fiction",
+            precision_text: "saison", fictional_label: "e\u0301clipse", source_revision_id: "r1" }
+        : a.id === "old"
+          ? { ...a, fictional_label: "Éclipse", source_revision_id: "r1" }
+          : a),
+  };
+  const filter = (kinds: Parameters<typeof deriveM32Explorer>[7],
+    data = mixed, selection = empty, query = "", status: "all" | "current" | "historical" = "all",
+    revision = "", page = 0) =>
+      deriveM32Explorer(data, "fiction", selection, query, status, page, revision, kinds);
+  it("defaults to all four fictional time kinds without altering existing pages", () => {
+    expect(filter(undefined)).toEqual(filter(["exact", "approximate", "relative", "unknown"]));
+    expect(filter(undefined).count).toBe(23);
+  });
+  it("filters multiple time kinds in deterministic ID order", () => {
+    expect(filter(["exact", "approximate"]).rows.map(r => r.id))
+      .toEqual(["N02", "old", "same-name"]);
+    expect(filter(["approximate", "exact"]).rows.map(r => r.id))
+      .toEqual(["N02", "old", "same-name"]);
+    expect(filter(["relative"]).rows.map(r => r.id)).toEqual(["N01"]);
+    expect(filter(["unknown"]).count).toBe(19);
+  });
+  it("treats an empty time-kind selection as no rows while preserving the witness", () => {
+    const selection = { leftAnchorId: "N01", rightAnchorId: "N03" };
+    const result = filter([], mixed, selection, "", "all", "", 4);
+    expect(result.rows).toEqual([]);
+    expect(result.count).toBe(0);
+    expect(result.page).toBe(0);
+    expect(result.comparison?.witness.map(w => w.precedence_id)).toEqual(["e1", "e2"]);
+    expect(result.status_counts.total).toBe(23);
+    expect(result.can_write).toBe(false);
+  });
+  it("intersects time kind with status revision and canonical label search", () => {
+    expect(filter(["approximate"], mixed, empty, "ÉCLIPSE", "current", "r1").rows.map(r => r.id))
+      .toEqual(["N02"]);
+    expect(filter(["exact"], mixed, empty, "e\u0301clipse", "historical", "r1").rows.map(r => r.id))
+      .toEqual(["old"]);
+    expect(filter(["exact"], mixed, empty, "ÉCLIPSE", "current", "r1").count).toBe(0);
+  });
+  it("refuses invalid duplicate sparse and oversized time-kind filters", () => {
+    for (const bad of [null, "exact", ["__proto__"], ["exact", "exact"],
+      Array(1), ["exact", "approximate", "relative", "unknown", "exact"]]) {
+      expect(() => filter(bad as never)).toThrow();
+    }
+  });
+  it("refuses a hidden foreign Universe and preserves the original graph", () => {
+    const before = JSON.stringify(mixed);
+    const requested = Object.freeze(["exact", "relative"] as const);
+    filter(requested);
+    expect(JSON.stringify(mixed)).toBe(before);
+    expect(requested).toEqual(["exact", "relative"]);
+    const foreign = { ...mixed, anchors: [...mixed.anchors,
+      { ...mixed.anchors[0], id: "foreign", universe_id: "other" }] };
+    expect(() => filter([], foreign)).toThrow();
+  });
+  it("renders four accessible checked time-kind controls", () => {
+    const markup = html(mixed);
+    expect(markup).toContain("<legend>Types temporels fictifs</legend>");
+    expect(markup.match(/type="checkbox"/g)).toHaveLength(4);
+    for (const label of ["Date fictive exacte", "Période approximative", "Position relative", "Date inconnue"]) {
+      expect(markup).toContain(label);
+    }
+    expect(markup.match(/checked=""/g)).toHaveLength(4);
+  });
+});

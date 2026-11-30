@@ -657,6 +657,45 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_nfc_postmain_qualification_20261129": {
+        "source_run": 46259486273,
+        "source_head": "60f61098cf4f42a15f205ce1765d730bdaf1bf78",
+        "source_job": 141335637906,
+        "postmain_run": 46297255085,
+        "postmain_sha": "de6e1c11c2129ba0570fa46edea358d61c522915",
+        "postmain_job": 141453925346,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 37,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_time_kind_filter_candidate_20261129": {
+        "source_main": "de6e1c11c2129ba0570fa46edea358d61c522915",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_TIME_KIND_FILTER_20261129.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "defaults to all four fictional time kinds without altering existing pages",
+          "filters multiple time kinds in deterministic ID order",
+          "treats an empty time-kind selection as no rows while preserving the witness",
+          "intersects time kind with status revision and canonical label search",
+          "refuses invalid duplicate sparse and oversized time-kind filters",
+          "refuses a hidden foreign Universe and preserves the original graph",
+          "renders four accessible checked time-kind controls"
+        ],
+        "disposition": "TARGETED_MODERN_FICTIONAL_TIME_KIND_MULTI_FILTER",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -2575,6 +2614,45 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_nfc_postmain_qualification_20261129": {
+        "source_run": 46259486273,
+        "source_head": "60f61098cf4f42a15f205ce1765d730bdaf1bf78",
+        "source_job": 141335637906,
+        "postmain_run": 46297255085,
+        "postmain_sha": "de6e1c11c2129ba0570fa46edea358d61c522915",
+        "postmain_job": 141453925346,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 37,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_time_kind_filter_candidate_20261129": {
+        "source_main": "de6e1c11c2129ba0570fa46edea358d61c522915",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_TIME_KIND_FILTER_20261129.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "defaults to all four fictional time kinds without altering existing pages",
+          "filters multiple time kinds in deterministic ID order",
+          "treats an empty time-kind selection as no rows while preserving the witness",
+          "intersects time kind with status revision and canonical label search",
+          "refuses invalid duplicate sparse and oversized time-kind filters",
+          "refuses a hidden foreign Universe and preserves the original graph",
+          "renders four accessible checked time-kind controls"
+        ],
+        "disposition": "TARGETED_MODERN_FICTIONAL_TIME_KIND_MULTI_FILTER",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -4353,6 +4431,58 @@
       "registry_reconciliation_20261129_pr447": {
         "source_main": "09ed4fdccec3391fc226b013d2ba63b87fbcacdf",
         "postmain_run": 46241214706,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34,
+          "SCOPED_EVIDENCE_REQUIRED": 10
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "pr35_stage24_nfc_postmain_qualification_20261129": {
+        "source_run": 46259486273,
+        "source_head": "60f61098cf4f42a15f205ce1765d730bdaf1bf78",
+        "source_job": 141335637906,
+        "postmain_run": 46297255085,
+        "postmain_sha": "de6e1c11c2129ba0570fa46edea358d61c522915",
+        "postmain_job": 141453925346,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 37,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_time_kind_filter_candidate_20261129": {
+        "source_main": "de6e1c11c2129ba0570fa46edea358d61c522915",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_TIME_KIND_FILTER_20261129.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "defaults to all four fictional time kinds without altering existing pages",
+          "filters multiple time kinds in deterministic ID order",
+          "treats an empty time-kind selection as no rows while preserving the witness",
+          "intersects time kind with status revision and canonical label search",
+          "refuses invalid duplicate sparse and oversized time-kind filters",
+          "refuses a hidden foreign Universe and preserves the original graph",
+          "renders four accessible checked time-kind controls"
+        ],
+        "disposition": "TARGETED_MODERN_FICTIONAL_TIME_KIND_MULTI_FILTER",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "registry_reconciliation_20261129_pr448": {
+        "source_main": "de6e1c11c2129ba0570fa46edea358d61c522915",
+        "postmain_run": 46297255085,
         "closed_scoped": 21,
         "open_not_accepted": 83,
         "gate_open_counts": {
