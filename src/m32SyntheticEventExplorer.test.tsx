@@ -369,3 +369,64 @@ describe("M3.2 Stage24 fictional time-kind filter", () => {
     expect(markup.match(/checked=""/g)).toHaveLength(4);
   });
 });
+
+
+describe("M3.2 Stage24 fictional approximate precision search", () => {
+  const raw = "tre\u0300s vague";
+  const sample: M32ChronologyProjection = {
+    ...invented,
+    anchors: invented.anchors.map(a => a.id === "N02"
+      ? { ...a, time_kind: "approximate" as const, calendar_name: "Calendrier secret",
+          fictional_label: null, precision_text: raw, source_revision_id: "rev-précision" }
+      : a.id === "old"
+        ? { ...a, time_kind: "approximate" as const, fictional_label: null,
+            precision_text: "Très vague", source_revision_id: "rev-historique" }
+        : a),
+  };
+  const search = (query: string, data = sample, selection = empty,
+    status: "all" | "current" | "historical" = "all", revision = "",
+    kinds: Parameters<typeof deriveM32Explorer>[7] = ["approximate"]) =>
+      deriveM32Explorer(data, "fiction", selection, query, status, 0, revision, kinds);
+  it("finds canonical approximate precision in both Unicode representations", () => {
+    for (const q of ["TRÈS", "tre\u0300s"]) {
+      expect(search(q).rows.map(r => r.id)).toEqual(["N02", "old"]);
+    }
+  });
+  it("preserves literal precision and refuses accent stripping", () => {
+    const before = JSON.stringify(sample);
+    expect(search("très").rows.map(r => r.precision)).toEqual([raw, "Très vague"]);
+    expect(search("tres").count).toBe(0);
+    expect(JSON.stringify(sample)).toBe(before);
+  });
+  it("intersects precision search with status time kind and exact revision", () => {
+    expect(search("TRÈS", sample, empty, "current", "rev-précision").rows.map(r => r.id))
+      .toEqual(["N02"]);
+    expect(search("TRÈS", sample, empty, "historical", "rev-historique").rows.map(r => r.id))
+      .toEqual(["old"]);
+    expect(search("TRÈS", sample, empty, "current", "rev-Précision").count).toBe(0);
+    expect(search("TRÈS", sample, empty, "all", "", ["exact"]).count).toBe(0);
+  });
+  it("does not search calendars revisions or inferred dates as precision", () => {
+    for (const q of ["Calendrier secret", "rev-précision", "2026-01-01"]) {
+      expect(search(q).count).toBe(0);
+    }
+    expect(search("N02").rows.map(r => r.id)).toEqual(["N02"]);
+  });
+  it("keeps the active witness and global refusal when precision hides anchors", () => {
+    const selected = { leftAnchorId: "N01", rightAnchorId: "N03" };
+    const filtered = search("TRÈS", sample, selected);
+    expect(filtered.comparison?.witness.map(w => w.precedence_id)).toEqual(["e1", "e2"]);
+    const foreign = { ...sample, anchors: [...sample.anchors,
+      { ...sample.anchors[0], id: "foreign", universe_id: "other" }] };
+    expect(() => search("TRÈS", foreign, selected)).toThrow();
+    expect(filtered.can_write).toBe(false);
+  });
+  it("renders original approximate precision as escaped text", () => {
+    const hostile = { ...sample, anchors: sample.anchors.map(a => a.id === "N02"
+      ? { ...a, precision_text: "<script>fiction</script>" } : a) };
+    const markup = html(hostile);
+    expect(markup).toContain("précision : &lt;script&gt;fiction&lt;/script&gt;");
+    expect(markup).not.toContain("<script>fiction</script>");
+    expect(search("fiction", hostile).rows[0].precision).toBe("<script>fiction</script>");
+  });
+});
