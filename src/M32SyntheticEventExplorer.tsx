@@ -9,7 +9,19 @@ import M32ChronologyConsultation, {
 } from "./M32ChronologyConsultation";
 
 /** Unmounted synthetic laboratory explorer, NEVER a source reader or Tauri IPC. */
-export type M32ExplorerFilter = "all" | "current" | "historical" | "revoked" | "superseded";
+export type M32ExplorerStatus = "current" | "revoked" | "superseded";
+export type M32ExplorerFilter = "all" | "current" | "historical" | "revoked" | "superseded"
+  | "current-or-revoked" | "current-or-superseded" | "none";
+const STATUSES: readonly M32ExplorerStatus[] = Object.freeze(["current", "revoked", "superseded"]);
+const STATUS_PRESETS: Readonly<Record<M32ExplorerFilter, readonly M32ExplorerStatus[]>> = {
+  all: STATUSES, current: ["current"], historical: ["revoked", "superseded"],
+  revoked: ["revoked"], superseded: ["superseded"],
+  "current-or-revoked": ["current", "revoked"],
+  "current-or-superseded": ["current", "superseded"], none: [],
+};
+function isStatusPreset(value: unknown): value is M32ExplorerFilter {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(STATUS_PRESETS, value);
+}
 export const M32_EXPLORER_PAGE_SIZE = 8;
 const TIME_KINDS: readonly M32TimeKind[] = Object.freeze(["exact", "approximate", "relative", "unknown"]);
 const TIME_KIND_LABELS: Record<M32TimeKind, string> = {
@@ -57,7 +69,7 @@ export function deriveM32Explorer(
   universeId: string,
   selection: M32ConsultationSelection,
   query: string,
-  status: M32ExplorerFilter,
+  status: M32ExplorerFilter | readonly M32ExplorerStatus[],
   requestedPage: number,
   sourceRevisionId = "",
   timeKinds: readonly M32TimeKind[] = TIME_KINDS,
@@ -72,10 +84,15 @@ export function deriveM32Explorer(
     i += scalar > 0xFFFF ? 2 : 1;
   }
   if (typeof query !== "string" || query.length > 160 ||
-      (status !== "all" && status !== "current" && status !== "historical" &&
-       status !== "revoked" && status !== "superseded") ||
       !Number.isSafeInteger(requestedPage) || requestedPage < 0) {
     return refused();
+  }
+  const requestedStatuses = isStatusPreset(status) ? STATUS_PRESETS[status] : status;
+  if (!Array.isArray(requestedStatuses) || requestedStatuses.length > STATUSES.length) return refused();
+  const selectedStatuses = new Set<M32ExplorerStatus>();
+  for (const value of requestedStatuses) {
+    if (!STATUSES.includes(value) || selectedStatuses.has(value)) return refused();
+    selectedStatuses.add(value);
   }
   // An empty selection means no visible rows, not an implicit "all".
   if (!Array.isArray(timeKinds) || timeKinds.length > TIME_KINDS.length) return refused();
@@ -114,8 +131,7 @@ export function deriveM32Explorer(
   const filtered = anchors.filter(a => {
     // Historical subtypes remain distinguishable: a human can inspect a
     // revocation without silently conflating it with a supersession.
-    const statusMatch = status === "all" ||
-      (status === "historical" ? a.status !== "current" : a.status === status);
+    const statusMatch = selectedStatuses.has(a.status);
     const revisionMatch = sourceRevisionId === "" ||
       a.source_revision_id === sourceRevisionId;
     const textMatch = !normalized ||
@@ -215,10 +231,7 @@ function SyntheticExplorerScenario({
     <select id={id + "-status"} value={status}
       onChange={event => {
         const value = event.currentTarget.value;
-        if (value !== "all" && value !== "current" && value !== "historical" &&
-            value !== "revoked" && value !== "superseded") {
-          return refused();
-        }
+        if (!isStatusPreset(value)) return refused();
         setStatus(value);
         setPage(0);
       }}>
@@ -227,6 +240,9 @@ function SyntheticExplorerScenario({
       <option value="historical">Historique seulement</option>
       <option value="revoked">Révoqués seulement</option>
       <option value="superseded">Remplacés seulement</option>
+      <option value="current-or-revoked">En vigueur ou révoqués</option>
+      <option value="current-or-superseded">En vigueur ou remplacés</option>
+      <option value="none">Aucun statut</option>
     </select>
     <fieldset>
       <legend>Types temporels fictifs</legend>
