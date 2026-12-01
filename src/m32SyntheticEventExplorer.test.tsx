@@ -559,3 +559,62 @@ describe("M3.2 Stage24 exact fictional calendar display name", () => {
     expect(filter("<script>fiction</script>", hostile).rows[0].id).toBe("N02");
   });
 });
+
+
+describe("M3.2 Stage24 distinct fictional approximate window text", () => {
+  const sample: M32ChronologyProjection = {
+    ...invented,
+    anchors: invented.anchors.map(a => a.id === "N02"
+      ? { ...a, time_kind: "approximate" as const, calendar_name: "Fiction",
+          window_start_text: "de\u0301but", window_end_text: "e\u0301te\u0301",
+          precision_text: "tre\u0300s vague", source_revision_id: "fiction-r1" }
+      : a.id === "old"
+        ? { ...a, time_kind: "approximate" as const, window_start_text: "début",
+            precision_text: "saison" }
+        : a),
+  };
+  it("searches start end and precision independently using NFC", () => {
+    expect(derive("DÉBUT", "all", 0, empty, sample).rows.map(r => r.id)).toEqual(["N02", "old"]);
+    for (const term of ["ÉTÉ", "TRÈS"]) {
+      expect(derive(term, "all", 0, empty, sample).rows.map(r => r.id)).toEqual(["N02"]);
+    }
+    expect(derive("ete", "all", 0, empty, sample).count).toBe(0);
+  });
+  it("preserves raw distinct text and missing bounds without inferred dates", () => {
+    const rows = derive("début", "all", 0, empty, sample).rows;
+    expect(rows[0]).toMatchObject({window_start_text:"de\u0301but", window_end_text:"e\u0301te\u0301", precision:"tre\u0300s vague"});
+    expect(rows[1]).toMatchObject({window_start_text:"début", window_end_text:null, precision:"saison"});
+    expect(derive("N01").rows[0]).toMatchObject({window_start_text:null,window_end_text:null});
+  });
+  it("combines window search with exact calendar revision status and kind", () => {
+    expect(deriveM32Explorer(sample,"fiction",empty,"début","current",0,"fiction-r1",["approximate"],"Fiction").rows.map(r=>r.id)).toEqual(["N02"]);
+    expect(deriveM32Explorer(sample,"fiction",empty,"début","historical",0,"fiction-r1",["approximate"],"Fiction").rows.map(r=>r.id)).toEqual(["old"]);
+    expect(deriveM32Explorer(sample,"fiction",empty,"début","all",0,"",["exact"],"Fiction").count).toBe(0);
+  });
+  it("preserves witnesses and source text without ordering textual bounds", () => {
+    const before = JSON.stringify(sample);
+    const selection = {leftAnchorId:"N01",rightAnchorId:"N03"};
+    const result = derive("été","all",9,selection,sample);
+    expect(result.page).toBe(0);
+    expect(result.comparison?.witness.map(w=>w.precedence_id)).toEqual(["e1","e2"]);
+    expect(result.status_counts.total).toBe(23);
+    expect(JSON.stringify(sample)).toBe(before);
+    const reversed = {...sample,anchors:sample.anchors.map(a=>a.id==="N02"?{...a,window_start_text:"z",window_end_text:"a"}:a)};
+    expect(derive("z","all",0,selection,reversed).rows[0].window_end_text).toBe("a");
+  });
+  it("rejects malformed or inapplicable bounds before filtering the graph", () => {
+    for (const patch of [{window_start_text:" "},{window_start_text:123},{window_start_text:"x".repeat(513)},{window_end_text:"\uD800"},{window_start_text:null}]) {
+      const bad = {...sample,anchors:sample.anchors.map(a=>a.id==="N02"?{...a,...patch}:a)} as M32ChronologyProjection;
+      expect(()=>derive("absent","all",0,empty,bad)).toThrow();
+    }
+    const bad = {...sample,anchors:sample.anchors.map(a=>a.id==="N01"?{...a,window_start_text:"début"}:a)};
+    expect(()=>derive("absent","all",0,empty,bad)).toThrow();
+  });
+  it("renders escaped start and end separately from precision", () => {
+    const data = {...sample,anchors:sample.anchors.map(a=>a.id==="N02"?{...a,window_start_text:"<script>start</script>",window_end_text:"<b>end</b>"}:a)};
+    const markup = html(data);
+    expect(markup).toContain("début déclaré : &lt;script&gt;start&lt;/script&gt;");
+    expect(markup).toContain("fin déclarée : &lt;b&gt;end&lt;/b&gt;");
+    expect(markup).not.toContain("<script>start</script>");
+  });
+});
