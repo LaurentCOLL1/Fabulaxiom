@@ -493,3 +493,69 @@ describe("M3.2 Stage24 fictional status sets", () => {
     expect(markup).toContain("Filtre de statut");
   });
 });
+
+
+describe("M3.2 Stage24 exact fictional calendar display name", () => {
+  const sample: M32ChronologyProjection = {
+    ...invented,
+    anchors: invented.anchors.map(a => a.id === "old"
+      ? { ...a, calendar_name: "Époque" }
+      : a.id === "same-name"
+        ? { ...a, calendar_name: "E\u0301poque" }
+        : a.id === "N02"
+          ? { ...a, time_kind: "approximate" as const, calendar_name: "Époque",
+              precision_text: "saison", source_revision_id: "fiction-r1" }
+          : a),
+  };
+  const filter = (name = "", data = sample, selection = empty, query = "",
+    status: Parameters<typeof deriveM32Explorer>[4] = "all", revision = "",
+    kinds: Parameters<typeof deriveM32Explorer>[7] = undefined, page = 0) =>
+      deriveM32Explorer(data, "fiction", selection, query, status, page, revision, kinds, name);
+  it("matches exact calendar display names without normalization or case folding", () => {
+    expect(filter("Époque").rows.map(r => r.id)).toEqual(["N02", "old"]);
+    expect(filter("E\u0301poque").rows.map(r => r.id)).toEqual(["same-name"]);
+    for (const name of ["époque", "Épo", " Époque"]) expect(filter(name).count).toBe(0);
+  });
+  it("keeps all calendars and uncalendared anchors in the default view", () => {
+    expect(filter().count).toBe(23);
+    expect(filter().calendar_names).toEqual(["E\u0301poque", "Époque"]);
+    expect(filter("unknown").count).toBe(0);
+    expect(filter("Époque").rows.map(r => r.calendar_name)).toEqual(["Époque", "Époque"]);
+  });
+  it("intersects calendar name with status revision time kind and search", () => {
+    expect(filter("Époque", sample, empty, "saison", "current", "fiction-r1", ["approximate"]).rows.map(r => r.id))
+      .toEqual(["N02"]);
+    expect(filter("Époque", sample, empty, "vague", "historical", "fiction-r1", ["exact"]).rows.map(r => r.id))
+      .toEqual(["old"]);
+    expect(filter("Époque", sample, empty, "Époque").count).toBe(0);
+  });
+  it("preserves witnesses global counts and full graph refusal when calendar hides anchors", () => {
+    const selection = { leftAnchorId: "N01", rightAnchorId: "N03" };
+    const before = JSON.stringify(sample);
+    const result = filter("absent", sample, selection, "", "all", "", undefined, 7);
+    expect(result.page).toBe(0);
+    expect(result.rows).toEqual([]);
+    expect(result.status_counts.total).toBe(23);
+    expect(result.comparison?.witness.map(w => w.precedence_id)).toEqual(["e1", "e2"]);
+    expect(result.can_write).toBe(false);
+    expect(JSON.stringify(sample)).toBe(before);
+    const foreign = { ...sample, anchors: [...sample.anchors,
+      { ...sample.anchors[0], id: "foreign", universe_id: "other" }] };
+    expect(() => filter("absent", foreign, selection)).toThrow();
+  });
+  it("refuses malformed calendar filter values without claiming calendar identity", () => {
+    for (const bad of [null, 1, {}, " ", "x".repeat(257), "\uD800"]) {
+      expect(() => filter(bad as never)).toThrow();
+    }
+  });
+  it("renders escaped exact calendar names with an explicitly nonauthoritative selector", () => {
+    const hostile = { ...sample, anchors: sample.anchors.map(a => a.id === "N02"
+      ? { ...a, calendar_name: "<script>fiction</script>" } : a) };
+    const markup = html(hostile);
+    expect(markup).toContain("Nom exact du calendrier fictif");
+    expect(markup).toContain("aucune identité de calendrier authentifiée");
+    expect(markup).toContain("&lt;script&gt;fiction&lt;/script&gt;");
+    expect(markup).not.toContain("<script>fiction</script>");
+    expect(filter("<script>fiction</script>", hostile).rows[0].id).toBe("N02");
+  });
+});
