@@ -8,7 +8,7 @@ Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #450 postmain PASS ; registre append-only #38 #7290490387. #451 CI #46503616008 FAIL step 28 : résumé court trop long ; corrigé, nouvelle CI requise.
+1. #450 postmain PASS ; registre append-only #38 #7290490387. #451 CI #46503616008 FAIL step 28 : résumé court trop long ; corrigé (step 28 PASS) ; CI #46519239201 FAIL step 31, formulation compteur corrigée ; nouvelle CI requise.
 2. M32-007/050 [ ] 84/84 dispositions qualifiées source-only ; Stage23/NFC/types/précision qualifiés suite 50/50 ; Stage24 ensembles de statuts candidats, autres écarts ouverts ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
