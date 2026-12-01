@@ -810,6 +810,44 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_calendar_name_postmain_qualification_20261201": {
+        "source_run": 46695820621,
+        "source_head": "6fd7e7ac95d1daae50a88cbb94557d39b301a180",
+        "source_job": 142815399446,
+        "postmain_run": 46698610651,
+        "postmain_sha": "c562f4ce5c313f6306784f1ee2d9c163aa31e0fe",
+        "postmain_job": 142825507999,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 62,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_window_text_candidate_20261201": {
+        "source_main": "c562f4ce5c313f6306784f1ee2d9c163aa31e0fe",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_WINDOW_TEXT_20261201.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "searches start end and precision independently using NFC",
+          "preserves raw distinct text and missing bounds without inferred dates",
+          "combines window search with exact calendar revision status and kind",
+          "preserves witnesses and source text without ordering textual bounds",
+          "rejects malformed or inapplicable bounds before filtering the graph",
+          "renders escaped start and end separately from precision"
+        ],
+        "disposition": "TARGETED_MODERN_DISTINCT_APPROXIMATE_WINDOW_TEXT",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -2881,6 +2919,44 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_calendar_name_postmain_qualification_20261201": {
+        "source_run": 46695820621,
+        "source_head": "6fd7e7ac95d1daae50a88cbb94557d39b301a180",
+        "source_job": 142815399446,
+        "postmain_run": 46698610651,
+        "postmain_sha": "c562f4ce5c313f6306784f1ee2d9c163aa31e0fe",
+        "postmain_job": 142825507999,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 62,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_window_text_candidate_20261201": {
+        "source_main": "c562f4ce5c313f6306784f1ee2d9c163aa31e0fe",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_WINDOW_TEXT_20261201.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "searches start end and precision independently using NFC",
+          "preserves raw distinct text and missing bounds without inferred dates",
+          "combines window search with exact calendar revision status and kind",
+          "preserves witnesses and source text without ordering textual bounds",
+          "rejects malformed or inapplicable bounds before filtering the graph",
+          "renders escaped start and end separately from precision"
+        ],
+        "disposition": "TARGETED_MODERN_DISTINCT_APPROXIMATE_WINDOW_TEXT",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -4864,6 +4940,57 @@
       "registry_reconciliation_20261201_pr451": {
         "source_main": "ba64c0f6af43737b3f15c03fe50794437d61ad1d",
         "postmain_run": 46671779432,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34,
+          "SCOPED_EVIDENCE_REQUIRED": 10
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "pr35_stage24_calendar_name_postmain_qualification_20261201": {
+        "source_run": 46695820621,
+        "source_head": "6fd7e7ac95d1daae50a88cbb94557d39b301a180",
+        "source_job": 142815399446,
+        "postmain_run": 46698610651,
+        "postmain_sha": "c562f4ce5c313f6306784f1ee2d9c163aa31e0fe",
+        "postmain_job": 142825507999,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 62,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_window_text_candidate_20261201": {
+        "source_main": "c562f4ce5c313f6306784f1ee2d9c163aa31e0fe",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_WINDOW_TEXT_20261201.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "searches start end and precision independently using NFC",
+          "preserves raw distinct text and missing bounds without inferred dates",
+          "combines window search with exact calendar revision status and kind",
+          "preserves witnesses and source text without ordering textual bounds",
+          "rejects malformed or inapplicable bounds before filtering the graph",
+          "renders escaped start and end separately from precision"
+        ],
+        "disposition": "TARGETED_MODERN_DISTINCT_APPROXIMATE_WINDOW_TEXT",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "registry_reconciliation_20261201_pr452": {
+        "source_main": "c562f4ce5c313f6306784f1ee2d9c163aa31e0fe",
+        "postmain_run": 46698610651,
         "closed_scoped": 21,
         "open_not_accepted": 83,
         "gate_open_counts": {
