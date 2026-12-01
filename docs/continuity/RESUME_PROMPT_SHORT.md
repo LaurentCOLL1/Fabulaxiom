@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=a3831fef3a3d333a396d010b838f5cfd4b67e018 ; #450 MERGED CI #46438360337 PASS HEAD exact de43852d68af18d86a95fc732ae95859204cb476 ; postmain #46456498506 PASS SHA exact main ; date=2026-11-30 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=ba64c0f6af43737b3f15c03fe50794437d61ad1d ; #451 MERGED CI #46575995911 PASS HEAD exact ff1394c27063101c72ee4384dd7fdca008c72a94 ; postmain #46671779432 PASS SHA exact main ; date=2026-12-01 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #450 postmain PASS ; registre append-only #38 #7290490387. #451 CI #46503616008 FAIL step 28 : résumé court trop long ; corrigé (step 28 PASS) ; CI #46519239201 FAIL step 31, formulation compteur corrigée ; nouvelle CI requise.
-2. M32-007/050 [ ] 84/84 dispositions qualifiées source-only ; Stage23/NFC/types/précision qualifiés suite 50/50 ; Stage24 ensembles de statuts candidats, autres écarts ouverts ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
+1. #451 postmain PASS ; registre append-only #38 #7318187562 ; CI #46503616008 et #46519239201 FAILURE conservées.
+2. M32-007/050 [ ] 84/84 dispositions source-only qualifiées ; Stage23/NFC/types/précision/statuts qualifiés suite 56/56 ; filtre nom exact calendrier candidat, calendar_id/fenêtres distinctes non prouvés ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
