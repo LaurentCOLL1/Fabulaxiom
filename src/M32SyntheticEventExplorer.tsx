@@ -40,6 +40,8 @@ export type M32ExplorerRow = Readonly<{
   id: string;
   label: string;
   precision: string | null;
+  window_start_text: string | null;
+  window_end_text: string | null;
   calendar_name: string | null;
   status: "current" | "revoked" | "superseded";
   revision: string | null;
@@ -157,9 +159,10 @@ export function deriveM32Explorer(
       a.id.toLowerCase().includes(normalized) ||
       (a.fictional_label ?? "").normalize("NFC").toLowerCase().normalize("NFC")
         .includes(normalizedTextQuery) ||
-      (a.time_kind === "approximate" && typeof a.precision_text === "string" &&
-        a.precision_text.normalize("NFC").toLowerCase().normalize("NFC")
-          .includes(normalizedTextQuery));
+      (a.time_kind === "approximate" &&
+        [a.window_start_text, a.window_end_text, a.precision_text].some(value =>
+          typeof value === "string" &&
+          value.normalize("NFC").toLowerCase().normalize("NFC").includes(normalizedTextQuery)));
     return statusMatch && revisionMatch && textMatch && selectedKinds.has(a.time_kind) &&
       (calendarName === "" || a.calendar_name === calendarName);
   }).sort((a, b) => compareM32IdentityScalars(a.id, b.id));
@@ -171,6 +174,8 @@ export function deriveM32Explorer(
         id: a.id,
         label: a.fictional_label ?? "Date non précisée",
         precision: a.time_kind === "approximate" ? a.precision_text : null,
+        window_start_text: a.window_start_text ?? null,
+        window_end_text: a.window_end_text ?? null,
         calendar_name: a.calendar_name,
         status: a.status,
         revision: a.source_revision_id,
@@ -305,6 +310,8 @@ function SyntheticExplorerScenario({
       <code>{row.id}</code> — {row.label} — {row.status === "current"
         ? "En vigueur" : row.status === "revoked" ? "Révoquée (historique)"
           : "Remplacée (historique)"}
+      {row.window_start_text !== null && <span> — début déclaré : {row.window_start_text}</span>}
+      {row.window_end_text !== null && <span> — fin déclarée : {row.window_end_text}</span>}
       {row.precision !== null && <span> — précision : {row.precision}</span>}
       {row.calendar_name !== null && <span> — calendrier : {row.calendar_name}</span>}
       {row.revision && <span> — révision : <code>{row.revision}</code></span>}

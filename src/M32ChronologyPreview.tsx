@@ -16,6 +16,9 @@ export type M32AnchorProjection = {
   calendar_name: string | null;
   fictional_label: string | null;
   precision_text: string | null;
+  // Optional invented textual bounds; never parsed as dates or inferred from precision.
+  window_start_text?: string | null;
+  window_end_text?: string | null;
   source_revision_id: string | null;
 };
 
@@ -103,6 +106,10 @@ function wellFormedM32ProjectionIdentities(value: M32ChronologyProjection): bool
 function validNonblank(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
+function validWindowText(value: unknown): boolean {
+  return value === undefined || value === null ||
+    (validNonblank(value) && value.length <= 512 && wellFormedM32Identity(value));
+}
 function isKind(value: unknown): value is M32TimeKind {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(kinds, value);
 }
@@ -146,6 +153,10 @@ export function decodeM32ChronologyProjection(
         ((a.time_kind === "unknown" || a.time_kind === "relative") &&
           (a.fictional_label !== null || a.calendar_name !== null ||
            a.precision_text !== null)) ||
+        !validWindowText(a.window_start_text) || !validWindowText(a.window_end_text) ||
+        (a.time_kind !== "approximate" &&
+          (a.window_start_text != null || a.window_end_text != null)) ||
+        (a.window_end_text != null && a.window_start_text == null) ||
         (a.source_revision_id !== null && !validNonblank(a.source_revision_id))) {
       throw new Error("Projection M3.2 : ancre invalide ou étrangère");
     }
@@ -269,6 +280,8 @@ export default function M32ChronologyPreview({
               <strong>{anchor.id}</strong> — {kinds[anchor.time_kind]} — {statuses[anchor.status]}
               {anchor.fictional_label && <span> — {anchor.fictional_label}</span>}
               {anchor.calendar_name && <span> ({anchor.calendar_name})</span>}
+              {anchor.window_start_text != null && <span> — début déclaré : {anchor.window_start_text}</span>}
+              {anchor.window_end_text != null && <span> — fin déclarée : {anchor.window_end_text}</span>}
               {anchor.precision_text && <span> — précision : {anchor.precision_text}</span>}
               {anchor.source_revision_id && <span> — révision : {anchor.source_revision_id}</span>}
             </li>
