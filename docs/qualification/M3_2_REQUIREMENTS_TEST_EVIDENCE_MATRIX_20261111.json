@@ -1039,6 +1039,56 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_consolidation_postmain_qualification_20261202": {
+        "source_run": 46969917524,
+        "source_head": "24a6248adcd09c31437800d2ecf95dce9f70cdc8",
+        "source_job": 143781332031,
+        "postmain_run": 46975929880,
+        "postmain_sha": "24ec76e22af561d09e7ff08e4bcad4a50039c806",
+        "postmain_job": 143803239182,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 95,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage25_consolidation_candidate_20261202": {
+        "source_main": "24ec76e22af561d09e7ff08e4bcad4a50039c806",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE25_CONSOLIDATION_20261202.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "compares matching exact current anchors without reordering fictional labels",
+          "preserves explicit comparison when one or both selected anchors become hidden",
+          "refuses historical selection even if a current namesake is visible"
+        ],
+        "disposition": "KEEP_MODERN_EXPLICIT_SELECTION_WITNESS_NO_FILTER_AUTHORITY",
+        "historical_method_count": 26,
+        "modern_targeted": 16,
+        "explicit_divergence": 10,
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage25_candidate_ci_failure_20261202": {
+        "run": 46979437551,
+        "head": "53e92e819d5765cbc8a33853a1c441b47657ba5f",
+        "job": 143816034527,
+        "step": 31,
+        "result": "FAILURE_PRESERVED",
+        "reason": "DOCUMENTARY_SOURCE_SHA_AND_COUNTER_CONTRACT",
+        "correction_comment": 7360249904,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -3336,6 +3386,56 @@
         "explicit_divergence": 24,
         "partial_open": 2,
         "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_consolidation_postmain_qualification_20261202": {
+        "source_run": 46969917524,
+        "source_head": "24a6248adcd09c31437800d2ecf95dce9f70cdc8",
+        "source_job": 143781332031,
+        "postmain_run": 46975929880,
+        "postmain_sha": "24ec76e22af561d09e7ff08e4bcad4a50039c806",
+        "postmain_job": 143803239182,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 95,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage25_consolidation_candidate_20261202": {
+        "source_main": "24ec76e22af561d09e7ff08e4bcad4a50039c806",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE25_CONSOLIDATION_20261202.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "compares matching exact current anchors without reordering fictional labels",
+          "preserves explicit comparison when one or both selected anchors become hidden",
+          "refuses historical selection even if a current namesake is visible"
+        ],
+        "disposition": "KEEP_MODERN_EXPLICIT_SELECTION_WITNESS_NO_FILTER_AUTHORITY",
+        "historical_method_count": 26,
+        "modern_targeted": 16,
+        "explicit_divergence": 10,
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage25_candidate_ci_failure_20261202": {
+        "run": 46979437551,
+        "head": "53e92e819d5765cbc8a33853a1c441b47657ba5f",
+        "job": 143816034527,
+        "step": 31,
+        "result": "FAILURE_PRESERVED",
+        "reason": "DOCUMENTARY_SOURCE_SHA_AND_COUNTER_CONTRACT",
+        "correction_comment": 7360249904,
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
@@ -5638,6 +5738,69 @@
         },
         "requirement_acceptance": false,
         "operator_acceptance": false
+      },
+      "pr35_stage24_consolidation_postmain_qualification_20261202": {
+        "source_run": 46969917524,
+        "source_head": "24a6248adcd09c31437800d2ecf95dce9f70cdc8",
+        "source_job": 143781332031,
+        "postmain_run": 46975929880,
+        "postmain_sha": "24ec76e22af561d09e7ff08e4bcad4a50039c806",
+        "postmain_job": 143803239182,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 95,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage25_consolidation_candidate_20261202": {
+        "source_main": "24ec76e22af561d09e7ff08e4bcad4a50039c806",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE25_CONSOLIDATION_20261202.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "compares matching exact current anchors without reordering fictional labels",
+          "preserves explicit comparison when one or both selected anchors become hidden",
+          "refuses historical selection even if a current namesake is visible"
+        ],
+        "disposition": "KEEP_MODERN_EXPLICIT_SELECTION_WITNESS_NO_FILTER_AUTHORITY",
+        "historical_method_count": 26,
+        "modern_targeted": 16,
+        "explicit_divergence": 10,
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "registry_reconciliation_20261202_pr458": {
+        "source_main": "24ec76e22af561d09e7ff08e4bcad4a50039c806",
+        "postmain_run": 46975929880,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "SCOPED_EVIDENCE_REQUIRED": 10,
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "pr35_stage25_candidate_ci_failure_20261202": {
+        "run": 46979437551,
+        "head": "53e92e819d5765cbc8a33853a1c441b47657ba5f",
+        "job": 143816034527,
+        "step": 31,
+        "result": "FAILURE_PRESERVED",
+        "reason": "DOCUMENTARY_SOURCE_SHA_AND_COUNTER_CONTRACT",
+        "correction_comment": 7360249904,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
