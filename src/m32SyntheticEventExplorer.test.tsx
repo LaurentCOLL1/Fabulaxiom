@@ -879,3 +879,44 @@ describe("M3.2 Stage24 consolidated modern boundary contract", () => {
     expect(JSON.stringify(invented)).toBe(before);
   });
 });
+
+
+describe("M3.2 Stage25 modern explicit comparison boundary", () => {
+  const sample: M32ChronologyProjection = {
+    ...invented,
+    anchors: invented.anchors.map(a => a.id === "N01"
+      ? {...a, time_kind:"exact" as const, calendar_name:"Bell", fictional_label:"Tenth Bell"}
+      : a.id === "N02"
+        ? {...a, time_kind:"exact" as const, calendar_name:"Bell", fictional_label:"Third Bell"}
+        : a),
+  };
+  const pair = {leftAnchorId:"N01", rightAnchorId:"N02"};
+  it("compares matching exact current anchors without reordering fictional labels", () => {
+    const before = JSON.stringify(sample);
+    const result = deriveM32Explorer(sample,"fiction",pair,"bElL","current",0,"",["exact"],"Bell");
+    expect(result.rows.map(row=>row.id)).toEqual(["N01","N02"]);
+    expect(result.comparison?.relation).toBe("before");
+    expect(result.comparison?.witness.map(w=>w.precedence_id)).toEqual(["e1"]);
+    expect(result.can_write).toBe(false);
+    expect(JSON.stringify(sample)).toBe(before);
+  });
+  it("preserves explicit comparison when one or both selected anchors become hidden", () => {
+    const initial = derive("", "all", 0, pair, sample);
+    const one = derive("Tenth", "current", 0, pair, sample);
+    const none = deriveM32Explorer(sample,"fiction",pair,"","current",0,"",["exact"],"Other");
+    expect(one.rows.map(row=>row.id)).toEqual(["N01"]);
+    expect(none.rows).toEqual([]);
+    expect(initial.comparison?.relation).toBe("before");
+    expect(one.comparison).toEqual(initial.comparison);
+    expect(none.comparison).toEqual(initial.comparison);
+    expect(none.can_write).toBe(false);
+  });
+  it("refuses historical selection even if a current namesake is visible", () => {
+    const current = deriveM32Explorer(sample,"fiction",empty,"","current",0,"fiction-r2");
+    expect(current.rows.map(row=>row.id)).toEqual(["same-name"]);
+    for (const status of ["all","current","historical"] as const) {
+      expect(()=>deriveM32Explorer(sample,"fiction",{leftAnchorId:"old",rightAnchorId:"same-name"},"",status,0,"fiction-r2")).toThrow();
+      expect(()=>deriveM32Explorer(sample,"fiction",{leftAnchorId:"old",rightAnchorId:"old"},"",status,0,"fiction-r1")).toThrow();
+    }
+  });
+});
