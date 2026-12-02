@@ -781,3 +781,62 @@ describe("M3.2 Stage24 modern numeric page reconciliation", () => {
     expect(derive("absent","all",999,empty,changed).page).toBe(0);
   });
 });
+
+
+describe("M3.2 Stage24 modern lowercase versus historical casefold decision", () => {
+  const sample: M32ChronologyProjection = {
+    ...invented,
+    anchors: invented.anchors.map(a => a.id === "old"
+      ? {...a, fictional_label:"Straße", calendar_id:"C-ß", source_revision_id:"r-ß"}
+      : a.id === "same-name"
+        ? {...a, fictional_label:"STRASSE", calendar_id:"C-ss", source_revision_id:"r-ss"}
+        : a.id === "N02"
+          ? {...a, time_kind:"approximate" as const, calendar_name:"Fiction", fictional_label:null,
+              precision_text:"Maß", window_start_text:"ﬃ", window_end_text:"τέλος"}
+          : a.id === "N04"
+            ? {...a,time_kind:"exact" as const,calendar_name:"Fiction",fictional_label:"ﬃ ς"}
+            : a.id === "N05"
+              ? {...a,time_kind:"exact" as const,calendar_name:"Fiction",fictional_label:"ffi σ"}
+              : a),
+  };
+  const search=(q:string,data=sample)=>derive(q,"all",0,empty,data);
+  it("distinguishes sharp s from expanded ss in fictional labels", () => {
+    expect(search("Straße").rows.map(r=>r.id)).toEqual(["old"]);
+    expect(search("STRAẞE").rows.map(r=>r.id)).toEqual(["old"]);
+    expect(search("strasse").rows.map(r=>r.id)).toEqual(["same-name"]);
+  });
+  it("does not apply compatibility ligature folding", () => {
+    expect(search("ﬃ").rows.map(r=>r.id)).toEqual(["N02","N04"]);
+    expect(search("FFI").rows.map(r=>r.id)).toEqual(["N05"]);
+  });
+  it("distinguishes final sigma from ordinary sigma in literal labels", () => {
+    expect(search("ς").rows.map(r=>r.id)).toEqual(["N02","N04"]);
+    expect(search("σ").rows.map(r=>r.id)).toEqual(["N05"]);
+  });
+  it("keeps approximate window and precision matching on the modern literal contract", () => {
+    expect(search("MAẞ").rows.map(r=>r.id)).toEqual(["N02"]);
+    expect(search("mass").count).toBe(0);
+    expect(search("τε\u0301λος").rows.map(r=>r.id)).toEqual(["N02"]);
+    expect(search("τέλοσ").count).toBe(0);
+    expect(search("ﬃ").rows[0].window_start_text).toBe("ﬃ");
+  });
+  it("keeps calendar and revision identity filters exact despite label search", () => {
+    const filter=(q:string,revision:string,calendar:string)=>deriveM32Explorer(sample,"fiction",empty,q,"all",0,revision,undefined,"",calendar);
+    expect(filter("Straße","r-ß","C-ß").rows.map(r=>r.id)).toEqual(["old"]);
+    expect(filter("STRASSE","r-ss","C-ss").rows.map(r=>r.id)).toEqual(["same-name"]);
+    expect(filter("Straße","r-ss","C-ß").count).toBe(0);
+    expect(filter("Straße","r-ß","C-ss").count).toBe(0);
+    expect(filter("Straße","r-ẞ","C-ß").count).toBe(0);
+  });
+  it("preserves raw text witnesses and full-graph refusal under divergent Unicode queries", () => {
+    const original=JSON.stringify(sample);
+    const selection={leftAnchorId:"N01",rightAnchorId:"N03"};
+    const view=derive("mass","all",0,selection,sample);
+    expect(view.count).toBe(0);
+    expect(view.comparison?.witness.map(w=>w.precedence_id)).toEqual(["e1","e2"]);
+    expect(search("Straße").rows[0].label).toBe("Straße");
+    const foreign={...sample,anchors:[...sample.anchors,{...sample.anchors[0],id:"foreign",universe_id:"other"}]};
+    expect(()=>derive("mass","all",0,selection,foreign)).toThrow();
+    expect(JSON.stringify(sample)).toBe(original);
+  });
+});
