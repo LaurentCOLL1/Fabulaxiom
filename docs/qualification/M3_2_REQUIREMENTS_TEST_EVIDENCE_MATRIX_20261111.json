@@ -848,6 +848,44 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_window_text_postmain_qualification_20261201": {
+        "source_run": 46707730906,
+        "source_head": "c312f60f121dd2576978141bd51e59c6edf0651c",
+        "source_job": 142858428560,
+        "postmain_run": 46761165363,
+        "postmain_sha": "62ed2b374d361041e26ae1f995e582b9f1cbb5e4",
+        "postmain_job": 143049818500,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 68,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_calendar_id_candidate_20261201": {
+        "source_main": "62ed2b374d361041e26ae1f995e582b9f1cbb5e4",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_CALENDAR_ID_20261201.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "distinguishes homonymous calendars and canonical Unicode identities exactly",
+          "never derives an identity from a display name or missing source identity",
+          "intersects exact identity with name revision status kind and window text",
+          "preserves witness counts and validates even hidden anchors",
+          "rejects malformed declared identities and filter values",
+          "renders escaped explicit identities separately from names"
+        ],
+        "disposition": "TARGETED_MODERN_EXPLICIT_FICTIONAL_CALENDAR_ID",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -2957,6 +2995,44 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_window_text_postmain_qualification_20261201": {
+        "source_run": 46707730906,
+        "source_head": "c312f60f121dd2576978141bd51e59c6edf0651c",
+        "source_job": 142858428560,
+        "postmain_run": 46761165363,
+        "postmain_sha": "62ed2b374d361041e26ae1f995e582b9f1cbb5e4",
+        "postmain_job": 143049818500,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 68,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_calendar_id_candidate_20261201": {
+        "source_main": "62ed2b374d361041e26ae1f995e582b9f1cbb5e4",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_CALENDAR_ID_20261201.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "distinguishes homonymous calendars and canonical Unicode identities exactly",
+          "never derives an identity from a display name or missing source identity",
+          "intersects exact identity with name revision status kind and window text",
+          "preserves witness counts and validates even hidden anchors",
+          "rejects malformed declared identities and filter values",
+          "renders escaped explicit identities separately from names"
+        ],
+        "disposition": "TARGETED_MODERN_EXPLICIT_FICTIONAL_CALENDAR_ID",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -4991,6 +5067,57 @@
       "registry_reconciliation_20261201_pr452": {
         "source_main": "c562f4ce5c313f6306784f1ee2d9c163aa31e0fe",
         "postmain_run": 46698610651,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34,
+          "SCOPED_EVIDENCE_REQUIRED": 10
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "pr35_stage24_window_text_postmain_qualification_20261201": {
+        "source_run": 46707730906,
+        "source_head": "c312f60f121dd2576978141bd51e59c6edf0651c",
+        "source_job": 142858428560,
+        "postmain_run": 46761165363,
+        "postmain_sha": "62ed2b374d361041e26ae1f995e582b9f1cbb5e4",
+        "postmain_job": 143049818500,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 68,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_calendar_id_candidate_20261201": {
+        "source_main": "62ed2b374d361041e26ae1f995e582b9f1cbb5e4",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_CALENDAR_ID_20261201.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "distinguishes homonymous calendars and canonical Unicode identities exactly",
+          "never derives an identity from a display name or missing source identity",
+          "intersects exact identity with name revision status kind and window text",
+          "preserves witness counts and validates even hidden anchors",
+          "rejects malformed declared identities and filter values",
+          "renders escaped explicit identities separately from names"
+        ],
+        "disposition": "TARGETED_MODERN_EXPLICIT_FICTIONAL_CALENDAR_ID",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "registry_reconciliation_20261201_pr453": {
+        "source_main": "62ed2b374d361041e26ae1f995e582b9f1cbb5e4",
+        "postmain_run": 46761165363,
         "closed_scoped": 21,
         "open_not_accepted": 83,
         "gate_open_counts": {

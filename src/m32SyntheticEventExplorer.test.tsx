@@ -618,3 +618,68 @@ describe("M3.2 Stage24 distinct fictional approximate window text", () => {
     expect(markup).not.toContain("<script>start</script>");
   });
 });
+
+
+describe("M3.2 Stage24 explicit fictional calendar identities", () => {
+  const sample: M32ChronologyProjection = {
+    ...invented,
+    anchors: invented.anchors.map(a => a.id === "old"
+      ? {...a, calendar_id:"C-é"}
+      : a.id === "same-name"
+        ? {...a, calendar_id:"C-e\u0301"}
+        : a.id === "N02"
+          ? {...a, time_kind:"approximate" as const, calendar_name:"Renamed", calendar_id:"C-é",
+              precision_text:"saison", window_start_text:"début", source_revision_id:"fiction-r1"}
+          : a.id === "N04"
+            ? {...a,time_kind:"exact" as const,calendar_name:"Fiction",fictional_label:"jour"}
+            : a),
+  };
+  const filter = (id = "", data = sample, selection = empty, query = "",
+    status: Parameters<typeof deriveM32Explorer>[4] = "all", revision = "",
+    kinds: Parameters<typeof deriveM32Explorer>[7] = undefined, name = "", page = 0) =>
+      deriveM32Explorer(data,"fiction",selection,query,status,page,revision,kinds,name,id);
+  it("distinguishes homonymous calendars and canonical Unicode identities exactly", () => {
+    expect(filter("C-é").rows.map(r=>r.id)).toEqual(["N02","old"]);
+    expect(filter("C-e\u0301").rows.map(r=>r.id)).toEqual(["same-name"]);
+    for (const id of ["c-é","C-"," C-é"]) expect(filter(id).count).toBe(0);
+  });
+  it("never derives an identity from a display name or missing source identity", () => {
+    expect(filter().count).toBe(23);
+    expect(filter().calendar_ids).toEqual(["C-e\u0301","C-é"]);
+    expect(filter("Fiction").count).toBe(0);
+    expect(filter("",sample,empty,"N04").rows[0].calendar_id).toBeNull();
+    expect(filter("",sample,empty,"C-é").count).toBe(0);
+  });
+  it("intersects exact identity with name revision status kind and window text", () => {
+    expect(filter("C-é",sample,empty,"début","current","fiction-r1",["approximate"],"Renamed").rows.map(r=>r.id)).toEqual(["N02"]);
+    expect(filter("C-é",sample,empty,"vague","historical","fiction-r1",["exact"],"Fiction").rows.map(r=>r.id)).toEqual(["old"]);
+    expect(filter("C-e\u0301",sample,empty,"","all","",undefined,"Renamed").count).toBe(0);
+  });
+  it("preserves witness counts and validates even hidden anchors", () => {
+    const selection = {leftAnchorId:"N01",rightAnchorId:"N03"};
+    const before = JSON.stringify(sample);
+    const result = filter("absent",sample,selection,"","all","",undefined,"",9);
+    expect(result.rows).toEqual([]);
+    expect(result.page).toBe(0);
+    expect(result.comparison?.witness.map(w=>w.precedence_id)).toEqual(["e1","e2"]);
+    expect(result.status_counts.total).toBe(23);
+    expect(JSON.stringify(sample)).toBe(before);
+    const bad = {...sample,anchors:sample.anchors.map(a=>a.id==="N01"?{...a,calendar_id:"C-é"}:a)};
+    expect(()=>filter("absent",bad)).toThrow();
+  });
+  it("rejects malformed declared identities and filter values", () => {
+    for (const id of [""," ","x".repeat(257),"\uD800",123,{}]) {
+      const bad = {...sample,anchors:sample.anchors.map(a=>a.id==="old"?{...a,calendar_id:id}:a)} as M32ChronologyProjection;
+      expect(()=>filter("absent",bad)).toThrow();
+      if(id!=="") expect(()=>filter(id as never)).toThrow();
+    }
+  });
+  it("renders escaped explicit identities separately from names", () => {
+    const hostile = {...sample,anchors:sample.anchors.map(a=>a.id==="N02"?{...a,calendar_id:"<script>id</script>"}:a)};
+    const markup=html(hostile);
+    expect(markup).toContain("Identifiant exact du calendrier fictif");
+    expect(markup).toContain("&lt;script&gt;id&lt;/script&gt;");
+    expect(markup).not.toContain("<script>id</script>");
+    expect(filter("<script>id</script>",hostile).rows[0].id).toBe("N02");
+  });
+});

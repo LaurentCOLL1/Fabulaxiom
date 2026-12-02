@@ -14,6 +14,8 @@ export type M32AnchorProjection = {
   time_kind: M32TimeKind;
   status: M32AssertionStatus;
   calendar_name: string | null;
+  // Explicit invented identity only, never derived from a display name.
+  calendar_id?: string | null;
   fictional_label: string | null;
   precision_text: string | null;
   // Optional invented textual bounds; never parsed as dates or inferred from precision.
@@ -153,6 +155,10 @@ export function decodeM32ChronologyProjection(
         ((a.time_kind === "unknown" || a.time_kind === "relative") &&
           (a.fictional_label !== null || a.calendar_name !== null ||
            a.precision_text !== null)) ||
+        (a.calendar_id != null &&
+          (!validNonblank(a.calendar_id) || a.calendar_id.length > 256 ||
+           !wellFormedM32Identity(a.calendar_id) ||
+           (a.time_kind !== "exact" && a.time_kind !== "approximate"))) ||
         !validWindowText(a.window_start_text) || !validWindowText(a.window_end_text) ||
         (a.time_kind !== "approximate" &&
           (a.window_start_text != null || a.window_end_text != null)) ||
@@ -280,6 +286,7 @@ export default function M32ChronologyPreview({
               <strong>{anchor.id}</strong> — {kinds[anchor.time_kind]} — {statuses[anchor.status]}
               {anchor.fictional_label && <span> — {anchor.fictional_label}</span>}
               {anchor.calendar_name && <span> ({anchor.calendar_name})</span>}
+              {anchor.calendar_id != null && <span> — ID fictif : <code>{anchor.calendar_id}</code></span>}
               {anchor.window_start_text != null && <span> — début déclaré : {anchor.window_start_text}</span>}
               {anchor.window_end_text != null && <span> — fin déclarée : {anchor.window_end_text}</span>}
               {anchor.precision_text && <span> — précision : {anchor.precision_text}</span>}

@@ -43,6 +43,7 @@ export type M32ExplorerRow = Readonly<{
   window_start_text: string | null;
   window_end_text: string | null;
   calendar_name: string | null;
+  calendar_id: string | null;
   status: "current" | "revoked" | "superseded";
   revision: string | null;
 }>;
@@ -59,6 +60,8 @@ export type M32ExplorerView = Readonly<{
   status_counts: M32ExplorerStatusCounts;
   calendar_name_filter: string;
   calendar_names: readonly string[];
+  calendar_id_filter: string;
+  calendar_ids: readonly string[];
 }>;
 
 // A display name is not a calendar ID. No normalization, inference or joins.
@@ -89,6 +92,7 @@ export function deriveM32Explorer(
   sourceRevisionId = "",
   timeKinds: readonly M32TimeKind[] = TIME_KINDS,
   calendarName = "",
+  calendarId = "",
 ): M32ExplorerView {
   // This filter is an exact, case-sensitive historical revision ID.
   // It never creates a join to narration, a scene HEAD or a real SQLite row.
@@ -117,7 +121,7 @@ export function deriveM32Explorer(
     if (!TIME_KINDS.includes(kind) || selectedKinds.has(kind)) return refused();
     selectedKinds.add(kind);
   }
-  if (!validCalendarFilter(calendarName)) return refused();
+  if (!validCalendarFilter(calendarName) || !validCalendarFilter(calendarId)) return refused();
   const approved = inspectM32Consultation(snapshot, universeId, selection);
   const normalized = query.trim().toLowerCase();
   // NFC is a presentation-only comparison of labels and approximate precision; never normalize IDs,
@@ -149,6 +153,10 @@ export function deriveM32Explorer(
     .map(a => a.calendar_name)
     .filter((name): name is string => validCalendarFilter(name) && name !== ""))]
     .sort(compareM32IdentityScalars);
+  const calendar_ids = [...new Set(anchors
+    .map(a => a.calendar_id)
+    .filter((id): id is string => typeof id === "string"))]
+    .sort(compareM32IdentityScalars);
   const filtered = anchors.filter(a => {
     // Historical subtypes remain distinguishable: a human can inspect a
     // revocation without silently conflating it with a supersession.
@@ -164,7 +172,8 @@ export function deriveM32Explorer(
           typeof value === "string" &&
           value.normalize("NFC").toLowerCase().normalize("NFC").includes(normalizedTextQuery)));
     return statusMatch && revisionMatch && textMatch && selectedKinds.has(a.time_kind) &&
-      (calendarName === "" || a.calendar_name === calendarName);
+      (calendarName === "" || a.calendar_name === calendarName) &&
+      (calendarId === "" || a.calendar_id === calendarId);
   }).sort((a, b) => compareM32IdentityScalars(a.id, b.id));
   const pageCount = Math.max(1, Math.ceil(filtered.length / M32_EXPLORER_PAGE_SIZE));
   const page = Math.min(requestedPage, pageCount - 1);
@@ -177,6 +186,7 @@ export function deriveM32Explorer(
         window_start_text: a.window_start_text ?? null,
         window_end_text: a.window_end_text ?? null,
         calendar_name: a.calendar_name,
+        calendar_id: a.calendar_id ?? null,
         status: a.status,
         revision: a.source_revision_id,
       })),
@@ -186,6 +196,7 @@ export function deriveM32Explorer(
     source_revision_filter: sourceRevisionId,
     revision_choices,
     status_counts, calendar_name_filter: calendarName, calendar_names,
+    calendar_id_filter: calendarId, calendar_ids,
   };
 }
 
@@ -201,6 +212,7 @@ function SyntheticExplorerScenario({
   );
   const [query, setQuery] = useState("");
   const [calendarName, setCalendarName] = useState("");
+  const [calendarId, setCalendarId] = useState("");
   const [sourceRevisionId, setSourceRevisionId] = useState("");
   const [status, setStatus] = useState<M32ExplorerFilter>("all");
   const [page, setPage] = useState(0);
@@ -208,7 +220,7 @@ function SyntheticExplorerScenario({
   let model: M32ExplorerView;
   try {
     model = deriveM32Explorer(snapshot, expectedUniverseId, selection,
-      query, status, page, sourceRevisionId, timeKinds, calendarName);
+      query, status, page, sourceRevisionId, timeKinds, calendarName, calendarId);
   } catch {
     return <section role="alert" aria-label="Explorateur M3.2 refusé">
       <h2>Exploration refusée</h2>
@@ -266,6 +278,18 @@ function SyntheticExplorerScenario({
       {model.calendar_names.map(name => <option key={name} value={name}>{name}</option>)}
     </select>
     <p>Nom affiché uniquement : aucune identité de calendrier authentifiée.</p>
+    <label htmlFor={id + "-calendar-id"}>Identifiant exact du calendrier fictif</label>
+    <select id={id + "-calendar-id"} value={calendarId}
+      onChange={event => {
+        setCalendarId(event.currentTarget.value);
+        setPage(0);
+      }}>
+      <option value="">Tous les identifiants, y compris non renseignés</option>
+      {calendarId !== "" && !model.calendar_ids.includes(calendarId) &&
+        <option value={calendarId}>{calendarId} (absent)</option>}
+      {model.calendar_ids.map(value => <option key={value} value={value}>{value}</option>)}
+    </select>
+    <p>Identifiants explicitement déclarés dans la fixture ; jamais déduits du nom.</p>
     <label htmlFor={id + "-status"}>Filtre de statut</label>
     <select id={id + "-status"} value={status}
       onChange={event => {
@@ -314,6 +338,7 @@ function SyntheticExplorerScenario({
       {row.window_end_text !== null && <span> — fin déclarée : {row.window_end_text}</span>}
       {row.precision !== null && <span> — précision : {row.precision}</span>}
       {row.calendar_name !== null && <span> — calendrier : {row.calendar_name}</span>}
+      {row.calendar_id !== null && <span> — ID fictif : <code>{row.calendar_id}</code></span>}
       {row.revision && <span> — révision : <code>{row.revision}</code></span>}
       {row.status === "current" && <>
         {" "}<button type="button" onClick={() => choose("left", row.id)}
