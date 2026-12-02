@@ -840,3 +840,42 @@ describe("M3.2 Stage24 modern lowercase versus historical casefold decision", ()
     expect(JSON.stringify(sample)).toBe(original);
   });
 });
+
+
+describe("M3.2 Stage24 consolidated modern boundary contract", () => {
+  it("distinguishes empty fictional universe from absence and mismatched input", () => {
+    const blank={...invented,anchors:[],precedences:[]};
+    const noFixture=derive("", "all", 0, empty, null);
+    expect(noFixture.rows).toEqual([]);
+    expect(html(null)).toContain("aucune donnée fournie");
+    expect(derive("", "all", 0, empty, blank).count).toBe(0);
+    expect(html(blank)).toContain("Aucun événement fictif ne correspond au filtre");
+    expect(()=>deriveM32Explorer(blank,"other",empty,"","all",0)).toThrow();
+    expect(()=>deriveM32Explorer(invented,"other",empty,"","all",0)).toThrow();
+  });
+  it("rejects malformed snapshots universe identities and filter objects", () => {
+    for(const bad of [[],{},undefined,123,"fixture"]) {
+      expect(()=>deriveM32Explorer(bad as never,"fiction",empty,"","all",0)).toThrow();
+    }
+    for(const u of [""," ","\uD800",null]) {
+      expect(()=>deriveM32Explorer(invented,u as never,empty,"","all",0)).toThrow();
+    }
+    expect(()=>deriveM32Explorer(invented,"fiction",empty,{editing:true} as never,"all",0)).toThrow();
+    expect(()=>deriveM32Explorer(invented,"fiction",empty,"",{editing:true} as never,0)).toThrow();
+    expect(()=>deriveM32Explorer(invented,"fiction",empty,"","all",0,"",{editing:true} as never)).toThrow();
+  });
+  it("rederives deterministic read-only views without mutating supplied fixtures", () => {
+    const before=JSON.stringify(invented);
+    const selection={leftAnchorId:"N01",rightAnchorId:"N03"};
+    const a=derive("vague","historical",0,selection);
+    const b=derive("vague","historical",0,selection);
+    expect(a).toEqual(b);
+    expect(a).not.toBe(b);
+    expect(a.rows).not.toBe(b.rows);
+    expect(a.source_kind).toBe("invented_only");
+    expect(a.can_write).toBe(false);
+    expect(a.rows.map(r=>r.id)).toEqual(["old"]);
+    expect(a.comparison?.witness.map(w=>w.precedence_id)).toEqual(["e1","e2"]);
+    expect(JSON.stringify(invented)).toBe(before);
+  });
+});

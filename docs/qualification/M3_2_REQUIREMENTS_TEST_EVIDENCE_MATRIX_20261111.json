@@ -1000,6 +1000,45 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_casefold_postmain_qualification_20261202": {
+        "source_run": 46955373784,
+        "source_head": "a9552eae839d08779d8f2e26c47c00c6bd66a36a",
+        "source_job": 143728059512,
+        "postmain_run": 46966642213,
+        "postmain_sha": "62cacaf8781a75f7f6c516aedc9e0b2a28197115",
+        "postmain_job": 143769342575,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 92,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_consolidation_candidate_20261202": {
+        "source_main": "62cacaf8781a75f7f6c516aedc9e0b2a28197115",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_CONSOLIDATION_20261202.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "distinguishes empty fictional universe from absence and mismatched input",
+          "rejects malformed snapshots universe identities and filter objects",
+          "rederives deterministic read-only views without mutating supplied fixtures"
+        ],
+        "disposition": "CONSOLIDATE_STAGE24_SCOPE_NO_SEMANTIC_EQUIVALENCE",
+        "historical_method_count": 50,
+        "modern_targeted": 24,
+        "explicit_divergence": 24,
+        "partial_open": 2,
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -3261,6 +3300,45 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_casefold_postmain_qualification_20261202": {
+        "source_run": 46955373784,
+        "source_head": "a9552eae839d08779d8f2e26c47c00c6bd66a36a",
+        "source_job": 143728059512,
+        "postmain_run": 46966642213,
+        "postmain_sha": "62cacaf8781a75f7f6c516aedc9e0b2a28197115",
+        "postmain_job": 143769342575,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 92,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_consolidation_candidate_20261202": {
+        "source_main": "62cacaf8781a75f7f6c516aedc9e0b2a28197115",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_CONSOLIDATION_20261202.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "distinguishes empty fictional universe from absence and mismatched input",
+          "rejects malformed snapshots universe identities and filter objects",
+          "rederives deterministic read-only views without mutating supplied fixtures"
+        ],
+        "disposition": "CONSOLIDATE_STAGE24_SCOPE_NO_SEMANTIC_EQUIVALENCE",
+        "historical_method_count": 50,
+        "modern_targeted": 24,
+        "explicit_divergence": 24,
+        "partial_open": 2,
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -5499,6 +5577,58 @@
       "registry_reconciliation_20261202_pr456": {
         "source_main": "1540843ebf9f70e1d96373d9a2a2963a259d6a47",
         "postmain_run": 46934668630,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "SCOPED_EVIDENCE_REQUIRED": 10,
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "pr35_stage24_casefold_postmain_qualification_20261202": {
+        "source_run": 46955373784,
+        "source_head": "a9552eae839d08779d8f2e26c47c00c6bd66a36a",
+        "source_job": 143728059512,
+        "postmain_run": 46966642213,
+        "postmain_sha": "62cacaf8781a75f7f6c516aedc9e0b2a28197115",
+        "postmain_job": 143769342575,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 92,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_consolidation_candidate_20261202": {
+        "source_main": "62cacaf8781a75f7f6c516aedc9e0b2a28197115",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_CONSOLIDATION_20261202.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "distinguishes empty fictional universe from absence and mismatched input",
+          "rejects malformed snapshots universe identities and filter objects",
+          "rederives deterministic read-only views without mutating supplied fixtures"
+        ],
+        "disposition": "CONSOLIDATE_STAGE24_SCOPE_NO_SEMANTIC_EQUIVALENCE",
+        "historical_method_count": 50,
+        "modern_targeted": 24,
+        "explicit_divergence": 24,
+        "partial_open": 2,
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "registry_reconciliation_20261202_pr457": {
+        "source_main": "62cacaf8781a75f7f6c516aedc9e0b2a28197115",
+        "postmain_run": 46966642213,
         "closed_scoped": 21,
         "open_not_accepted": 83,
         "gate_open_counts": {
