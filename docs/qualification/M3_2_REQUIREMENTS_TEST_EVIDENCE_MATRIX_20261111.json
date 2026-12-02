@@ -924,6 +924,44 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_query_validation_postmain_qualification_20261202": {
+        "source_run": 46907686143,
+        "source_head": "d568b42dc4714f3120cb14a3d747553856527a21",
+        "source_job": 143554265649,
+        "postmain_run": 46912709250,
+        "postmain_sha": "41238dfbdad1a9fd1f20fcc7acf13368bb966403",
+        "postmain_job": 143572169130,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 80,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_page_reconciliation_candidate_20261202": {
+        "source_main": "41238dfbdad1a9fd1f20fcc7acf13368bb966403",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_PAGE_RECONCILIATION_20261202.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "covers filtered pages forwards and backwards without overlap",
+          "rederives numeric pages after filter changes without a cursor",
+          "rederives and clamps pages against the supplied changed fictional snapshot",
+          "rejects nonnumeric cursor-like and unsafe page requests",
+          "keeps canonical-equivalent queries on the same presentation page",
+          "refuses foreign or stale selections even on a clamped page"
+        ],
+        "disposition": "KEEP_MODERN_FIXED_NUMERIC_PAGE_NO_LEGACY_CURSOR",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -3109,6 +3147,44 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_query_validation_postmain_qualification_20261202": {
+        "source_run": 46907686143,
+        "source_head": "d568b42dc4714f3120cb14a3d747553856527a21",
+        "source_job": 143554265649,
+        "postmain_run": 46912709250,
+        "postmain_sha": "41238dfbdad1a9fd1f20fcc7acf13368bb966403",
+        "postmain_job": 143572169130,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 80,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_page_reconciliation_candidate_20261202": {
+        "source_main": "41238dfbdad1a9fd1f20fcc7acf13368bb966403",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_PAGE_RECONCILIATION_20261202.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "covers filtered pages forwards and backwards without overlap",
+          "rederives numeric pages after filter changes without a cursor",
+          "rederives and clamps pages against the supplied changed fictional snapshot",
+          "rejects nonnumeric cursor-like and unsafe page requests",
+          "keeps canonical-equivalent queries on the same presentation page",
+          "refuses foreign or stale selections even on a clamped page"
+        ],
+        "disposition": "KEEP_MODERN_FIXED_NUMERIC_PAGE_NO_LEGACY_CURSOR",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -5245,6 +5321,57 @@
       "registry_reconciliation_20261202_pr454": {
         "source_main": "0220af2b858dfa6d74ac1e97f95da5d1bda8e1d3",
         "postmain_run": 46809771032,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "SCOPED_EVIDENCE_REQUIRED": 10,
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "pr35_stage24_query_validation_postmain_qualification_20261202": {
+        "source_run": 46907686143,
+        "source_head": "d568b42dc4714f3120cb14a3d747553856527a21",
+        "source_job": 143554265649,
+        "postmain_run": 46912709250,
+        "postmain_sha": "41238dfbdad1a9fd1f20fcc7acf13368bb966403",
+        "postmain_job": 143572169130,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 80,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_page_reconciliation_candidate_20261202": {
+        "source_main": "41238dfbdad1a9fd1f20fcc7acf13368bb966403",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_PAGE_RECONCILIATION_20261202.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "covers filtered pages forwards and backwards without overlap",
+          "rederives numeric pages after filter changes without a cursor",
+          "rederives and clamps pages against the supplied changed fictional snapshot",
+          "rejects nonnumeric cursor-like and unsafe page requests",
+          "keeps canonical-equivalent queries on the same presentation page",
+          "refuses foreign or stale selections even on a clamped page"
+        ],
+        "disposition": "KEEP_MODERN_FIXED_NUMERIC_PAGE_NO_LEGACY_CURSOR",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "registry_reconciliation_20261202_pr455": {
+        "source_main": "41238dfbdad1a9fd1f20fcc7acf13368bb966403",
+        "postmain_run": 46912709250,
         "closed_scoped": 21,
         "open_not_accepted": 83,
         "gate_open_counts": {

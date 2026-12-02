@@ -724,3 +724,60 @@ describe("M3.2 Stage24 modern bounded literal query validation", () => {
     expect(JSON.stringify(invented)).toBe(original);
   });
 });
+
+
+describe("M3.2 Stage24 modern numeric page reconciliation", () => {
+  it("covers filtered pages forwards and backwards without overlap", () => {
+    const page=(i:number)=>deriveM32Explorer(invented,"fiction",empty,"","all",i,"",["unknown"]);
+    const forward=[0,1,2].flatMap(i=>page(i).rows.map(r=>r.id));
+    const backward=[2,1,0].flatMap(i=>page(i).rows.map(r=>r.id));
+    expect(forward).toEqual(Array.from({length:21},(_,i)=>"N"+String(i+1).padStart(2,"0")));
+    expect(backward).toEqual([...forward.slice(16),...forward.slice(8,16),...forward.slice(0,8)]);
+    expect(new Set(backward).size).toBe(21);
+    expect(page(2).pageCount).toBe(3);
+  });
+  it("rederives numeric pages after filter changes without a cursor", () => {
+    const selection={leftAnchorId:"N01",rightAnchorId:"N03"};
+    const initial=derive("","all",2,selection);
+    const changed=derive("N0","all",initial.page,selection);
+    expect(changed.page).toBe(1);
+    expect(changed.rows.map(r=>r.id)).toEqual(["N09"]);
+    expect(changed.count).toBe(9);
+    expect(changed.comparison?.witness.map(w=>w.precedence_id)).toEqual(["e1","e2"]);
+    expect(derive("N0","all",0,selection).rows.map(r=>r.id)).toEqual(Array.from({length:8},(_,i)=>"N0"+(i+1)));
+  });
+  it("rederives and clamps pages against the supplied changed fictional snapshot", () => {
+    const selection={leftAnchorId:"N01",rightAnchorId:"N03"};
+    const original=JSON.stringify(invented);
+    const initial=derive("","all",2,selection);
+    const changed={...invented,anchors:invented.anchors.filter(a=>!/^N(?:09|1[0-9]|2[01])$/.test(a.id))};
+    const next=derive("","all",initial.page,selection,changed);
+    expect(next.page).toBe(1);
+    expect(next.count).toBe(10);
+    expect(next.rows.map(r=>r.id)).toEqual(["old","same-name"]);
+    expect(next.comparison?.witness.map(w=>w.precedence_id)).toEqual(["e1","e2"]);
+    expect(JSON.stringify(invented)).toBe(original);
+  });
+  it("rejects nonnumeric cursor-like and unsafe page requests", () => {
+    for(const value of [true,false,null,"0","cursor",{},[],NaN,Infinity,-1,0.5,Number.MAX_SAFE_INTEGER+1]) {
+      expect(()=>deriveM32Explorer(invented,"fiction",empty,"","all",value as never)).toThrow();
+    }
+    expect(derive("","all",Number.MAX_SAFE_INTEGER).page).toBe(2);
+    expect(M32_EXPLORER_PAGE_SIZE).toBe(8);
+  });
+  it("keeps canonical-equivalent queries on the same presentation page", () => {
+    const sample={...invented,anchors:invented.anchors.map(a=>a.id==="old"?{...a,fictional_label:"étoile"}:a.id==="same-name"?{...a,fictional_label:"e\u0301cho"}:a)};
+    const a=derive("é","all",4,empty,sample);
+    const b=derive("e\u0301","all",4,empty,sample);
+    expect(a.rows.map(r=>r.id)).toEqual(["old","same-name"]);
+    expect(a).toEqual(b);
+    expect(a.page).toBe(0);
+  });
+  it("refuses foreign or stale selections even on a clamped page", () => {
+    const changed={...invented,anchors:invented.anchors.filter(a=>a.id!=="N04")};
+    expect(()=>derive("absent","all",999,{leftAnchorId:"N04",rightAnchorId:null},changed)).toThrow();
+    expect(()=>deriveM32Explorer(changed,"foreign",empty,"absent","all",999)).toThrow();
+    expect(derive("absent","all",999,empty,changed).rows).toEqual([]);
+    expect(derive("absent","all",999,empty,changed).page).toBe(0);
+  });
+});
