@@ -1042,7 +1042,7 @@
       },
       "pr35_stage24_consolidation_postmain_qualification_20261202": {
         "source_run": 46969917524,
-        "source_head": "24a6248adcd09c31437800d2ecf95d70cdc8",
+        "source_head": "24a6248adcd09c31437800d2ecf95dce9f70cdc8",
         "source_job": 143781332031,
         "postmain_run": 46975929880,
         "postmain_sha": "24ec76e22af561d09e7ff08e4bcad4a50039c806",
@@ -1074,6 +1074,18 @@
         "modern_targeted": 16,
         "explicit_divergence": 10,
         "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage25_candidate_ci_failure_20261202": {
+        "run": 46979437551,
+        "head": "53e92e819d5765cbc8a33853a1c441b47657ba5f",
+        "job": 143816034527,
+        "step": 31,
+        "result": "FAILURE_PRESERVED",
+        "reason": "DOCUMENTARY_SOURCE_SHA_AND_COUNTER_CONTRACT",
+        "correction_comment": 7360249904,
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
@@ -3380,7 +3392,7 @@
       },
       "pr35_stage24_consolidation_postmain_qualification_20261202": {
         "source_run": 46969917524,
-        "source_head": "24a6248adcd09c31437800d2ecf95d70cdc8",
+        "source_head": "24a6248adcd09c31437800d2ecf95dce9f70cdc8",
         "source_job": 143781332031,
         "postmain_run": 46975929880,
         "postmain_sha": "24ec76e22af561d09e7ff08e4bcad4a50039c806",
@@ -3412,6 +3424,18 @@
         "modern_targeted": 16,
         "explicit_divergence": 10,
         "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage25_candidate_ci_failure_20261202": {
+        "run": 46979437551,
+        "head": "53e92e819d5765cbc8a33853a1c441b47657ba5f",
+        "job": 143816034527,
+        "step": 31,
+        "result": "FAILURE_PRESERVED",
+        "reason": "DOCUMENTARY_SOURCE_SHA_AND_COUNTER_CONTRACT",
+        "correction_comment": 7360249904,
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
@@ -5717,7 +5741,7 @@
       },
       "pr35_stage24_consolidation_postmain_qualification_20261202": {
         "source_run": 46969917524,
-        "source_head": "24a6248adcd09c31437800d2ecf95d70cdc8",
+        "source_head": "24a6248adcd09c31437800d2ecf95dce9f70cdc8",
         "source_job": 143781332031,
         "postmain_run": 46975929880,
         "postmain_sha": "24ec76e22af561d09e7ff08e4bcad4a50039c806",
@@ -5765,6 +5789,18 @@
         },
         "requirement_acceptance": false,
         "operator_acceptance": false
+      },
+      "pr35_stage25_candidate_ci_failure_20261202": {
+        "run": 46979437551,
+        "head": "53e92e819d5765cbc8a33853a1c441b47657ba5f",
+        "job": 143816034527,
+        "step": 31,
+        "result": "FAILURE_PRESERVED",
+        "reason": "DOCUMENTARY_SOURCE_SHA_AND_COUNTER_CONTRACT",
+        "correction_comment": 7360249904,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {

@@ -2,7 +2,7 @@
 
 SOURCE_ONLY_CANDIDATE_UNQUALIFIED ; NO_SEMANTIC_EQUIVALENCE ; NO_RUNTIME_ADMISSION.
 
-Parent #458 24ec76e22af561d09e7ff08e4bcad4a50039c806, CI #46969917524 SUCCESS HEAD exact 24a6248adcd09c31437800d2ecf95d70cdc8 job #143781332031 ; postmain #46975929880 SUCCESS SHA exact main job #143803239182 ; 95/95 agrégés steps 35 et 45, 754/754 frontend, 92 étapes SUCCESS, step 34 skipped. #38 #7359502462 #7359511145 #7359830326.
+Parent #458 24ec76e22af561d09e7ff08e4bcad4a50039c806, CI #46969917524 SUCCESS HEAD exact 24a6248adcd09c31437800d2ecf95dce9f70cdc8 job #143781332031 ; postmain #46975929880 SUCCESS SHA exact main job #143803239182 ; 95/95 agrégés steps 35 et 45, 754/754 frontend, 92 étapes SUCCESS, step 34 skipped. #38 #7359502462 #7359511145 #7359830326.
 
 Ancien HEAD #35 41ce7b915e76d22785d53d7fffe288d113dd0bf5 ; script comparison blob 9f6dfd8d09cb4829b6b2ee168f0a1043212d1885 ; test blob 6488ec2fdec95566358e48d0c6ef1ddbb5d7fad7. 26/26 méthodes et assertions inspectées en source, aucun import/replay historique. Modern WorldOrder = src/m32WorldOrderComparison.test.tsx ; Explorer = src/m32SyntheticEventExplorer.test.tsx. Les locators sont des rapprochements de besoins, non des résultats de test individuel ou de parité. T = témoin moderne ciblé ; D = divergence explicite. 16 T / 10 D = 26.
 
@@ -37,3 +37,6 @@ Ancien HEAD #35 41ce7b915e76d22785d53d7fffe288d113dd0bf5 ; script comparison blo
 
 ## Décision de portée
 KEEP_MODERN_EXPLICIT_SELECTION_WITNESS_NO_FILTER_AUTHORITY : l'ancien compare_filtered_anchors exige les deux ancres actives visibles sous les mêmes filtres ; le moderne valide la sélection explicite sur graphe fictif complet et conserve le témoin même quand les filtres masquent un ou deux événements. Les filtres de présentation ne sont pas un contrôle d'accès. Aucun changement de moteur, aucune admission runtime, aucune parité de DTO/erreurs/JSON/gel. Trois Vitest candidats (matching exact, masquage d'une/deux ancres, sélection historique sans substitution). Stage29 reste à consolider ; les besoins Stage24 filiation/retrait restent ouverts. M32-007/050/078 [ ] ; 21/83 ; #35/#215 DRAFT NON_ADMITTED ; aucun test local attesté, tous STOP maintenus. PRODUCT_FIRST_PARALLEL_SAFETY.
+
+## Échec CI documentaire conservé
+CI #46979437551 FAILURE HEAD 53e92e819d5765cbc8a33853a1c441b47657ba5f job #143816034527 step 31 : 4 failures, 1 error (SHA source tronqué et libellé de compteurs incompatible avec contrat). Correction des documents uniquement, aucun affaiblissement des gardes. HEAD #458 exact 24a6248adcd09c31437800d2ecf95dce9f70cdc8 ; #38 #7360249904 corrige les transcriptions précédentes sans les supprimer. Les trois nouveaux Vitest n'ont pas été atteints dans ce run. Nouvelle CI requise.
