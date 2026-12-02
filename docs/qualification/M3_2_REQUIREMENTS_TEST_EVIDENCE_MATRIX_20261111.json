@@ -886,6 +886,44 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_calendar_id_postmain_qualification_20261202": {
+        "source_run": 46764753294,
+        "source_head": "7bb9512cce42c80624316ba629f582df2a44ec0a",
+        "source_job": 143062348351,
+        "postmain_run": 46809771032,
+        "postmain_sha": "0220af2b858dfa6d74ac1e97f95da5d1bda8e1d3",
+        "postmain_job": 143216748681,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 74,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_query_validation_candidate_20261202": {
+        "source_main": "0220af2b858dfa6d74ac1e97f95da5d1bda8e1d3",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_QUERY_VALIDATION_20261202.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "rejects non-string and malformed UTF-16 search queries",
+          "accepts modern UTF-16 length boundary without truncation",
+          "keeps empty and whitespace-only queries as explicit presentation reset",
+          "preserves literal search without interpreting dates or regex",
+          "keeps valid supplementary Unicode searchable with NFC labels",
+          "preserves witness and full-world veto under valid query boundaries"
+        ],
+        "disposition": "TARGETED_MODERN_BOUNDED_LITERAL_QUERY",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -3033,6 +3071,44 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage24_calendar_id_postmain_qualification_20261202": {
+        "source_run": 46764753294,
+        "source_head": "7bb9512cce42c80624316ba629f582df2a44ec0a",
+        "source_job": 143062348351,
+        "postmain_run": 46809771032,
+        "postmain_sha": "0220af2b858dfa6d74ac1e97f95da5d1bda8e1d3",
+        "postmain_job": 143216748681,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 74,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_query_validation_candidate_20261202": {
+        "source_main": "0220af2b858dfa6d74ac1e97f95da5d1bda8e1d3",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_QUERY_VALIDATION_20261202.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "rejects non-string and malformed UTF-16 search queries",
+          "accepts modern UTF-16 length boundary without truncation",
+          "keeps empty and whitespace-only queries as explicit presentation reset",
+          "preserves literal search without interpreting dates or regex",
+          "keeps valid supplementary Unicode searchable with NFC labels",
+          "preserves witness and full-world veto under valid query boundaries"
+        ],
+        "disposition": "TARGETED_MODERN_BOUNDED_LITERAL_QUERY",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -5124,6 +5200,57 @@
           "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
           "RUNTIME_NOT_ADMITTED": 34,
           "SCOPED_EVIDENCE_REQUIRED": 10
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "pr35_stage24_calendar_id_postmain_qualification_20261202": {
+        "source_run": 46764753294,
+        "source_head": "7bb9512cce42c80624316ba629f582df2a44ec0a",
+        "source_job": 143062348351,
+        "postmain_run": 46809771032,
+        "postmain_sha": "0220af2b858dfa6d74ac1e97f95da5d1bda8e1d3",
+        "postmain_job": 143216748681,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 74,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage24_query_validation_candidate_20261202": {
+        "source_main": "0220af2b858dfa6d74ac1e97f95da5d1bda8e1d3",
+        "old_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+        "report": "docs/qualification/M3_2_PR35_STAGE24_QUERY_VALIDATION_20261202.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "named_tests": [
+          "rejects non-string and malformed UTF-16 search queries",
+          "accepts modern UTF-16 length boundary without truncation",
+          "keeps empty and whitespace-only queries as explicit presentation reset",
+          "preserves literal search without interpreting dates or regex",
+          "keeps valid supplementary Unicode searchable with NFC labels",
+          "preserves witness and full-world veto under valid query boundaries"
+        ],
+        "disposition": "TARGETED_MODERN_BOUNDED_LITERAL_QUERY",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "registry_reconciliation_20261202_pr454": {
+        "source_main": "0220af2b858dfa6d74ac1e97f95da5d1bda8e1d3",
+        "postmain_run": 46809771032,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "SCOPED_EVIDENCE_REQUIRED": 10,
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34
         },
         "requirement_acceptance": false,
         "operator_acceptance": false

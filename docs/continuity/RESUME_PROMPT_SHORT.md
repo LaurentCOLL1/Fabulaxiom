@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=62ed2b374d361041e26ae1f995e582b9f1cbb5e4 ; #453 MERGED CI #46707730906 PASS HEAD exact c312f60f121dd2576978141bd51e59c6edf0651c ; postmain #46761165363 PASS SHA exact main ; date=2026-12-01 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=0220af2b858dfa6d74ac1e97f95da5d1bda8e1d3 ; #454 MERGED CI #46764753294 PASS HEAD exact 7bb9512cce42c80624316ba629f582df2a44ec0a ; postmain #46809771032 PASS SHA exact main ; date=2026-12-02 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #453 postmain PASS ; registre append-only #38 #7328440187 ; CI #46503616008 et #46519239201 FAILURE conservées.
-2. M32-007/050 [ ] 84/84 dispositions source-only qualifiées ; Stage23/NFC/types/précision/statuts/nom calendrier/fenêtres qualifiés suite 68/68 ; calendar_id explicite candidat ; autres écarts non prouvés ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
+1. #454 postmain PASS ; registre append-only #38 #7349155452 ; CI #46503616008 et #46519239201 FAILURE conservées.
+2. M32-007/050 [ ] 84/84 dispositions source-only qualifiées ; Stage23/NFC/types/précision/statuts/nom calendrier/fenêtres/calendar_id qualifiés suite 74/74 ; validation littérale moderne candidate ; autres écarts non prouvés ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité

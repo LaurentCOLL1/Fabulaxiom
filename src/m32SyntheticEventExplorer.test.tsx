@@ -683,3 +683,44 @@ describe("M3.2 Stage24 explicit fictional calendar identities", () => {
     expect(filter("<script>id</script>",hostile).rows[0].id).toBe("N02");
   });
 });
+
+
+describe("M3.2 Stage24 modern bounded literal query validation", () => {
+  it("rejects non-string and malformed UTF-16 search queries", () => {
+    for (const query of [null, 12, {}, "\uD800", "\uDC00", "N01\uD800", "\uD800a\uDC00"]) {
+      expect(() => deriveM32Explorer(invented,"fiction",empty,query as never,"all",0)).toThrow();
+    }
+  });
+  it("accepts modern UTF-16 length boundary without truncation", () => {
+    expect(derive("x".repeat(160)).count).toBe(0);
+    expect(derive("😀".repeat(80)).count).toBe(0);
+    expect(() => derive("x".repeat(161))).toThrow();
+    expect(() => derive("😀".repeat(80)+"x")).toThrow();
+  });
+  it("keeps empty and whitespace-only queries as explicit presentation reset", () => {
+    expect(derive("").count).toBe(23);
+    expect(derive(" ".repeat(160)).count).toBe(23);
+    expect(derive(" \t ").rows).toEqual(derive("").rows);
+    expect(() => derive(" ".repeat(161))).toThrow();
+  });
+  it("preserves literal search without interpreting dates or regex", () => {
+    const sample={...invented,anchors:invented.anchors.map(a=>a.id==="old"?{...a,fictional_label:"jour [01] 12/03"}:a)};
+    expect(derive("[01]","all",0,empty,sample).rows.map(r=>r.id)).toEqual(["old"]);
+    expect(derive(".*","all",0,empty,sample).count).toBe(0);
+    expect(derive("03/12","all",0,empty,sample).count).toBe(0);
+  });
+  it("keeps valid supplementary Unicode searchable with NFC labels", () => {
+    const sample={...invented,anchors:invented.anchors.map(a=>a.id==="old"?{...a,fictional_label:"😀 Café"}:a)};
+    expect(derive("😀 Cafe\u0301","all",0,empty,sample).rows.map(r=>r.id)).toEqual(["old"]);
+    expect(derive("😀","all",0,empty,sample).rows.map(r=>r.id)).toEqual(["old"]);
+    expect(derive("cafe","all",0,empty,sample).count).toBe(0);
+  });
+  it("preserves witness and full-world veto under valid query boundaries", () => {
+    const selection={leftAnchorId:"N01",rightAnchorId:"N03"};
+    const original=JSON.stringify(invented);
+    expect(derive("x".repeat(160),"all",2,selection).comparison?.witness.map(w=>w.precedence_id)).toEqual(["e1","e2"]);
+    const bad={...invented,precedences:[...invented.precedences,{id:"cycle",universe_id:"fiction",before_anchor_id:"N03",after_anchor_id:"N01",status:"current" as const,reason:"contradiction"}]};
+    expect(()=>derive("x".repeat(160),"all",0,selection,bad)).toThrow();
+    expect(JSON.stringify(invented)).toBe(original);
+  });
+});

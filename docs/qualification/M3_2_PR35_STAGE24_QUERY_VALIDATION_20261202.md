@@ -1,0 +1,6 @@
+# Stage24 — validation de requête littérale fictive (02/12/2026)
+
+SOURCE_ONLY_CANDIDATE_UNQUALIFIED ; NO_SEMANTIC_EQUIVALENCE ; NO_RUNTIME_ADMISSION.
+Parent #454 0220af2b858dfa6d74ac1e97f95da5d1bda8e1d3, CI #46764753294 SUCCESS HEAD 7bb9512cce42c80624316ba629f582df2a44ec0a job #143062348351 ; postmain #46809771032 SUCCESS SHA exact main job #143216748681 ; 74/74 agrégés steps 35 et 45, 733/733 frontend, Chromium 114/114 deux fois. #38 #7349155452.
+
+Ancien HEAD #35 41ce7b915e76d22785d53d7fffe288d113dd0bf5, tools/test_m3_2_chronology_navigation_reference.py : test_invalid_blank_literal_refused, test_overlong_text_query_refused, test_cursor_refuses_filter_change lus en source, aucun replay. TARGETED_MODERN_BOUNDED_LITERAL_QUERY : conserver limite moderne 160 unités UTF-16 (historique 128 caractères), trim et chaîne vide/espaces comme reset (historique blanc refusé), refuser types invalides et surrogates isolés avant normalisation. Six tests candidats : bornes, reset, littéral non regex/date, NFC de libellés et Unicode supplémentaire, witness/veto complet. Pas de casefold Python intégral, pas de curseur historique, pas de jointure ni accès SQLite. Ces divergences explicites ne constituent pas une équivalence. M32-007/050/078 [ ] ; 21/83 ; #35/#215 DRAFT NON_ADMITTED ; aucun test local attesté, tous STOP maintenus. PRODUCT_FIRST_PARALLEL_SAFETY.

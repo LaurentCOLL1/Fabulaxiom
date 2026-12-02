@@ -107,6 +107,11 @@ export function deriveM32Explorer(
       !Number.isSafeInteger(requestedPage) || requestedPage < 0) {
     return refused();
   }
+  // A text query is a bounded presentation literal, not a cursor or a date.
+  for (const scalar of query) {
+    const cp = scalar.codePointAt(0)!;
+    if (cp >= 0xD800 && cp <= 0xDFFF) return refused();
+  }
   const requestedStatuses = isStatusPreset(status) ? STATUS_PRESETS[status] : status;
   if (!Array.isArray(requestedStatuses) || requestedStatuses.length > STATUSES.length) return refused();
   const selectedStatuses = new Set<M32ExplorerStatus>();
