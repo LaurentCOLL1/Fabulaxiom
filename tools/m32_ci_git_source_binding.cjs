@@ -1,7 +1,7 @@
 "use strict";
 
 /** M3.2 fictional-only CI source binding.
- * Compares exactly 29 explicitly approved fictional tracked files with immutable blobs from the CHECKED
+ * Compares exactly 30 explicitly approved fictional tracked files with immutable blobs from the CHECKED
  * OUT Git commit. This is a local CI consistency check, NOT an authenticated
  * external provenance, signature, independent GitHub attestation, or G3 proof.
  */
@@ -20,6 +20,7 @@ const EXPECTED = Object.freeze([
   "src/M32ChronologyPreview.tsx",
   "src/M32WorldOrderComparison.tsx",
   "src/M32SyntheticEventExplorer.tsx",
+  "src/m32AnchorHistoryInspection.ts",
   "src/m32FictionalManualChronology.ts",
   "src/m32FictionalEventNotebook.ts",
   "src/M32FictionalEventManualWorkshop.tsx",
@@ -78,7 +79,7 @@ function bindSourcesToCheckout(root, expectedCommit, allowlist) {
   const blobs = new Map();
   const inventory = [];
   for (const relative of allowlist) {
-    assert.match(relative, /^(?:m32-browser-lab\.html|src\/(?:[A-Za-z0-9_]+\.tsx|(?:m32FictionalManualChronology|m32FictionalRevocationImpact|m32FictionalAnchorSupersessionPreview|m32FictionalEventNotebook|m32FictionalHumanOrderBatch|m32P3FictionalCommandContract|m32P4aFictionalReview)\.ts)|src\/m32BrowserLab\.css)$/,
+    assert.match(relative, /^(?:m32-browser-lab\.html|src\/(?:[A-Za-z0-9_]+\.tsx|(?:m32FictionalManualChronology|m32FictionalRevocationImpact|m32FictionalAnchorSupersessionPreview|m32FictionalEventNotebook|m32FictionalHumanOrderBatch|m32P3FictionalCommandContract|m32P4aFictionalReview|m32AnchorHistoryInspection)\.ts)|src\/m32BrowserLab\.css)$/,
       "STOP: a source path outside the known fictional module family");
     const source = path.resolve(root, relative);
     assert.ok(source.startsWith(path.resolve(root) + path.sep), "STOP: source path escaped checkout");

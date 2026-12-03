@@ -34,12 +34,14 @@ function fixture() {
   return { root, head: git(root, "rev-parse", "HEAD") };
 }
 
-test("01 exact SHA and 29 Git blobs match fictional-only sources", () => {
+test("01 exact SHA and 30 Git blobs match fictional-only sources", () => {
   const f = fixture();
   const evidence = bindSourcesToCheckout(f.root, f.head, MANIFEST);
   assert.equal(evidence.gitHead, f.head);
   // P3a historical inventory baseline: evidence.inventory.length, 19 (current 29).
-  assert.equal(evidence.inventory.length, 29);
+  // Historical #463 baseline: evidence.inventory.length, 29.
+  assert.equal(evidence.inventory.length, 30);
+  assert.ok(MANIFEST.includes("src/m32AnchorHistoryInspection.ts"));
   assert.ok(MANIFEST.includes("src/m32FictionalPersistenceNotice.tsx"));
   assert.ok(MANIFEST.includes("src/m32FictionalAnchorSupersessionPreview.ts"));
   assert.ok(!MANIFEST.includes("src/App.tsx"));
@@ -80,6 +82,8 @@ test("05 refuse added normal App source in manifest", () => {
 test("06 refuse missing, repeated, or reordered wrong manifest entries", () => {
   const f = fixture();
   assert.throws(() => bindSourcesToCheckout(f.root, f.head, MANIFEST.slice(0, -1)),
+    /exact fictional-only manifest/);
+  assert.throws(() => bindSourcesToCheckout(f.root, f.head, MANIFEST.filter(p => p !== "src/m32AnchorHistoryInspection.ts")),
     /exact fictional-only manifest/);
   assert.throws(() => bindSourcesToCheckout(f.root, f.head, [...MANIFEST, MANIFEST[0]]),
     /duplicate source path/);
