@@ -1,0 +1,8 @@
+# Stage24 — filiation et retrait explicites, candidat fictif (03/12/2026)
+
+SOURCE_ONLY_CANDIDATE_UNQUALIFIED ; NO_SEMANTIC_EQUIVALENCE ; NO_RUNTIME_ADMISSION.
+Parent #462 05435c33c7dfe83352282600c5085f68e3939c79 ; postmain #47183067012 SUCCESS exact SHA, job #144527362685. #38 #7389416444/#7389446466. Stage29 preuve fictive qualifiée #461. M32-007/050/078 [ ] ; 21/83. Tous STOP maintenus.
+
+Ancien #35 HEAD 41ce7b915e76d22785d53d7fffe288d113dd0bf5, test blob 91fabd546a22fb8f98481f7f0b8cba85600a1490 : test_filter_replaced_only attend old -> new ; test_filter_withdrawn_only attend retrait "retired". Les preuves modernes de révocation d'une précédence ne sont pas assimilées à un retrait d'ancre.
+
+Nouveau contrat pur src/m32HistoricalAnchorEvidence.ts : preuves fictives explicites séparées de la projection existante, validation de l'univers et du graphe complet avant filtre, liens vers IDs exacts, refus cycles, auto-liens, doublons, fusions et statuts incompatibles, absence distincte de motif, chaîne partielle explicitement incomplète. Aucun motif déduit, aucune lecture de source réelle, aucune mutation, aucun changement de comparaison. Ne garantit pas l'authenticité ni l'exhaustivité des preuves d'entrée. Limite de motif 160 unités UTF-16 ; motif brut conservé. Pas d'UI ou de montage nouveau dans cette PR ; composition de vue pure uniquement. Le contrôle Chromium ciblé et l'affichage restent à réaliser dans un lot distinct. Neuf tests Vitest candidats dans src/m32HistoricalAnchorEvidence.test.ts ; aucune exécution locale attestée. CI exacte et postmain obligatoires avant qualification. Pas de parité historique, aucun portage Python, aucun writer/runtime admis. #35/#215 DRAFT NON_ADMITTED. PRODUCT_FIRST_PARALLEL_SAFETY.
