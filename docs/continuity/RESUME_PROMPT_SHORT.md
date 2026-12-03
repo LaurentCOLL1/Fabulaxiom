@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=24ec76e22af561d09e7ff08e4bcad4a50039c806 ; #458 MERGED CI #46969917524 PASS HEAD exact 24a6248adcd09c31437800d2ecf95dce9f70cdc8 ; postmain #46975929880 PASS SHA exact main ; date=2026-12-02 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=c3f124b853e637710cab32a7527143ac989c6988 ; #459 MERGED CI #46981882540 PASS HEAD exact 6e3844eaae94ba3e245d8c7b4ef86cb98c3ebbf7 ; postmain #46984165858 PASS SHA exact main ; date=2026-12-03 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #458 postmain PASS ; registre append-only #38 #7360249904 ; CI #46979437551 FAILURE conservée ; CI #46503616008 et #46519239201 FAILURE conservées.
-2. M32-007/050 [ ] 84/84 dispositions source-only qualifiées ; Stage24 consolidation qualifiée 95/95 agrégés (24 T/24 D/2 P ouverts) ; Stage25 26/26 dispositions nominales (16 T, 10 D), trois tests candidats, KEEP_MODERN_EXPLICIT_SELECTION_WITNESS_NO_FILTER_AUTHORITY ; Stage29 à consolider ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
+1. #459 postmain PASS ; registre append-only #38 #7362889284 ; CI #46979437551, #46503616008 et #46519239201 FAILURE conservées.
+2. M32-007/050 [ ] 84/84 dispositions source-only qualifiées ; Stage24 50/50 (24 T/24 D/2 P ouverts), Stage25 26/26 (16 T/10 D) qualifiés scope fictif, 98/98 agrégés ; Stage29 34/34 candidats (10 T/21 D/3 P localisateurs), trois tests ; autres paires à consolider ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité

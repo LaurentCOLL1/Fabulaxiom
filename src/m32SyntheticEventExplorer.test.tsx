@@ -920,3 +920,56 @@ describe("M3.2 Stage25 modern explicit comparison boundary", () => {
     }
   });
 });
+
+
+describe("M3.2 Stage29 modern fixed pages and full witness boundary", () => {
+  const sample: M32ChronologyProjection = {
+    ...invented,
+    anchors: invented.anchors.map(a => a.id === "N01"
+      ? {...a, time_kind:"exact" as const, calendar_name:"Bell", fictional_label:"Tenth Bell"}
+      : a.id === "N17"
+        ? {...a, time_kind:"exact" as const, calendar_name:"Bell", fictional_label:"First Bell"}
+        : a),
+    precedences: [...invented.precedences, {id:"e3", universe_id:"fiction",
+      before_anchor_id:"N03", after_anchor_id:"N17", status:"current", reason:"Continuation fictive"}],
+  };
+  const pair = {leftAnchorId:"N01", rightAnchorId:"N17"};
+  it("keeps explicit cross-page selections and the full witness despite reversed source insertion", () => {
+    const reversed = {...sample, anchors:[...sample.anchors].reverse()};
+    const before = JSON.stringify(reversed);
+    const first = derive("", "all", 0, pair, reversed);
+    const middle = derive("", "all", 1, pair, reversed);
+    const third = derive("", "all", 2, pair, reversed);
+    expect(first.rows[0].id).toBe("N01");
+    expect(third.rows[0].id).toBe("N17");
+    expect(middle.rows.map(r=>r.id)).not.toContain("N01");
+    expect(middle.rows.map(r=>r.id)).not.toContain("N17");
+    expect(first.comparison?.relation).toBe("before");
+    expect(first.comparison?.witness.map(w=>w.precedence_id)).toEqual(["e1","e2","e3"]);
+    expect(middle.comparison).toEqual(first.comparison);
+    expect(third.comparison).toEqual(first.comparison);
+    expect(JSON.stringify(reversed)).toBe(before);
+  });
+  it("keeps hidden intermediate witness edges and swaps relation without changing numeric pages", () => {
+    const forward = derive("bell","current",0,pair,sample);
+    const reverse = derive("bell","current",0,{leftAnchorId:"N17",rightAnchorId:"N01"},sample);
+    expect(forward.rows.map(r=>r.id)).toEqual(["N01","N17"]);
+    expect(reverse.rows).toEqual(forward.rows);
+    expect(forward.comparison?.relation).toBe("before");
+    expect(reverse.comparison?.relation).toBe("after");
+    expect(forward.comparison?.witness.map(w=>w.precedence_id)).toEqual(["e1","e2","e3"]);
+    expect(reverse.comparison?.witness).toEqual(forward.comparison?.witness);
+    expect(reverse.can_write).toBe(false);
+  });
+  it("rederives selected witness against the changed snapshot without stale cursor authority", () => {
+    const initial = derive("", "current", 2, pair, sample);
+    const changed = {...sample, precedences:sample.precedences.filter(e=>e.id!=="e3")};
+    const updated = derive("", "current", 2, pair, changed);
+    expect(initial.comparison?.relation).toBe("before");
+    expect(updated.comparison?.relation).toBe("incomparable");
+    expect(updated.comparison?.witness).toEqual([]);
+    const missing = {...changed, anchors:changed.anchors.filter(a=>a.id!=="N17")};
+    expect(()=>derive("", "current", 2, pair, missing)).toThrow();
+    expect(initial.comparison?.witness.map(w=>w.precedence_id)).toEqual(["e1","e2","e3"]);
+  });
+});
