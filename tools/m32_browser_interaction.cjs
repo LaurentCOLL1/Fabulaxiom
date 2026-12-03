@@ -2414,7 +2414,77 @@ async function run() {
       assert.equal(await revoke.locator('option[value="human-bc"]').count(), 0);
       assert.equal(await revoke.locator('option[value="fiction-draft-0001"]').count(), 1);
     });
-    assert.equal(cases.length, 114);
+    await caseRun("115-stage29-locator-real-jump-both-directions", async () => {
+      await explore();
+      const panel = page.getByRole("region", {name:"Localisation des sélections fictives"});
+      const result = page.getByRole("status", {name:"Résultat du filtrage"});
+      const left = panel.getByRole("button", {name:"Afficher la page du premier événement", exact:true});
+      const right = panel.getByRole("button", {name:"Afficher la page du deuxième événement", exact:true});
+      await page.getByRole("button", {name:"Choisir A comme premier événement"}).click();
+      await searchField().fill("N17");
+      await page.getByRole("button", {name:"Choisir N17 comme deuxième événement"}).click();
+      await searchField().fill("");
+      assert.equal(await left.isDisabled(), true);
+      assert.equal(await right.isEnabled(), true);
+      await right.click();
+      assert.equal(await result.innerText().then(s=>s.includes("Page 3 sur 4")),true);
+      assert.equal(await filteredList().getByRole("button",{name:"Choisir N17 comme deuxième événement"}).getAttribute("aria-pressed"),"true");
+      assert.equal(await right.isDisabled(),true);
+      assert.equal(await left.isEnabled(),true);
+      await left.click();
+      assert.equal(await result.innerText().then(s=>s.includes("Page 1 sur 4")),true);
+      assert.equal(await filteredList().getByRole("button",{name:"Choisir A comme premier événement"}).getAttribute("aria-pressed"),"true");
+      assert.equal(await first().inputValue(),"A");
+      assert.equal(await second().inputValue(),"N17");
+    });
+    await caseRun("116-stage29-locator-filter-recompute-and-witness-retention", async () => {
+      await explore();
+      const panel = page.getByRole("region",{name:"Localisation des sélections fictives"});
+      const left = panel.getByRole("button",{name:"Afficher la page du premier événement",exact:true});
+      const right = panel.getByRole("button",{name:"Afficher la page du deuxième événement",exact:true});
+      await page.getByRole("button",{name:"Choisir A comme premier événement"}).click();
+      await page.getByRole("button",{name:"Choisir C comme deuxième événement"}).click();
+      const proof = page.getByRole("region",{name:"Résumé de justification de comparaison"});
+      const before = await proof.innerText();
+      assert.ok((await panel.innerText()).includes("A — rang 1, page 1, position 1"));
+      assert.ok((await panel.innerText()).includes("C — rang 3, page 1, position 3"));
+      await searchField().fill("Troisième");
+      assert.equal(await left.isDisabled(),true);
+      assert.equal(await right.count(),0);
+      assert.ok((await panel.innerText()).includes("C — masqué par les filtres"));
+      assert.equal(await proof.innerText(),before);
+      await statuses().selectOption("historical");
+      assert.equal(await left.count(),0);
+      assert.equal(await right.count(),0);
+      assert.ok((await panel.innerText()).includes("A — masqué par les filtres"));
+      assert.equal(await proof.innerText(),before);
+      assert.equal(await first().inputValue(),"A");
+      assert.equal(await second().inputValue(),"C");
+      await statuses().selectOption("all");
+      await searchField().fill("");
+      assert.equal(await left.isDisabled(),true);
+      assert.equal(await right.isDisabled(),true);
+      assert.equal(await proof.innerText(),before);
+    });
+    await caseRun("117-stage29-locator-clearing-same-id-and-scenario-reset", async () => {
+      await explore();
+      const panel = page.getByRole("region",{name:"Localisation des sélections fictives"});
+      assert.equal(await panel.getByRole("button").count(),0);
+      await page.getByRole("button",{name:"Choisir A comme premier événement"}).click();
+      await page.getByRole("button",{name:"Choisir A comme deuxième événement"}).click();
+      assert.equal(await panel.getByRole("button").count(),2);
+      assert.equal(await panel.getByRole("button",{name:"Afficher la page du premier événement"}).isDisabled(),true);
+      assert.equal(await panel.getByRole("button",{name:"Afficher la page du deuxième événement"}).isDisabled(),true);
+      await second().selectOption("");
+      assert.equal(await panel.getByRole("button").count(),1);
+      assert.ok((await panel.innerText()).includes("Deuxième événement : non sélectionné"));
+      await page.getByRole("button",{name:"Charger un autre univers fictif"}).click();
+      assert.equal(await panel.getByRole("button").count(),0);
+      assert.ok((await panel.innerText()).includes("Premier événement : non sélectionné"));
+      assert.equal(await first().inputValue(),"");
+      assert.equal(await second().inputValue(),"");
+    });
+    assert.equal(cases.length, 117);
     // Historical PR #146 source marker: M32_BROWSER_REAL_CHROMIUM_PASS 62/62
     // Previous PR #156 marker retained: M32_BROWSER_REAL_CHROMIUM_PASS 70/70
     // PR #260 retained baseline (historical only): M32_BROWSER_REAL_CHROMIUM_PASS 82/82
@@ -2422,7 +2492,8 @@ async function run() {
     // Historical P3a baseline, retained for continuity source-only tests:
     // M32_CI_PRECOMPILED_STRICT_CSP_BROWSER_PASS: 85/85
     // Historical source marker before M32-070: M32_BROWSER_REAL_CHROMIUM_PASS 111/111
-    console.log("M32_BROWSER_REAL_CHROMIUM_PASS 114/114");
+    // Historical baseline #461 first HEAD: M32_BROWSER_REAL_CHROMIUM_PASS 114/114
+    console.log("M32_BROWSER_REAL_CHROMIUM_PASS 117/117");
 
     // Actual Chromium enforced-CSP veto, separate from the 36
     // fictional interaction cases. Never make an off-loopback network call.
@@ -2454,9 +2525,11 @@ async function run() {
       });
       assert.equal(scriptVeto, false, "STOP: inline JS executed under strict CSP");
       console.log("M32_CI_PRECOMPILED_INLINE_SCRIPT_DENIED_PASS");
-      console.log("M32_CI_PRECOMPILED_STRICT_CSP_BROWSER_PASS: 98/98");
+      // Historical marker: M32_CI_PRECOMPILED_STRICT_CSP_BROWSER_PASS: 98/98
+      console.log("M32_CI_PRECOMPILED_STRICT_CSP_BROWSER_PASS: 117/117");
     }
-    console.log("M32_CI_FIXTURE_ONLY_BROWSER_PASS: 98/98; no normal source pages");
+    // Historical marker: M32_CI_FIXTURE_ONLY_BROWSER_PASS: 98/98; no normal source pages
+    console.log("M32_CI_FIXTURE_ONLY_BROWSER_PASS: 117/117; no normal source pages");
   } finally {
     if (browser) await browser.close();
     server.kill();

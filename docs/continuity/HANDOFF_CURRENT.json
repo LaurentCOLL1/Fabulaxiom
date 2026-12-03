@@ -24,7 +24,38 @@
     "writer_admitted": false,
     "operator_accepted": false,
     "old_pr35_admitted": false,
-    "old_pr215_admitted": false
+    "old_pr215_admitted": false,
+    "first_candidate_head_proof": {
+      "source_head": "496f143d7c1275b704c3a8989b2e04ed839e9a7b",
+      "run": 47133709136,
+      "job": 144349981867,
+      "steps_success": 93,
+      "frontend_passed": 765,
+      "explorer_suite_passed": 106,
+      "result": "SUCCESS_FIRST_HEAD_ONLY_AGGREGATE",
+      "individual_case_log": false,
+      "issue38_comment": 7382891700,
+      "requirement_acceptance": false,
+      "operator_acceptance": false,
+      "writer_admission": false
+    },
+    "locator_browser_candidate": {
+      "script": "tools/m32_browser_interaction.cjs",
+      "named_cases": [
+        "115-stage29-locator-real-jump-both-directions",
+        "116-stage29-locator-filter-recompute-and-witness-retention",
+        "117-stage29-locator-clearing-same-id-and-scenario-reset"
+      ],
+      "expected_suite": "117/117",
+      "execution_modes": [
+        "dev_loopback",
+        "precompiled_strict_CSP"
+      ],
+      "status": "CANDIDATE_NOT_EXECUTED",
+      "requirement_acceptance": false,
+      "operator_acceptance": false,
+      "writer_admission": false
+    }
   },
   "m32_20261203_stage29_consolidation_after_pr459": {
     "date": "2026-12-03",

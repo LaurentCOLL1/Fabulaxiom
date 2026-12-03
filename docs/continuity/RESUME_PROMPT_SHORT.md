@@ -9,7 +9,7 @@ STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery
 
 ## Prochaines opérations
 1. #460 postmain PASS ; registre append-only #38 #7382369405 ; CI #46979437551, #46503616008 et #46519239201 FAILURE conservées.
-2. M32-007/050 [ ] 84/84 dispositions source-only qualifiées ; Stage24/25/29 110 dispositions nominales qualifiées (50 T/55 D/5 P ouverts), 101/101 agrégés ; localisateurs Stage29 3 P candidats, cinq tests ; filiation/retrait Stage24 2 P et autres paires à consolider ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
+2. M32-007/050 [ ] 84/84 dispositions source-only qualifiées ; Stage24/25/29 110 dispositions nominales qualifiées (50 T/55 D/5 P ouverts), 101/101 agrégés ; localisateurs Stage29 3 P candidats, premier HEAD CI #47133709136 PASS 106/106 agrégés ; trois Chromium nominatifs candidats ; filiation/retrait Stage24 2 P et autres paires à consolider ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
