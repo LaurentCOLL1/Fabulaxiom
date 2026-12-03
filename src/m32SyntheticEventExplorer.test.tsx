@@ -973,3 +973,57 @@ describe("M3.2 Stage29 modern fixed pages and full witness boundary", () => {
     expect(initial.comparison?.witness.map(w=>w.precedence_id)).toEqual(["e1","e2","e3"]);
   });
 });
+
+
+describe("M3.2 Stage29 modern selection locators, no cursor", () => {
+  const pair = {leftAnchorId:"N01", rightAnchorId:"N17"};
+  const first = {state:"visible_in_filter", anchor_id:"N01", filtered_ordinal:1, page_index:0, ordinal_on_page:1};
+  const third = {state:"visible_in_filter", anchor_id:"N17", filtered_ordinal:17, page_index:2, ordinal_on_page:1};
+  it("locates both selections across pages with exact one-based filtered positions", () => {
+    const data = {...invented, anchors:[...invented.anchors].reverse()};
+    const before = JSON.stringify(data);
+    for (const page of [0,1,2]) {
+      const view = derive("", "all", page, pair, data);
+      expect(view.selection_locations).toEqual({left:first,right:third});
+    }
+    const view = derive("", "all", third.page_index, pair, data);
+    expect(view.rows[third.ordinal_on_page-1].id).toBe("N17");
+    expect(JSON.stringify(data)).toBe(before);
+  });
+  it("rederives locations after filters hide or move a selection without changing the witness", () => {
+    const selection = {leftAnchorId:"N01",rightAnchorId:"N03"};
+    const original = derive("", "all", 0, selection);
+    const hidden = derive("N03","current",0,selection);
+    expect(hidden.selection_locations.left).toEqual({state:"filtered_out",anchor_id:"N01"});
+    expect(hidden.selection_locations.right).toEqual({state:"visible_in_filter",anchor_id:"N03",
+      filtered_ordinal:1,page_index:0,ordinal_on_page:1});
+    expect(hidden.comparison).toEqual(original.comparison);
+    const none = derive("","historical",0,selection);
+    expect(none.selection_locations.right).toEqual({state:"filtered_out",anchor_id:"N03"});
+    expect(none.comparison).toEqual(original.comparison);
+  });
+  it("distinguishes no selection from a hidden selection and supports the same ID twice", () => {
+    expect(derive().selection_locations).toEqual({left:{state:"unselected",anchor_id:null},right:{state:"unselected",anchor_id:null}});
+    const one = derive("N03","current",0,{leftAnchorId:"N01",rightAnchorId:null});
+    expect(one.selection_locations).toEqual({left:{state:"filtered_out",anchor_id:"N01"},right:{state:"unselected",anchor_id:null}});
+    const same = derive("","all",0,{leftAnchorId:"N17",rightAnchorId:"N17"});
+    expect(same.selection_locations).toEqual({left:third,right:third});
+    expect(same.comparison?.relation).toBe("same");
+    expect(same.comparison?.witness).toEqual([]);
+  });
+  it("recomputes locators on changed fixtures and refuses absent selected IDs", () => {
+    const changed = {...invented,anchors:invented.anchors.filter(a=>a.id!=="N04")};
+    const view = derive("","all",2,pair,changed);
+    expect(view.selection_locations.right).toEqual({state:"visible_in_filter",anchor_id:"N17",
+      filtered_ordinal:16,page_index:1,ordinal_on_page:8});
+    const missing = {...changed,anchors:changed.anchors.filter(a=>a.id!=="N17")};
+    expect(()=>derive("","all",0,pair,missing)).toThrow();
+    expect(()=>derive("","all",0,{leftAnchorId:"old",rightAnchorId:"N17"})).toThrow();
+  });
+  it("renders an explicit read-only locator section before any selection", () => {
+    const markup = html();
+    expect(markup).toContain('aria-label="Localisation des sélections fictives"');
+    expect(markup).toContain("Positions de présentation uniquement");
+    expect(markup).not.toContain("Afficher la page du premier événement");
+  });
+});

@@ -1,4 +1,62 @@
 {
+  "m32_20261203_stage29_locators_after_pr460": {
+    "date": "2026-12-03",
+    "parent_main": "de05323e46d878a645bbb69bfb642452d877a966",
+    "parent_pr": 460,
+    "source_ci_run": 47001555716,
+    "source_ci_head": "ad4983c68828b7fe41adb2956eb8bb5d2bfb59f5",
+    "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+    "parent_postmain_run": 47034732216,
+    "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+    "attested_postmain_sha": "de05323e46d878a645bbb69bfb642452d877a966",
+    "parent_windows_job": 143895300571,
+    "parent_postmain_job": 144007970197,
+    "issue38_previous_comment": 7382369405,
+    "candidate": "Stage29 trois besoins partiels localisateurs candidats, cinq tests, MODERN_FILTERED_NUMERIC_SELECTION_LOCATORS_CANDIDATE",
+    "candidate_status": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+    "current_phase": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+    "candidate_ci_status": "NOT_RUN_UNQUALIFIED",
+    "checklist_total": 104,
+    "closed": 21,
+    "open": 83,
+    "gate": "IN_PROGRESS_NOT_ACCEPTED",
+    "strategy": "PRODUCT_FIRST_PARALLEL_SAFETY",
+    "writer_admitted": false,
+    "operator_accepted": false,
+    "old_pr35_admitted": false,
+    "old_pr215_admitted": false,
+    "first_candidate_head_proof": {
+      "source_head": "496f143d7c1275b704c3a8989b2e04ed839e9a7b",
+      "run": 47133709136,
+      "job": 144349981867,
+      "steps_success": 93,
+      "frontend_passed": 765,
+      "explorer_suite_passed": 106,
+      "result": "SUCCESS_FIRST_HEAD_ONLY_AGGREGATE",
+      "individual_case_log": false,
+      "issue38_comment": 7382891700,
+      "requirement_acceptance": false,
+      "operator_acceptance": false,
+      "writer_admission": false
+    },
+    "locator_browser_candidate": {
+      "script": "tools/m32_browser_interaction.cjs",
+      "named_cases": [
+        "115-stage29-locator-real-jump-both-directions",
+        "116-stage29-locator-filter-recompute-and-witness-retention",
+        "117-stage29-locator-clearing-same-id-and-scenario-reset"
+      ],
+      "expected_suite": "117/117",
+      "execution_modes": [
+        "dev_loopback",
+        "precompiled_strict_CSP"
+      ],
+      "status": "CANDIDATE_NOT_EXECUTED",
+      "requirement_acceptance": false,
+      "operator_acceptance": false,
+      "writer_admission": false
+    }
+  },
   "m32_20261203_stage29_consolidation_after_pr459": {
     "date": "2026-12-03",
     "parent_main": "c3f124b853e637710cab32a7527143ac989c6988",

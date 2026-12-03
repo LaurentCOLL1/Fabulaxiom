@@ -1128,6 +1128,80 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage29_consolidation_postmain_qualification_20261203": {
+        "source_run": 47001555716,
+        "source_head": "ad4983c68828b7fe41adb2956eb8bb5d2bfb59f5",
+        "source_job": 143895300571,
+        "postmain_run": 47034732216,
+        "postmain_sha": "de05323e46d878a645bbb69bfb642452d877a966",
+        "postmain_job": 144007970197,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 101,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage29_locators_candidate_20261203": {
+        "source_main": "de05323e46d878a645bbb69bfb642452d877a966",
+        "report": "docs/qualification/M3_2_PR35_STAGE29_SELECTION_LOCATORS_20261203.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "implementation": "src/M32SyntheticEventExplorer.tsx",
+        "named_tests": [
+          "locates both selections across pages with exact one-based filtered positions",
+          "rederives locations after filters hide or move a selection without changing the witness",
+          "distinguishes no selection from a hidden selection and supports the same ID twice",
+          "recomputes locators on changed fixtures and refuses absent selected IDs",
+          "renders an explicit read-only locator section before any selection"
+        ],
+        "disposition": "MODERN_FILTERED_NUMERIC_SELECTION_LOCATORS_CANDIDATE",
+        "partial_historical_methods": [
+          "test_navigation_cross_page_cursor_points_to_selected_id",
+          "test_second_anchor_on_third_page",
+          "test_same_page_both_selection_locations"
+        ],
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "historical_cursor_equivalence": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage29_locators_first_head_ci_20261203": {
+        "source_head": "496f143d7c1275b704c3a8989b2e04ed839e9a7b",
+        "run": 47133709136,
+        "job": 144349981867,
+        "steps_success": 93,
+        "frontend_passed": 765,
+        "explorer_suite_passed": 106,
+        "result": "SUCCESS_FIRST_HEAD_ONLY_AGGREGATE",
+        "individual_case_log": false,
+        "issue38_comment": 7382891700,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage29_locators_browser_candidate_20261203": {
+        "script": "tools/m32_browser_interaction.cjs",
+        "named_cases": [
+          "115-stage29-locator-real-jump-both-directions",
+          "116-stage29-locator-filter-recompute-and-witness-retention",
+          "117-stage29-locator-clearing-same-id-and-scenario-reset"
+        ],
+        "expected_suite": "117/117",
+        "execution_modes": [
+          "dev_loopback",
+          "precompiled_strict_CSP"
+        ],
+        "status": "CANDIDATE_NOT_EXECUTED",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
@@ -3514,6 +3588,80 @@
         "explicit_divergence": 21,
         "partial_open": 3,
         "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage29_consolidation_postmain_qualification_20261203": {
+        "source_run": 47001555716,
+        "source_head": "ad4983c68828b7fe41adb2956eb8bb5d2bfb59f5",
+        "source_job": 143895300571,
+        "postmain_run": 47034732216,
+        "postmain_sha": "de05323e46d878a645bbb69bfb642452d877a966",
+        "postmain_job": 144007970197,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 101,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage29_locators_candidate_20261203": {
+        "source_main": "de05323e46d878a645bbb69bfb642452d877a966",
+        "report": "docs/qualification/M3_2_PR35_STAGE29_SELECTION_LOCATORS_20261203.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "implementation": "src/M32SyntheticEventExplorer.tsx",
+        "named_tests": [
+          "locates both selections across pages with exact one-based filtered positions",
+          "rederives locations after filters hide or move a selection without changing the witness",
+          "distinguishes no selection from a hidden selection and supports the same ID twice",
+          "recomputes locators on changed fixtures and refuses absent selected IDs",
+          "renders an explicit read-only locator section before any selection"
+        ],
+        "disposition": "MODERN_FILTERED_NUMERIC_SELECTION_LOCATORS_CANDIDATE",
+        "partial_historical_methods": [
+          "test_navigation_cross_page_cursor_points_to_selected_id",
+          "test_second_anchor_on_third_page",
+          "test_same_page_both_selection_locations"
+        ],
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "historical_cursor_equivalence": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage29_locators_first_head_ci_20261203": {
+        "source_head": "496f143d7c1275b704c3a8989b2e04ed839e9a7b",
+        "run": 47133709136,
+        "job": 144349981867,
+        "steps_success": 93,
+        "frontend_passed": 765,
+        "explorer_suite_passed": 106,
+        "result": "SUCCESS_FIRST_HEAD_ONLY_AGGREGATE",
+        "individual_case_log": false,
+        "issue38_comment": 7382891700,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage29_locators_browser_candidate_20261203": {
+        "script": "tools/m32_browser_interaction.cjs",
+        "named_cases": [
+          "115-stage29-locator-real-jump-both-directions",
+          "116-stage29-locator-filter-recompute-and-witness-retention",
+          "117-stage29-locator-clearing-same-id-and-scenario-reset"
+        ],
+        "expected_suite": "117/117",
+        "execution_modes": [
+          "dev_loopback",
+          "precompiled_strict_CSP"
+        ],
+        "status": "CANDIDATE_NOT_EXECUTED",
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
@@ -5931,6 +6079,93 @@
         },
         "requirement_acceptance": false,
         "operator_acceptance": false
+      },
+      "pr35_stage29_consolidation_postmain_qualification_20261203": {
+        "source_run": 47001555716,
+        "source_head": "ad4983c68828b7fe41adb2956eb8bb5d2bfb59f5",
+        "source_job": 143895300571,
+        "postmain_run": 47034732216,
+        "postmain_sha": "de05323e46d878a645bbb69bfb642452d877a966",
+        "postmain_job": 144007970197,
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "steps": [
+          35,
+          45
+        ],
+        "suite_passed": 101,
+        "result": "SUCCESS_FICTIONAL_SUITE_AGGREGATE_ONLY",
+        "individual_named_case_log": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage29_locators_candidate_20261203": {
+        "source_main": "de05323e46d878a645bbb69bfb642452d877a966",
+        "report": "docs/qualification/M3_2_PR35_STAGE29_SELECTION_LOCATORS_20261203.md",
+        "test_target": "src/m32SyntheticEventExplorer.test.tsx",
+        "implementation": "src/M32SyntheticEventExplorer.tsx",
+        "named_tests": [
+          "locates both selections across pages with exact one-based filtered positions",
+          "rederives locations after filters hide or move a selection without changing the witness",
+          "distinguishes no selection from a hidden selection and supports the same ID twice",
+          "recomputes locators on changed fixtures and refuses absent selected IDs",
+          "renders an explicit read-only locator section before any selection"
+        ],
+        "disposition": "MODERN_FILTERED_NUMERIC_SELECTION_LOCATORS_CANDIDATE",
+        "partial_historical_methods": [
+          "test_navigation_cross_page_cursor_points_to_selected_id",
+          "test_second_anchor_on_third_page",
+          "test_same_page_both_selection_locations"
+        ],
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "historical_cursor_equivalence": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "registry_reconciliation_20261203_pr460": {
+        "source_main": "de05323e46d878a645bbb69bfb642452d877a966",
+        "postmain_run": 47034732216,
+        "closed_scoped": 21,
+        "open_not_accepted": 83,
+        "gate_open_counts": {
+          "SCOPED_EVIDENCE_REQUIRED": 10,
+          "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+          "RUNTIME_NOT_ADMITTED": 34
+        },
+        "requirement_acceptance": false,
+        "operator_acceptance": false
+      },
+      "pr35_stage29_locators_first_head_ci_20261203": {
+        "source_head": "496f143d7c1275b704c3a8989b2e04ed839e9a7b",
+        "run": 47133709136,
+        "job": 144349981867,
+        "steps_success": 93,
+        "frontend_passed": 765,
+        "explorer_suite_passed": 106,
+        "result": "SUCCESS_FIRST_HEAD_ONLY_AGGREGATE",
+        "individual_case_log": false,
+        "issue38_comment": 7382891700,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
+      },
+      "pr35_stage29_locators_browser_candidate_20261203": {
+        "script": "tools/m32_browser_interaction.cjs",
+        "named_cases": [
+          "115-stage29-locator-real-jump-both-directions",
+          "116-stage29-locator-filter-recompute-and-witness-retention",
+          "117-stage29-locator-clearing-same-id-and-scenario-reset"
+        ],
+        "expected_suite": "117/117",
+        "execution_modes": [
+          "dev_loopback",
+          "precompiled_strict_CSP"
+        ],
+        "status": "CANDIDATE_NOT_EXECUTED",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {

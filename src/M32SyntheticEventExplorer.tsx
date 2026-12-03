@@ -47,7 +47,15 @@ export type M32ExplorerRow = Readonly<{
   status: "current" | "revoked" | "superseded";
   revision: string | null;
 }>;
+/** Presentation only: one-based display ordinals, zero-based page index for UI navigation.
+ * No cursor, snapshot token, source insertion order or world-time authority. */
+export type M32ExplorerSelectionLocator =
+  | Readonly<{ state: "unselected"; anchor_id: null }>
+  | Readonly<{ state: "filtered_out"; anchor_id: string }>
+  | Readonly<{ state: "visible_in_filter"; anchor_id: string;
+      filtered_ordinal: number; page_index: number; ordinal_on_page: number }>;
 export type M32ExplorerView = Readonly<{
+  selection_locations: Readonly<{ left: M32ExplorerSelectionLocator; right: M32ExplorerSelectionLocator }>;
   rows: readonly M32ExplorerRow[];
   count: number;
   page: number;
@@ -182,7 +190,18 @@ export function deriveM32Explorer(
   }).sort((a, b) => compareM32IdentityScalars(a.id, b.id));
   const pageCount = Math.max(1, Math.ceil(filtered.length / M32_EXPLORER_PAGE_SIZE));
   const page = Math.min(requestedPage, pageCount - 1);
+  // Selection and the entire graph have already passed consultation validation.
+  // Compute locations from the same sorted filtered array used to render rows.
+  const locate = (anchorId: string | null): M32ExplorerSelectionLocator => {
+    if (anchorId === null) return {state:"unselected", anchor_id:null};
+    const offset = filtered.findIndex(a => a.id === anchorId);
+    if (offset < 0) return {state:"filtered_out", anchor_id:anchorId};
+    return {state:"visible_in_filter", anchor_id:anchorId,
+      filtered_ordinal:offset+1, page_index:Math.floor(offset/M32_EXPLORER_PAGE_SIZE),
+      ordinal_on_page:offset%M32_EXPLORER_PAGE_SIZE+1};
+  };
   return {
+    selection_locations: {left:locate(selection.leftAnchorId), right:locate(selection.rightAnchorId)},
     rows: filtered.slice(page * M32_EXPLORER_PAGE_SIZE,
       (page + 1) * M32_EXPLORER_PAGE_SIZE).map(a => ({
         id: a.id,
@@ -334,6 +353,24 @@ function SyntheticExplorerScenario({
       Premier : {selection.leftAnchorId ?? "non sélectionné"} ;
       deuxième : {selection.rightAnchorId ?? "non sélectionné"}.
     </p>
+    <section aria-label="Localisation des sélections fictives">
+      <h3>Localisation dans la liste filtrée</h3>
+      <p>Positions de présentation uniquement, sans ordre chronologique ni curseur persistant.</p>
+      {(["left","right"] as const).map(side => {
+        const location = model.selection_locations[side];
+        const label = side === "left" ? "Premier événement" : "Deuxième événement";
+        return <div key={side}>
+          <p>{label} : {location.state === "unselected" ? "non sélectionné"
+            : location.state === "filtered_out" ? <><code>{location.anchor_id}</code> — masqué par les filtres</>
+              : <><code>{location.anchor_id}</code> — rang {location.filtered_ordinal},
+                page {location.page_index+1}, position {location.ordinal_on_page}</>}</p>
+          {location.state === "visible_in_filter" && <button type="button"
+            aria-label={"Afficher la page du " + label.toLowerCase()}
+            disabled={model.page === location.page_index}
+            onClick={() => setPage(location.page_index)}>Afficher la page</button>}
+        </div>;
+      })}
+    </section>
     <ol className="m32-event-list" aria-label="Événements filtrés">{model.rows.map(row => <li
       className="m32-event-row" key={row.id}>
       <code>{row.id}</code> — {row.label} — {row.status === "current"
