@@ -1,4 +1,5 @@
 import { useId, useState, type ReactElement } from "react";
+import { inspectM32AnchorHistory, type M32AnchorHistoryEvidence, type M32AnchorHistoryView } from "./m32AnchorHistoryInspection";
 import { compareM32IdentityScalars, type M32ChronologyProjection, type M32TimeKind } from "./M32ChronologyPreview";
 import M32ChronologyConsultation, {
   EMPTY_M32_CONSULTATION_SELECTION,
@@ -224,11 +225,27 @@ export function deriveM32Explorer(
   };
 }
 
+/** Presentation of supplied fictional evidence; never a source authentication. */
+export function M32AnchorHistoryDetail({history, status}: {
+  history: M32AnchorHistoryView; status: M32ExplorerStatus;
+}): ReactElement {
+  return <div aria-label="Preuve historique fictive">
+    {history.kind === "replacement" ? <>
+      <p>Filiation explicite : {history.lineage_ids.map((anchorId, index) =>
+        <span key={anchorId}>{index > 0 ? " → " : ""}<code>{anchorId}</code></span>)}</p>
+      <p>{history.complete ? "Chaîne fournie terminée" : "Filiation fournie incomplète"}</p>
+    </> : history.kind === "withdrawal"
+      ? <p>Motif de retrait déclaré : <span style={{whiteSpace:"pre-wrap"}}>{history.reason}</span></p>
+      : <p>{status === "revoked" ? "Motif de retrait non fourni" : "Filiation non fournie"}</p>}
+  </div>;
+}
+
 function SyntheticExplorerScenario({
-  snapshot, expectedUniverseId,
+  snapshot, expectedUniverseId, historyEvidence,
 }: {
   snapshot: M32ChronologyProjection | null;
   expectedUniverseId: string;
+  historyEvidence: readonly M32AnchorHistoryEvidence[];
 }): ReactElement {
   const id = useId();
   const [selection, setSelection] = useState<M32ConsultationSelection>(
@@ -242,7 +259,9 @@ function SyntheticExplorerScenario({
   const [page, setPage] = useState(0);
   const [timeKinds, setTimeKinds] = useState<readonly M32TimeKind[]>(TIME_KINDS);
   let model: M32ExplorerView;
+  let history: ReadonlyMap<string, M32AnchorHistoryView>;
   try {
+    history = inspectM32AnchorHistory(snapshot, expectedUniverseId, historyEvidence);
     model = deriveM32Explorer(snapshot, expectedUniverseId, selection,
       query, status, page, sourceRevisionId, timeKinds, calendarName, calendarId);
   } catch {
@@ -382,6 +401,7 @@ function SyntheticExplorerScenario({
       {row.calendar_name !== null && <span> — calendrier : {row.calendar_name}</span>}
       {row.calendar_id !== null && <span> — ID fictif : <code>{row.calendar_id}</code></span>}
       {row.revision && <span> — révision : <code>{row.revision}</code></span>}
+      {row.status !== "current" && <M32AnchorHistoryDetail history={history.get(row.id) ?? {kind:"missing"}} status={row.status} />}
       {row.status === "current" && <>
         {" "}<button type="button" onClick={() => choose("left", row.id)}
           aria-label={"Choisir " + row.id + " comme premier événement"}
@@ -431,12 +451,13 @@ function SyntheticExplorerScenario({
  * The key is not a source hash or an authorization token.
  */
 export default function M32SyntheticEventExplorer({
-  scenarioKey, expectedUniverseId, snapshot,
+  scenarioKey, expectedUniverseId, snapshot, historyEvidence = [],
 }: {
   scenarioKey: string;
   expectedUniverseId: string;
   snapshot: M32ChronologyProjection | null;
+  historyEvidence?: readonly M32AnchorHistoryEvidence[];
 }): ReactElement {
   return <SyntheticExplorerScenario key={scenarioKey}
-    snapshot={snapshot} expectedUniverseId={expectedUniverseId} />;
+    snapshot={snapshot} expectedUniverseId={expectedUniverseId} historyEvidence={historyEvidence} />;
 }
