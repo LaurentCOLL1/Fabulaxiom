@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=c3b2d731fe5c80ee2b1a79a90c53beb479ad1752 ; #461 MERGED CI #47137112900 PASS HEAD exact e3e09a97f51a09ba56d2244496da09d19e1c2288 ; postmain #47148067243 PASS SHA exact main ; date=2026-12-03 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=05435c33c7dfe83352282600c5085f68e3939c79 ; #462 MERGED CI #47151899924 PASS HEAD exact 2feeb16a05a26eae069ad1c1d4373b457c945e37 ; postmain #47183067012 PASS SHA exact main ; date=2026-12-03 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #461 postmain PASS ; Chromium 117/117 dans chacun des deux modes ; cas 115–117 PASS. #38 #7384492347/#7384498414 ; CI #46979437551, #46503616008 et #46519239201 FAILURE conservées.
-2. M32-007/050 [ ] ; localisateurs fictifs Stage29 vérifiés, sans parité historique. Traiter filiation/retrait Stage24 en lecture seule, puis autres paires ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
+1. #462 postmain PASS ; #461 Chromium 117/117 dans les deux modes. #38 #7389416444/#7389446466 ; CI #46979437551, #46503616008 et #46519239201 FAILURE conservées.
+2. M32-007/050 [ ] ; Stage24 deux P ouverts ; projection explicite de filiation/retrait et neuf Vitest candidats, UI/Chromium à faire. Stage29 localisateurs fictifs qualifiés ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
