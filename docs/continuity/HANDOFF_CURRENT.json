@@ -1,4 +1,49 @@
 {
+  "m32_20261203_checkpoint_after_pr461": {
+    "date": "2026-12-03",
+    "parent_main": "c3b2d731fe5c80ee2b1a79a90c53beb479ad1752",
+    "parent_pr": 461,
+    "source_ci_run": 47137112900,
+    "source_ci_head": "e3e09a97f51a09ba56d2244496da09d19e1c2288",
+    "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+    "parent_postmain_run": 47148067243,
+    "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+    "attested_postmain_sha": "c3b2d731fe5c80ee2b1a79a90c53beb479ad1752",
+    "parent_windows_job": 144362132260,
+    "parent_postmain_job": 144401527506,
+    "issue38_previous_comment": 7384498414,
+    "candidate": "Stage24 filiation et motif de retrait ; prochain lot indépendant, fictif en lecture seule, non traité.",
+    "candidate_status": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+    "current_phase": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+    "candidate_ci_status": "NOT_RUN_UNQUALIFIED",
+    "checklist_total": 104,
+    "closed": 21,
+    "open": 83,
+    "gate": "IN_PROGRESS_NOT_ACCEPTED",
+    "strategy": "PRODUCT_FIRST_PARALLEL_SAFETY",
+    "writer_admitted": false,
+    "operator_accepted": false,
+    "old_pr35_admitted": false,
+    "old_pr215_admitted": false,
+    "stage29_scope": {
+      "runtime_admitted": false,
+      "historical_semantic_equivalence": false,
+      "scope": "FICTIONAL_CHROMIUM_ONLY",
+      "frontend_passed": 765,
+      "explorer_suite_passed": 106,
+      "named_cases": [
+        "115-stage29-locator-real-jump-both-directions",
+        "116-stage29-locator-filter-recompute-and-witness-retention",
+        "117-stage29-locator-clearing-same-id-and-scenario-reset"
+      ],
+      "passed_in_each_mode": 117,
+      "modes": [
+        "dev_loopback",
+        "precompiled_strict_CSP"
+      ],
+      "pr_and_postmain_confirmed": true
+    }
+  },
   "m32_20261203_stage29_locators_after_pr460": {
     "date": "2026-12-03",
     "parent_main": "de05323e46d878a645bbb69bfb642452d877a966",
