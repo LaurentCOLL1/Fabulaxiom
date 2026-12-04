@@ -250,6 +250,52 @@
     },
     {
       "id": "M32-007",
+      "pr35_stage20_21_four_regressions_postmain_reconciliation_20261204": {
+        "date": "2026-12-04",
+        "parent_main": "fbd9c52314fbbdb424a7212776aa2ed27af85e8d",
+        "parent_pr": 468,
+        "source_ci_run": 47407711841,
+        "source_ci_head": "e90816f71f5eb6a3ee2b79461e75ee1e9e95bfbb",
+        "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "parent_postmain_run": 47417202389,
+        "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "attested_postmain_sha": "fbd9c52314fbbdb424a7212776aa2ed27af85e8d",
+        "parent_windows_job": 145302599334,
+        "parent_postmain_job": 145335968127,
+        "named_step": 90,
+        "named_tests": [
+          "Stage21 exact dates in the same fictional calendar remain incomparable",
+          "Stage21 exact dates in distinct fictional calendars remain incomparable",
+          "Stage20/21 corrected fictional anchor never inherits revoked precedence",
+          "Stage20 two successive RAM corrections retain each historical revision"
+        ],
+        "named_case_status": "PASS_PR_AND_POSTMAIN_EXACT_SHA_SYNTHETIC_ONLY",
+        "frontend": 781,
+        "chromium_per_mode": 119,
+        "prior_classification": {
+          "T": 22,
+          "D": 14,
+          "P": 14
+        },
+        "candidate_classification": {
+          "T": 27,
+          "D": 14,
+          "P": 9
+        },
+        "historical_execution": false,
+        "semantic_equivalence": false,
+        "runtime_admitted": false,
+        "inventory_215": {
+          "step": 25,
+          "postmain_tests_passed": 69,
+          "old_names_retained": 41,
+          "old_paths": 26,
+          "current_paths": 32,
+          "disposition": "KEEP_CURRENT_SOURCE_ONLY_CANDIDATE",
+          "review_admitted": false
+        },
+        "report": "M3_2_PR35_STAGE20_21_FOUR_REGRESSION_QUALIFICATION_20261204.md"
+      },
       "criterion": "Concilier les deux anciennes PR #35 et #215 avant toute décision sur leur devenir",
       "status": "OPEN_NOT_ACCEPTED",
       "track": "GH_PROTOCOL",
@@ -2829,6 +2875,52 @@
     },
     {
       "id": "M32-050",
+      "pr35_stage20_21_four_regressions_postmain_reconciliation_20261204": {
+        "date": "2026-12-04",
+        "parent_main": "fbd9c52314fbbdb424a7212776aa2ed27af85e8d",
+        "parent_pr": 468,
+        "source_ci_run": 47407711841,
+        "source_ci_head": "e90816f71f5eb6a3ee2b79461e75ee1e9e95bfbb",
+        "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "parent_postmain_run": 47417202389,
+        "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "attested_postmain_sha": "fbd9c52314fbbdb424a7212776aa2ed27af85e8d",
+        "parent_windows_job": 145302599334,
+        "parent_postmain_job": 145335968127,
+        "named_step": 90,
+        "named_tests": [
+          "Stage21 exact dates in the same fictional calendar remain incomparable",
+          "Stage21 exact dates in distinct fictional calendars remain incomparable",
+          "Stage20/21 corrected fictional anchor never inherits revoked precedence",
+          "Stage20 two successive RAM corrections retain each historical revision"
+        ],
+        "named_case_status": "PASS_PR_AND_POSTMAIN_EXACT_SHA_SYNTHETIC_ONLY",
+        "frontend": 781,
+        "chromium_per_mode": 119,
+        "prior_classification": {
+          "T": 22,
+          "D": 14,
+          "P": 14
+        },
+        "candidate_classification": {
+          "T": 27,
+          "D": 14,
+          "P": 9
+        },
+        "historical_execution": false,
+        "semantic_equivalence": false,
+        "runtime_admitted": false,
+        "inventory_215": {
+          "step": 25,
+          "postmain_tests_passed": 69,
+          "old_names_retained": 41,
+          "old_paths": 26,
+          "current_paths": 32,
+          "disposition": "KEEP_CURRENT_SOURCE_ONLY_CANDIDATE",
+          "review_admitted": false
+        },
+        "report": "M3_2_PR35_STAGE20_21_FOUR_REGRESSION_QUALIFICATION_20261204.md"
+      },
       "criterion": "Réconcilier la PR historique #35 sans la fusionner en bloc",
       "status": "OPEN_NOT_ACCEPTED",
       "track": "DATA_AND_CHRONOLOGY",
@@ -5321,6 +5413,52 @@
     },
     {
       "id": "M32-078",
+      "pr35_stage20_21_four_regressions_postmain_reconciliation_20261204": {
+        "date": "2026-12-04",
+        "parent_main": "fbd9c52314fbbdb424a7212776aa2ed27af85e8d",
+        "parent_pr": 468,
+        "source_ci_run": 47407711841,
+        "source_ci_head": "e90816f71f5eb6a3ee2b79461e75ee1e9e95bfbb",
+        "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "parent_postmain_run": 47417202389,
+        "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "attested_postmain_sha": "fbd9c52314fbbdb424a7212776aa2ed27af85e8d",
+        "parent_windows_job": 145302599334,
+        "parent_postmain_job": 145335968127,
+        "named_step": 90,
+        "named_tests": [
+          "Stage21 exact dates in the same fictional calendar remain incomparable",
+          "Stage21 exact dates in distinct fictional calendars remain incomparable",
+          "Stage20/21 corrected fictional anchor never inherits revoked precedence",
+          "Stage20 two successive RAM corrections retain each historical revision"
+        ],
+        "named_case_status": "PASS_PR_AND_POSTMAIN_EXACT_SHA_SYNTHETIC_ONLY",
+        "frontend": 781,
+        "chromium_per_mode": 119,
+        "prior_classification": {
+          "T": 22,
+          "D": 14,
+          "P": 14
+        },
+        "candidate_classification": {
+          "T": 27,
+          "D": 14,
+          "P": 9
+        },
+        "historical_execution": false,
+        "semantic_equivalence": false,
+        "runtime_admitted": false,
+        "inventory_215": {
+          "step": 25,
+          "postmain_tests_passed": 69,
+          "old_names_retained": 41,
+          "old_paths": 26,
+          "current_paths": 32,
+          "disposition": "KEEP_CURRENT_SOURCE_ONLY_CANDIDATE",
+          "review_admitted": false
+        },
+        "report": "M3_2_PR35_STAGE20_21_FOUR_REGRESSION_QUALIFICATION_20261204.md"
+      },
       "criterion": "Construire une matrice exigences→tests→preuves à jour",
       "status": "OPEN_NOT_ACCEPTED",
       "track": "EVIDENCE_AND_TESTS",
