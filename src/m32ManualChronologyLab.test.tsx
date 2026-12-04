@@ -619,4 +619,42 @@ describe("M32-070 separate fictional calendar creation candidate", () => {
     expect(html.indexOf("Créer un calendrier fictif")).toBeLessThan(
       html.indexOf("Créer ou remplacer une ancre temporelle"));
   });
+
+  it("Stage20/21 corrected fictional anchor never inherits revoked precedence", () => {
+    const d = createFictionalPrecedence(startFictionalDraft(invented),"A","B","ordre initial");
+    const baseline = JSON.stringify(d);
+    expect(() => supersedeFictionalAnchor(d,"A",exact,"correction")).toThrow();
+    expect(JSON.stringify(d)).toBe(baseline);
+    const r = revokeFictionalPrecedence(d,d.snapshot.precedences[0].id,"révocation explicite");
+    const before = JSON.stringify(r);
+    const n = supersedeFictionalAnchor(r,"A",exact,"correction");
+    const id = n.snapshot.anchors[n.snapshot.anchors.length-1]!.id;
+    expect(n.snapshot.precedences).toEqual(r.snapshot.precedences);
+    expect(n.snapshot.precedences[0]).toMatchObject({status:"revoked",before_anchor_id:"A",after_anchor_id:"B",reason:"ordre initial"});
+    expect(n.snapshot.anchors.find(a=>a.id==="A")?.status).toBe("superseded");
+    expect(compareM32WorldOrder(n.snapshot,"fiction-one",id,"B")).toMatchObject({relation:"incomparable",witness:[]});
+    expect(compareM32WorldOrder(n.snapshot,"fiction-one","B",id)).toMatchObject({relation:"incomparable",witness:[]});
+    expect(JSON.stringify(r)).toBe(before);
+  });
+  it("Stage20 two successive RAM corrections retain each historical revision", () => {
+    const d = startFictionalDraft(invented);
+    const before = JSON.stringify(d);
+    const b = supersedeFictionalAnchor(d,"A",exact,"premier motif");
+    const bid = b.snapshot.anchors[b.snapshot.anchors.length-1]!.id;
+    const mid = JSON.stringify(b);
+    const c = supersedeFictionalAnchor(b,bid,unknown,"second motif");
+    const cid = c.snapshot.anchors[c.snapshot.anchors.length-1]!.id;
+    expect(new Set(["A",bid,cid]).size).toBe(3);
+    expect(["A",bid,cid].map(id => c.snapshot.anchors.find(a=>a.id===id)?.status)).toEqual(["superseded","superseded","current"]);
+    expect(["A",bid,cid].map(id => c.snapshot.anchors.find(a=>a.id===id)?.source_revision_id)).toEqual(["fiction-revision-A","fiction-revision-A","fiction-revision-A"]);
+    expect(c.audit).toEqual([
+      expect.objectContaining({action:"anchor_superseded",id:"A",replacement_anchor_id:bid,explanation:expect.stringContaining("premier motif")}),
+      expect.objectContaining({action:"anchor_superseded",id:bid,replacement_anchor_id:cid,explanation:expect.stringContaining("second motif")}),
+    ]);
+    expect(c.snapshot.precedences).toEqual([]);
+    expect(c.real_g3_authorized).toBe(false);
+    expect(JSON.stringify(d)).toBe(before);
+    expect(JSON.stringify(b)).toBe(mid);
+  });
+
 });

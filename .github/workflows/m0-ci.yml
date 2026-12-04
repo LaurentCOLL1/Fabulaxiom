@@ -438,3 +438,38 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             throw "Dependency lockfiles changed during deterministic CI."
           }
+
+      - name: M3.2 Stage20/21 four named fictional regression cases (no app)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $report = Join-Path $env:RUNNER_TEMP 'm32-stage20-21-four.json'
+          try {
+            npm run test:ci -- src/m32WorldOrderComparison.test.tsx src/m32ManualChronologyLab.test.tsx -t 'Stage20|Stage21' --reporter=json --outputFile="$report"
+            if ($LASTEXITCODE -ne 0) { throw 'Stage20/21 candidate test run failed' }
+            $data = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+            $expected = @{
+              'Stage21 exact dates in the same fictional calendar remain incomparable' = 'src/m32WorldOrderComparison.test.tsx'
+              'Stage21 exact dates in distinct fictional calendars remain incomparable' = 'src/m32WorldOrderComparison.test.tsx'
+              'Stage20/21 corrected fictional anchor never inherits revoked precedence' = 'src/m32ManualChronologyLab.test.tsx'
+              'Stage20 two successive RAM corrections retain each historical revision' = 'src/m32ManualChronologyLab.test.tsx'
+            }
+            if ($data.success -ne $true -or $data.numPassedTests -ne 4 -or $data.numFailedTests -ne 0 -or @($data.testResults).Count -ne 2) { throw 'Stage20/21 candidate report counts invalid' }
+            $seen = @{}
+            foreach ($suite in $data.testResults) {
+              if ($suite.status -ne 'passed') { throw 'Stage20/21 suite failed' }
+              $file = $suite.name.Replace('\','/')
+              foreach ($case in $suite.assertionResults) {
+                if ($case.status -eq 'passed') {
+                  if (-not $expected.ContainsKey($case.title) -or $seen.ContainsKey($case.title) -or @($case.failureMessages).Count -ne 0) { throw 'Stage20/21 unexpected or duplicate passed case' }
+                  if (-not $file.EndsWith('/' + $expected[$case.title]) -and $file -ne $expected[$case.title]) { throw 'Stage20/21 wrong file' }
+                  $seen[$case.title] = $true
+                } elseif ($case.status -notin @('skipped','pending')) { throw 'Stage20/21 unexpected test status' }
+              }
+            }
+            if ($seen.Count -ne 4) { throw 'Stage20/21 missing named case' }
+            foreach ($title in ($expected.Keys | Sort-Object)) { Write-Output "M32_STAGE20_21_NAMED_CASE_PASS $title" }
+            Write-Output 'M32_STAGE20_21_FOUR_NAMED_CASES_PASS_SYNTHETIC_ONLY'
+          } finally {
+            Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
+          }
