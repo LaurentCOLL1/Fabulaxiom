@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=21d082da783748688e9f682e7b5ea6883a032e89 ; #466 MERGED CI #47377121971 PASS HEAD exact 92c9fe9a56ad5dc28bfca1b3a06b72406e3f0fc5 ; postmain #47389045908 PASS SHA exact main ; date=2026-12-04 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=67344b4104a340b0b4aa376333c192d4ee8f45de ; #467 MERGED CI #47397279802 PASS HEAD exact 8a1654c13b0274f5dc95f28ff44b2bb91f18f18e ; postmain #47404598014 PASS SHA exact main ; date=2026-12-04 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #466 postmain PASS ; Stage20/21 50/50 dispositions candidates (22 T, 14 D, 14 P), source-only ; CI #47370711799 FAILURE conservée avec les échecs antérieurs ; #38 #7419233406.
-2. M32-007/050 [ ] ; 14 P Stage20/21 à résoudre, cinq P Stage24/29 couverts scope fictif ; #215 quatre REVIEW ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
+1. #467 postmain PASS ; Stage20/21 22 T, 14 D, 14 P ; quatre Vitest candidats ciblent cinq P, CI JSON nominative ; 781 frontend attendus ; #38 #7421387575 ; CI #47370711799 FAILURE conservée avec les précédentes.
+2. M32-007/050 [ ] ; 14 P Stage20/21 encore ouverts, cinq P Stage24/29 couverts scope fictif ; #215 quatre REVIEW ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité

@@ -463,4 +463,30 @@ describe("M3.2 invented world-order comparison, no production source", () => {
     expect(acyclic).toBeGreaterThan(0);
   }, 30000);
 
+
+  it("Stage21 exact dates in the same fictional calendar remain incomparable", () => {
+    const snapshot: M32ChronologyProjection = {
+      ...original, anchors: original.anchors.slice(0, 2).map((a,i) => ({
+        ...a, time_kind: "exact", calendar_name: "Lunes",
+        fictional_label: i === 0 ? "999" : "001",
+      })), precedences: [],
+    };
+    const bytes = JSON.stringify(snapshot);
+    expect(read(snapshot,"A","B")).toMatchObject({relation:"incomparable",witness:[]});
+    expect(read(snapshot,"B","A")).toMatchObject({relation:"incomparable",witness:[]});
+    expect(JSON.stringify(snapshot)).toBe(bytes);
+  });
+  it("Stage21 exact dates in distinct fictional calendars remain incomparable", () => {
+    const snapshot: M32ChronologyProjection = {
+      ...original, anchors: original.anchors.slice(0, 2).map((a,i) => ({
+        ...a, time_kind: "exact", calendar_name: i === 0 ? "Lunes" : "Marées",
+        fictional_label: i === 0 ? "12" : "1",
+      })), precedences: [],
+    };
+    const bytes = JSON.stringify(snapshot);
+    expect(read(snapshot,"A","B")).toMatchObject({relation:"incomparable",witness:[]});
+    expect(read(snapshot,"B","A")).toMatchObject({relation:"incomparable",witness:[]});
+    expect(JSON.stringify(snapshot)).toBe(bytes);
+  });
+
 });
