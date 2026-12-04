@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=10b83516976fef04fc7dbb39bab3da79ef09cc00 ; #464 MERGED CI #47208286775 PASS HEAD exact 6c65e26a80976974df1fd08fb4d427a2a60131de ; postmain #47263653964 PASS SHA exact main ; date=2026-12-04 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=cb6380bed049cf1ae7c50f7a3b4996bc24528dd2 ; #465 MERGED CI #47265698257 PASS HEAD exact 27fae8eff04a4f1ab0edf1dcfd536ae38f0e2c9b ; postmain #47267581812 PASS SHA exact main ; date=2026-12-04 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #464 postmain PASS ; 777/777 frontend, 119/119 Chromium x2, 118–119 PASS. #38 #7401030660 ; CI #47204959112/#47207310514/#47198413569/#46979437551/#46503616008/#46519239201 FAILURE conservées.
-2. M32-007/050 [ ] ; cinq P Stage24/29 couverts scope fictif, réconciliation candidate ; prochaine paire projection/supersession, #215 quatre REVIEW ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
+1. #465 postmain PASS ; #466 audit source-only Stage20/21 : 50 méthodes, 10 contrats ; CI #47370711799 FAILURE étape 34 continuité, conservée avec les échecs antérieurs ; #38 #7416704400.
+2. M32-007/050 [ ] ; cinq P Stage24/29 couverts scope fictif, projection/supersession candidate, 50 dispositions à rapprocher ; #215 quatre REVIEW ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
