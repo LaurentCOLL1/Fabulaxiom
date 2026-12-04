@@ -3,6 +3,7 @@ import "./m32BrowserLab.css";
 import { createRoot } from "react-dom/client";
 import { M32SyntheticConsultationLab } from "./M32ChronologyConsultation";
 import M32SyntheticEventExplorer from "./M32SyntheticEventExplorer";
+import type { M32AnchorHistoryEvidence } from "./m32AnchorHistoryInspection";
 import M32ManualChronologyLab from "./M32ManualChronologyLab";
 import M32FictionalHumanOrderBatchLab from "./M32FictionalHumanOrderBatchLab";
 import M32P3FictionalCommandWorkshop from "./M32P3FictionalCommandWorkshop";
@@ -66,6 +67,11 @@ const first: M32ChronologyProjection = {
       chapter_order: 0, scene_order: 0, scene_title: "Le retour du messager" },
   ],
 };
+
+const firstAnchorHistory: readonly M32AnchorHistoryEvidence[] = [
+  {kind:"replacement",universe_id:"fiction-world-one",anchor_id:"escape-demo",replacement_id:"A"},
+  {kind:"withdrawal",universe_id:"fiction-world-one",anchor_id:"retired",reason:"Retrait fictif <script>not executable()</script>"},
+];
 
 /** Literal historical IDs; neither display text nor a mutable scene HEAD. */
 const fictionalRevisions: readonly FictionalRevision[] = [
@@ -311,6 +317,7 @@ function BrowserFixture() {
         scenarioKey={scenario}
         expectedUniverseId={snapshot.universe_id}
         snapshot={snapshot}
+        historyEvidence={scenario === "two" ? [] : firstAnchorHistory}
       />}
     <p>Aucun événement dans cette page ne provient d'une base opérateur.</p>
   </main>;

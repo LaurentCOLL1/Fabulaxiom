@@ -1,5 +1,39 @@
 {
-  "m32_20261203_stage24_anchor_history_candidate": {
+  "m32_20261203_stage24_anchor_history_display_candidate": {
+    "date": "2026-12-03",
+    "parent_main": "6c34ed3e4d2d4c4395c5cdc9464ca17fb769727b",
+    "parent_pr": 463,
+    "source_ci_run": 47199321467,
+    "source_ci_head": "906908386e8cdc7c76e39338efa6728615ada8ca",
+    "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+    "parent_postmain_run": 47202192048,
+    "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+    "attested_postmain_sha": "6c34ed3e4d2d4c4395c5cdc9464ca17fb769727b",
+    "parent_windows_job": 144586210555,
+    "parent_postmain_job": 144596559540,
+    "issue38_previous_comment": 7392176661,
+    "candidate": "Stage24 affichage historique explicite, trois Vitest et deux Chromium candidats ; aucune admission",
+    "candidate_status": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+    "current_phase": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+    "candidate_ci_status": "NOT_RUN_UNQUALIFIED",
+    "checklist_total": 104,
+    "closed": 21,
+    "open": 83,
+    "gate": "IN_PROGRESS_NOT_ACCEPTED",
+    "strategy": "PRODUCT_FIRST_PARALLEL_SAFETY",
+    "writer_admitted": false,
+    "operator_accepted": false,
+    "old_pr35_admitted": false,
+    "old_pr215_admitted": false,
+    "stage24_source_projection": {
+      "frontend_passed": 774,
+      "history_suite_passed": 9,
+      "chromium_existing_each_mode": 117,
+      "scope": "FICTIONAL_ONLY",
+      "runtime_admitted": false
+    }
+  },
+"m32_20261203_stage24_anchor_history_candidate": {
     "date": "2026-12-03",
     "parent_main": "05435c33c7dfe83352282600c5085f68e3939c79",
     "parent_pr": 462,

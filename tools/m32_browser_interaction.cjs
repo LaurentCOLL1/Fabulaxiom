@@ -2484,7 +2484,38 @@ async function run() {
       assert.equal(await first().inputValue(),"");
       assert.equal(await second().inputValue(),"");
     });
-    assert.equal(cases.length, 117);
+    await caseRun("118-stage24-explicit-lineage-and-withdrawal-rendering", async () => {
+      await explore();
+      await page.getByRole("button",{name:"Choisir A comme premier événement"}).click();
+      await page.getByRole("button",{name:"Choisir C comme deuxième événement"}).click();
+      const proof=page.getByRole("region",{name:"Résumé de justification de comparaison"});
+      const before=await proof.innerText();
+      await statuses().selectOption("superseded");
+      assert.ok((await filteredList().innerText()).includes("Filiation explicite : escape-demo → A"));
+      assert.ok((await filteredList().innerText()).includes("Chaîne fournie terminée"));
+      assert.equal(await filteredList().getByRole("button").count(),0);
+      await statuses().selectOption("revoked");
+      assert.ok((await filteredList().innerText()).includes("Retrait fictif <script>not executable()</script>"));
+      assert.equal(await filteredList().locator("script").count(),0);
+      assert.equal(await filteredList().getByRole("button").count(),0);
+      assert.equal(await proof.innerText(),before);
+      assert.equal(await first().inputValue(),"A");
+      assert.equal(await second().inputValue(),"C");
+    });
+    await caseRun("119-stage24-history-filter-and-universe-reset", async () => {
+      await explore();
+      await statuses().selectOption("historical");
+      assert.ok((await filteredList().innerText()).includes("Filiation explicite"));
+      await searchField().fill("no-such-anchor-xyz");
+      assert.equal(await filteredList().getByRole("listitem").count(),0);
+      await searchField().fill("");
+      assert.ok((await filteredList().innerText()).includes("Motif de retrait déclaré"));
+      await page.getByRole("button",{name:"Charger un autre univers fictif"}).click();
+      assert.equal(await filteredList().locator('[aria-label="Preuve historique fictive"]').count(),0);
+      assert.equal(await first().inputValue(),"");
+      assert.equal(await second().inputValue(),"");
+    });
+    assert.equal(cases.length, 119);
     // Historical PR #146 source marker: M32_BROWSER_REAL_CHROMIUM_PASS 62/62
     // Previous PR #156 marker retained: M32_BROWSER_REAL_CHROMIUM_PASS 70/70
     // PR #260 retained baseline (historical only): M32_BROWSER_REAL_CHROMIUM_PASS 82/82
@@ -2493,7 +2524,8 @@ async function run() {
     // M32_CI_PRECOMPILED_STRICT_CSP_BROWSER_PASS: 85/85
     // Historical source marker before M32-070: M32_BROWSER_REAL_CHROMIUM_PASS 111/111
     // Historical baseline #461 first HEAD: M32_BROWSER_REAL_CHROMIUM_PASS 114/114
-    console.log("M32_BROWSER_REAL_CHROMIUM_PASS 117/117");
+    // Historical #463 baseline: M32_BROWSER_REAL_CHROMIUM_PASS 117/117
+    console.log("M32_BROWSER_REAL_CHROMIUM_PASS 119/119");
 
     // Actual Chromium enforced-CSP veto, separate from the 36
     // fictional interaction cases. Never make an off-loopback network call.
@@ -2526,10 +2558,12 @@ async function run() {
       assert.equal(scriptVeto, false, "STOP: inline JS executed under strict CSP");
       console.log("M32_CI_PRECOMPILED_INLINE_SCRIPT_DENIED_PASS");
       // Historical marker: M32_CI_PRECOMPILED_STRICT_CSP_BROWSER_PASS: 98/98
-      console.log("M32_CI_PRECOMPILED_STRICT_CSP_BROWSER_PASS: 117/117");
+      // Historical #463 baseline: M32_CI_PRECOMPILED_STRICT_CSP_BROWSER_PASS: 117/117
+    console.log("M32_CI_PRECOMPILED_STRICT_CSP_BROWSER_PASS: 119/119");
     }
     // Historical marker: M32_CI_FIXTURE_ONLY_BROWSER_PASS: 98/98; no normal source pages
-    console.log("M32_CI_FIXTURE_ONLY_BROWSER_PASS: 117/117; no normal source pages");
+    // Historical #463 baseline: M32_CI_FIXTURE_ONLY_BROWSER_PASS: 117/117; no normal source pages
+    console.log("M32_CI_FIXTURE_ONLY_BROWSER_PASS: 119/119; no normal source pages");
   } finally {
     if (browser) await browser.close();
     server.kill();
