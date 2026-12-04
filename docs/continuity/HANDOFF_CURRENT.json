@@ -1,4 +1,65 @@
 {
+  "m32_20261204_stage20_21_four_regressions_reconciliation_candidate": {
+    "date": "2026-12-04",
+    "parent_main": "fbd9c52314fbbdb424a7212776aa2ed27af85e8d",
+    "parent_pr": 468,
+    "source_ci_run": 47407711841,
+    "source_ci_head": "e90816f71f5eb6a3ee2b79461e75ee1e9e95bfbb",
+    "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+    "parent_postmain_run": 47417202389,
+    "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+    "attested_postmain_sha": "fbd9c52314fbbdb424a7212776aa2ed27af85e8d",
+    "parent_windows_job": 145302599334,
+    "parent_postmain_job": 145335968127,
+    "named_step": 90,
+    "named_tests": [
+      "Stage21 exact dates in the same fictional calendar remain incomparable",
+      "Stage21 exact dates in distinct fictional calendars remain incomparable",
+      "Stage20/21 corrected fictional anchor never inherits revoked precedence",
+      "Stage20 two successive RAM corrections retain each historical revision"
+    ],
+    "named_case_status": "PASS_PR_AND_POSTMAIN_EXACT_SHA_SYNTHETIC_ONLY",
+    "frontend": 781,
+    "chromium_per_mode": 119,
+    "prior_classification": {
+      "T": 22,
+      "D": 14,
+      "P": 14
+    },
+    "candidate_classification": {
+      "T": 27,
+      "D": 14,
+      "P": 9
+    },
+    "historical_execution": false,
+    "semantic_equivalence": false,
+    "runtime_admitted": false,
+    "inventory_215": {
+      "step": 25,
+      "postmain_tests_passed": 69,
+      "old_names_retained": 41,
+      "old_paths": 26,
+      "current_paths": 32,
+      "disposition": "KEEP_CURRENT_SOURCE_ONLY_CANDIDATE",
+      "review_admitted": false
+    },
+    "report": "M3_2_PR35_STAGE20_21_FOUR_REGRESSION_QUALIFICATION_20261204.md",
+    "issue38_previous_comment": 7423125776,
+    "candidate": "Stage20/21 five scoped needs reconciliation and #215 inventory review",
+    "candidate_status": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+    "current_phase": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+    "candidate_ci_status": "NOT_RUN_UNQUALIFIED",
+    "prior_failed_ci_run": 47370711799,
+    "checklist_total": 104,
+    "closed": 21,
+    "open": 83,
+    "gate": "IN_PROGRESS_NOT_ACCEPTED",
+    "strategy": "PRODUCT_FIRST_PARALLEL_SAFETY",
+    "writer_admitted": false,
+    "operator_accepted": false,
+    "old_pr35_admitted": false,
+    "old_pr215_admitted": false
+  },
   "m32_20261204_stage20_21_four_regressions_candidate": {
     "date": "2026-12-04",
     "parent_main": "67344b4104a340b0b4aa376333c192d4ee8f45de",
