@@ -1,5 +1,40 @@
 {
-  "m32_20261203_stage24_anchor_history_display_candidate": {
+  "m32_20261204_stage24_29_reconciliation_candidate": {
+    "date": "2026-12-04",
+    "parent_main": "10b83516976fef04fc7dbb39bab3da79ef09cc00",
+    "parent_pr": 464,
+    "source_ci_run": 47208286775,
+    "source_ci_head": "6c65e26a80976974df1fd08fb4d427a2a60131de",
+    "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+    "parent_postmain_run": 47263653964,
+    "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+    "attested_postmain_sha": "10b83516976fef04fc7dbb39bab3da79ef09cc00",
+    "parent_windows_job": 144618472327,
+    "parent_postmain_job": 144808941141,
+    "issue38_previous_comment": 7401030660,
+    "candidate": "Réconciliation documentaire des cinq besoins partiels Stage24/29 dans le contrat moderne fictif ; aucune admission",
+    "candidate_status": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+    "current_phase": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+    "candidate_ci_status": "NOT_RUN_UNQUALIFIED",
+    "checklist_total": 104,
+    "closed": 21,
+    "open": 83,
+    "gate": "IN_PROGRESS_NOT_ACCEPTED",
+    "strategy": "PRODUCT_FIRST_PARALLEL_SAFETY",
+    "writer_admitted": false,
+    "operator_accepted": false,
+    "old_pr35_admitted": false,
+    "old_pr215_admitted": false,
+    "stage24_source_projection": {
+      "frontend_passed": 777,
+      "history_suite_passed": 9,
+      "display_suite_passed": 3,
+      "chromium_each_mode": 119,
+      "scope": "FICTIONAL_ONLY",
+      "runtime_admitted": false
+    }
+  },
+"m32_20261203_stage24_anchor_history_display_candidate": {
     "date": "2026-12-03",
     "parent_main": "6c34ed3e4d2d4c4395c5cdc9464ca17fb769727b",
     "parent_pr": 463,
