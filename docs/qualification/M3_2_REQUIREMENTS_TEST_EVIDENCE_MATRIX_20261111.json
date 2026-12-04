@@ -1202,6 +1202,75 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage29_locators_postmain_qualification_20261204": {
+        "source_run": 47137112900,
+        "source_head": "e3e09a97f51a09ba56d2244496da09d19e1c2288",
+        "source_job": 144362132260,
+        "postmain_run": 47148067243,
+        "postmain_sha": "c3b2d731fe5c80ee2b1a79a90c53beb479ad1752",
+        "postmain_job": 144401527506,
+        "named_cases": [
+          "115-stage29-locator-real-jump-both-directions",
+          "116-stage29-locator-filter-recompute-and-witness-retention",
+          "117-stage29-locator-clearing-same-id-and-scenario-reset"
+        ],
+        "passed_in_each_mode": 117,
+        "execution_modes": [
+          "dev_loopback",
+          "precompiled_strict_CSP"
+        ],
+        "result": "SUCCESS_FICTIONAL_NAMED_CHROMIUM_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false,
+        "historical_semantic_equivalence": false
+      },
+      "pr35_stage24_history_postmain_qualification_20261204": {
+        "source_run": 47208286775,
+        "source_head": "6c65e26a80976974df1fd08fb4d427a2a60131de",
+        "source_job": 144618472327,
+        "postmain_run": 47263653964,
+        "postmain_sha": "10b83516976fef04fc7dbb39bab3da79ef09cc00",
+        "postmain_job": 144808941141,
+        "named_cases": [
+          "118-stage24-explicit-lineage-and-withdrawal-rendering",
+          "119-stage24-history-filter-and-universe-reset"
+        ],
+        "passed_in_each_mode": 119,
+        "execution_modes": [
+          "dev_loopback",
+          "precompiled_strict_CSP"
+        ],
+        "frontend_passed": 777,
+        "projection_suite_passed": 9,
+        "display_suite_passed": 3,
+        "unit_individual_named_case_log": false,
+        "fixture_blobs": 30,
+        "failed_runs_preserved": [
+          47204959112,
+          47207310514,
+          47198413569
+        ],
+        "result": "SUCCESS_FICTIONAL_NAMED_CHROMIUM_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false,
+        "historical_semantic_equivalence": false
+      },
+      "pr35_stage24_29_partial_needs_reconciliation_20261204": {
+        "report": "docs/qualification/M3_2_PR35_STAGE24_29_PARTIAL_NEEDS_QUALIFICATION_20261204.md",
+        "historical_methods": 110,
+        "original_targeted": 50,
+        "explicit_divergence": 55,
+        "original_partial": 5,
+        "partial_covered_in_modern_scope": 5,
+        "remaining_partial_within_these_three_stages": 0,
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false,
+        "historical_semantic_equivalence": false
       }
     },
     {
@@ -3665,6 +3734,75 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage29_locators_postmain_qualification_20261204": {
+        "source_run": 47137112900,
+        "source_head": "e3e09a97f51a09ba56d2244496da09d19e1c2288",
+        "source_job": 144362132260,
+        "postmain_run": 47148067243,
+        "postmain_sha": "c3b2d731fe5c80ee2b1a79a90c53beb479ad1752",
+        "postmain_job": 144401527506,
+        "named_cases": [
+          "115-stage29-locator-real-jump-both-directions",
+          "116-stage29-locator-filter-recompute-and-witness-retention",
+          "117-stage29-locator-clearing-same-id-and-scenario-reset"
+        ],
+        "passed_in_each_mode": 117,
+        "execution_modes": [
+          "dev_loopback",
+          "precompiled_strict_CSP"
+        ],
+        "result": "SUCCESS_FICTIONAL_NAMED_CHROMIUM_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false,
+        "historical_semantic_equivalence": false
+      },
+      "pr35_stage24_history_postmain_qualification_20261204": {
+        "source_run": 47208286775,
+        "source_head": "6c65e26a80976974df1fd08fb4d427a2a60131de",
+        "source_job": 144618472327,
+        "postmain_run": 47263653964,
+        "postmain_sha": "10b83516976fef04fc7dbb39bab3da79ef09cc00",
+        "postmain_job": 144808941141,
+        "named_cases": [
+          "118-stage24-explicit-lineage-and-withdrawal-rendering",
+          "119-stage24-history-filter-and-universe-reset"
+        ],
+        "passed_in_each_mode": 119,
+        "execution_modes": [
+          "dev_loopback",
+          "precompiled_strict_CSP"
+        ],
+        "frontend_passed": 777,
+        "projection_suite_passed": 9,
+        "display_suite_passed": 3,
+        "unit_individual_named_case_log": false,
+        "fixture_blobs": 30,
+        "failed_runs_preserved": [
+          47204959112,
+          47207310514,
+          47198413569
+        ],
+        "result": "SUCCESS_FICTIONAL_NAMED_CHROMIUM_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false,
+        "historical_semantic_equivalence": false
+      },
+      "pr35_stage24_29_partial_needs_reconciliation_20261204": {
+        "report": "docs/qualification/M3_2_PR35_STAGE24_29_PARTIAL_NEEDS_QUALIFICATION_20261204.md",
+        "historical_methods": 110,
+        "original_targeted": 50,
+        "explicit_divergence": 55,
+        "original_partial": 5,
+        "partial_covered_in_modern_scope": 5,
+        "remaining_partial_within_these_three_stages": 0,
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false,
+        "historical_semantic_equivalence": false
       }
     },
     {
@@ -6166,6 +6304,75 @@
         "requirement_acceptance": false,
         "operator_acceptance": false,
         "writer_admission": false
+      },
+      "pr35_stage29_locators_postmain_qualification_20261204": {
+        "source_run": 47137112900,
+        "source_head": "e3e09a97f51a09ba56d2244496da09d19e1c2288",
+        "source_job": 144362132260,
+        "postmain_run": 47148067243,
+        "postmain_sha": "c3b2d731fe5c80ee2b1a79a90c53beb479ad1752",
+        "postmain_job": 144401527506,
+        "named_cases": [
+          "115-stage29-locator-real-jump-both-directions",
+          "116-stage29-locator-filter-recompute-and-witness-retention",
+          "117-stage29-locator-clearing-same-id-and-scenario-reset"
+        ],
+        "passed_in_each_mode": 117,
+        "execution_modes": [
+          "dev_loopback",
+          "precompiled_strict_CSP"
+        ],
+        "result": "SUCCESS_FICTIONAL_NAMED_CHROMIUM_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false,
+        "historical_semantic_equivalence": false
+      },
+      "pr35_stage24_history_postmain_qualification_20261204": {
+        "source_run": 47208286775,
+        "source_head": "6c65e26a80976974df1fd08fb4d427a2a60131de",
+        "source_job": 144618472327,
+        "postmain_run": 47263653964,
+        "postmain_sha": "10b83516976fef04fc7dbb39bab3da79ef09cc00",
+        "postmain_job": 144808941141,
+        "named_cases": [
+          "118-stage24-explicit-lineage-and-withdrawal-rendering",
+          "119-stage24-history-filter-and-universe-reset"
+        ],
+        "passed_in_each_mode": 119,
+        "execution_modes": [
+          "dev_loopback",
+          "precompiled_strict_CSP"
+        ],
+        "frontend_passed": 777,
+        "projection_suite_passed": 9,
+        "display_suite_passed": 3,
+        "unit_individual_named_case_log": false,
+        "fixture_blobs": 30,
+        "failed_runs_preserved": [
+          47204959112,
+          47207310514,
+          47198413569
+        ],
+        "result": "SUCCESS_FICTIONAL_NAMED_CHROMIUM_ONLY",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false,
+        "historical_semantic_equivalence": false
+      },
+      "pr35_stage24_29_partial_needs_reconciliation_20261204": {
+        "report": "docs/qualification/M3_2_PR35_STAGE24_29_PARTIAL_NEEDS_QUALIFICATION_20261204.md",
+        "historical_methods": 110,
+        "original_targeted": 50,
+        "explicit_divergence": 55,
+        "original_partial": 5,
+        "partial_covered_in_modern_scope": 5,
+        "remaining_partial_within_these_three_stages": 0,
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false,
+        "historical_semantic_equivalence": false
       }
     },
     {
