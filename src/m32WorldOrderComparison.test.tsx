@@ -490,3 +490,109 @@ describe("M3.2 invented world-order comparison, no production source", () => {
   });
 
 });
+
+describe("P3 long fictional witness boundaries", () => {
+  const id = (i: number) => "node-" + String(i).padStart(3, "0");
+  const link = (i: number) => "link-" + String(i).padStart(3, "0");
+  function chain(length: number): M32ChronologyProjection {
+    return {
+      ...original,
+      anchors: Array.from({ length: length + 1 }, (_, i) => ({
+        ...original.anchors[0], id: id(i),
+      })),
+      precedences: Array.from({ length }, (_, i) => ({
+        ...addedEdge(id(i), id(i + 1), link(i)), reason: "Motif explicite " + i,
+      })).reverse(),
+    };
+  }
+  it("P3 long witness retains all 72 links and 73 contiguous nodes", () => {
+    const fixture = chain(72);
+    const bytes = JSON.stringify(fixture);
+    const result = read(fixture, id(0), id(72));
+    expect(result.relation).toBe("before");
+    expect(result.witness).toEqual(Array.from({ length: 72 }, (_, i) => ({
+      precedence_id: link(i), before_anchor_id: id(i), after_anchor_id: id(i + 1),
+      human_reason: "Motif explicite " + i,
+    })));
+    expect(new Set(result.witness.flatMap(s => [s.before_anchor_id, s.after_anchor_id])).size).toBe(73);
+    expect(JSON.stringify(fixture)).toBe(bytes);
+  });
+  it("P3 long witness reverses relation without reversing authored links", () => {
+    const fixture = chain(72);
+    const before = read(fixture, id(0), id(72));
+    const after = read(fixture, id(72), id(0));
+    expect(after).toEqual({ ...before, left_anchor_id: id(72), right_anchor_id: id(0), relation: "after" });
+    expect(after.witness[0].before_anchor_id).toBe(id(0));
+    expect(after.witness[71].after_anchor_id).toBe(id(72));
+  });
+  it("P3 long witness keeps the full 511 link boundary without a cursor", () => {
+    const fixture = chain(511);
+    const bytes = JSON.stringify(fixture);
+    const result = read(fixture, id(0), id(511));
+    expect(result.relation).toBe("before");
+    expect(result.witness.map(s => s.precedence_id)).toEqual(Array.from({ length: 511 }, (_, i) => link(i)));
+    expect(Object.keys(result).sort()).toEqual([
+      "data_origin", "edit_controls_available", "left_anchor_id", "relation",
+      "right_anchor_id", "witness", "witness_selection_policy",
+    ]);
+    expect(JSON.stringify(fixture)).toBe(bytes);
+  });
+  it("P3 long witness renders all 72 ordered list items without pagination", () => {
+    const fixture = chain(72);
+    const html = view(fixture, id(72), id(0));
+    expect(html).toContain("Après : précédence humaine");
+    expect(html.match(/<li>/g)).toHaveLength(72);
+    let offset = -1;
+    for (let i = 0; i < 72; i += 1) {
+      const next = html.indexOf("<code>" + link(i) + "</code>");
+      expect(next).toBeGreaterThan(offset);
+      offset = next;
+    }
+    expect(html).not.toMatch(/<(button|input|form|textarea|select)\b/);
+  });
+  it("P3 long witness excludes anchor metadata but retains declared edge reasons", () => {
+    const fixture: M32ChronologyProjection = {
+      ...chain(72),
+      anchors: chain(72).anchors.map((a, i) => ({
+        ...a, time_kind: "exact", fictional_label: "LABEL_PRIVATE_" + i,
+        calendar_name: "CALENDAR_PRIVATE_" + i, source_revision_id: "REVISION_PRIVATE_" + i,
+      })),
+    };
+    const result = read(fixture, id(0), id(72));
+    const json = JSON.stringify(result);
+    const html = view(fixture, id(0), id(72));
+    for (const token of ["LABEL_PRIVATE_", "CALENDAR_PRIVATE_", "REVISION_PRIVATE_"]) {
+      expect(json).not.toContain(token);
+      expect(html).not.toContain(token);
+    }
+    expect(result.witness.map(s => s.human_reason)).toEqual(Array.from({length:72}, (_, i) => "Motif explicite " + i));
+    expect(html).toContain("Motif explicite 71");
+    expect(result.edit_controls_available).toBe(false);
+  });
+  it("P3 long witness refuses to bridge a revoked middle link", () => {
+    const base = chain(72);
+    const fixture: M32ChronologyProjection = {
+      ...base, precedences: base.precedences.map(e => e.id === link(35) ? {...e, status:"revoked"} : e),
+    };
+    const bytes = JSON.stringify(fixture);
+    for (const [a,b] of [[id(0),id(72)],[id(72),id(0)]]) {
+      expect(read(fixture,a,b)).toMatchObject({relation:"incomparable",witness:[]});
+    }
+    expect(read(fixture,id(0),id(35)).witness).toHaveLength(35);
+    expect(read(fixture,id(36),id(72)).witness).toHaveLength(36);
+    expect(JSON.stringify(fixture)).toBe(bytes);
+  });
+  it("P3 long witness rejects an unrelated malformed edge before showing a chain", () => {
+    const base = chain(72);
+    const fixture = {
+      ...base, precedences: [...base.precedences, addedEdge(id(71),"absent","bad-unrelated")],
+    };
+    const bytes = JSON.stringify(fixture);
+    expect(() => read(fixture,id(0),id(10))).toThrow();
+    const html = view(fixture,id(0),id(10));
+    expect(html).toContain("Comparaison refusée");
+    expect(html).not.toContain(link(0));
+    expect(html).not.toContain("Motif explicite");
+    expect(JSON.stringify(fixture)).toBe(bytes);
+  });
+});

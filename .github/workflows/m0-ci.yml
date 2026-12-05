@@ -544,3 +544,41 @@ jobs:
           } finally {
             Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
           }
+
+      - name: M3.2 seven named fictional long witness boundaries (no app)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $report = Join-Path $env:RUNNER_TEMP 'm32-stage22-26-27-28-long-witness-seven.json'
+          try {
+            npm run test:ci -- src/m32WorldOrderComparison.test.tsx -t 'P3 long witness' --reporter=json --outputFile="$report"
+            if ($LASTEXITCODE -ne 0) { throw 'Long witness candidate test run failed' }
+            $data = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+            $expected = @{
+              'P3 long witness retains all 72 links and 73 contiguous nodes' = 'src/m32WorldOrderComparison.test.tsx'
+              'P3 long witness reverses relation without reversing authored links' = 'src/m32WorldOrderComparison.test.tsx'
+              'P3 long witness keeps the full 511 link boundary without a cursor' = 'src/m32WorldOrderComparison.test.tsx'
+              'P3 long witness renders all 72 ordered list items without pagination' = 'src/m32WorldOrderComparison.test.tsx'
+              'P3 long witness excludes anchor metadata but retains declared edge reasons' = 'src/m32WorldOrderComparison.test.tsx'
+              'P3 long witness refuses to bridge a revoked middle link' = 'src/m32WorldOrderComparison.test.tsx'
+              'P3 long witness rejects an unrelated malformed edge before showing a chain' = 'src/m32WorldOrderComparison.test.tsx'
+            }
+            if ($data.success -ne $true -or $data.numPassedTests -ne 7 -or $data.numFailedTests -ne 0 -or @($data.testResults).Count -ne 1) { throw 'Long witness report counts invalid' }
+            $seen = @{}
+            foreach ($suite in $data.testResults) {
+              if ($suite.status -ne 'passed') { throw 'Long witness suite failed' }
+              $file = $suite.name.Replace('\','/')
+              foreach ($case in $suite.assertionResults) {
+                if ($case.status -eq 'passed') {
+                  if (-not $expected.ContainsKey($case.title) -or $seen.ContainsKey($case.title) -or @($case.failureMessages).Count -ne 0) { throw 'Long witness unexpected or duplicate passed case' }
+                  if (-not $file.EndsWith('/' + $expected[$case.title]) -and $file -ne $expected[$case.title]) { throw 'Long witness wrong file' }
+                  $seen[$case.title] = $true
+                } elseif ($case.status -notin @('skipped','pending')) { throw 'Long witness unexpected test status' }
+              }
+            }
+            if ($seen.Count -ne 7) { throw 'Long witness missing named case' }
+            foreach ($title in ($expected.Keys | Sort-Object)) { Write-Output "M32_STAGE22_26_27_28_LONG_WITNESS_NAMED_CASE_PASS $title" }
+            Write-Output 'M32_STAGE22_26_27_28_LONG_WITNESS_SEVEN_NAMED_CASES_PASS_SYNTHETIC_ONLY'
+          } finally {
+            Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
+          }
