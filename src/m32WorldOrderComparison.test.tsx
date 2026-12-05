@@ -596,3 +596,43 @@ describe("P3 long fictional witness boundaries", () => {
     expect(JSON.stringify(fixture)).toBe(bytes);
   });
 });
+
+describe("P3 selected identity input boundaries", () => {
+  // A typed caller normally supplies strings. The cast intentionally exercises
+  // runtime validation of an untrusted, purely invented input.
+  function rejectSelected(candidate: unknown): void {
+    const invalid = candidate as string;
+    const bytes = JSON.stringify(original);
+    for (const [left, right] of [[invalid, "C"], ["A", invalid]]) {
+      // Do not use read/view default arguments: undefined must reach the validator.
+      expect(() => compareM32WorldOrder(original, "world-a", left, right))
+        .toThrow("256 caractères maximum");
+      const html = renderToStaticMarkup(createElement(M32WorldOrderComparison, {
+        expectedUniverseId: "world-a", snapshot: original,
+        leftAnchorId: left, rightAnchorId: right,
+      }));
+      expect(html).toContain("Comparaison refusée");
+      expect(html).not.toContain("human-1");
+      expect(html).not.toContain("Raison 1");
+    }
+    expect(JSON.stringify(original)).toBe(bytes);
+  }
+  it("P3 selected identity rejects null and undefined on either side", () => {
+    for (const candidate of [null, undefined]) rejectSelected(candidate);
+  });
+  it("P3 selected identity rejects both booleans without coercion", () => {
+    for (const candidate of [true, false]) rejectSelected(candidate);
+  });
+  it("P3 selected identity rejects numbers without coercion", () => {
+    for (const candidate of [4, 0, -1, NaN, Infinity]) rejectSelected(candidate);
+  });
+  it("P3 selected identity rejects empty and whitespace-only strings", () => {
+    for (const candidate of ["", "  ", "\t\n", "\u00a0"]) rejectSelected(candidate);
+  });
+  it("P3 selected identity rejects objects and arrays without coercion", () => {
+    for (const candidate of [{ id: "A" }, ["A"], {}]) rejectSelected(candidate);
+  });
+  it("P3 selected identity rejects excessive and malformed Unicode strings", () => {
+    for (const candidate of ["x".repeat(257), "💠".repeat(257), "\uD800", "\uDC00"]) rejectSelected(candidate);
+  });
+});
