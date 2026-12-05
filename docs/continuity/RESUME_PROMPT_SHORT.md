@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=a0dc78e0b2d6ea7e2e75724d0d598ff0ccbae38d ; #471 MERGED CI #47494248837 PASS HEAD exact fef7b26e09211e46d7b0111d7c1fc21a361a779b ; postmain #47496164968 PASS SHA exact main ; date=2026-12-05 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=46d2a10bd88047c63549d6e34b865c04271c924b ; #472 MERGED CI #47498006913 PASS HEAD exact d9fd7f2c78366127bddc5f1de2f479b88d65effc ; postmain #47502623578 PASS SHA exact main ; date=2026-12-05 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #471 postmain PASS ; 28 T/15 D/7 P ; sept tests fictifs résiduels candidats, objectif 28 T/22 D/0 P sans parité ; 790 frontend attendus ; #38 #7434677869 ; CI #47493335194/#47370711799 FAILURE conservées.
-2. M32-007/050/078 [ ] ; #215 quatre REVIEW non admises, #35/#215 DRAFT NON ADMISES ; lots cohérents 5–15 cas si justifiés, clôtures individuelles, appels séquentiels, arbre fragmenté ; aucun polling ni exemption.
+1. #472 postmain PASS ; 790 frontend, Chromium 119/119 x2 ; sept témoins résiduels PASS, réconciliation candidate 28 T/22 D/0 P sans parité ; #38 #7435611526 ; CI #47493335194/#47370711799 FAILURE conservées.
+2. M32-007/050/078 [ ] ; #215 26/26 corps Rust et noms PASS PR/postmain, trois chemins conservation candidate, handoff partiel ; quatre REVIEW non admises ; #35/#215 DRAFT NON ADMISES ; lots 5–15 si justifiés, appels séquentiels, arbre fragmenté ; synthèse des 20 paires.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
