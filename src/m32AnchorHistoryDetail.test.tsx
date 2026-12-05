@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import Explorer, { M32AnchorHistoryDetail } from "./M32SyntheticEventExplorer";
 import type { M32ChronologyProjection } from "./M32ChronologyPreview";
+import { inspectM32AnchorHistory } from "./m32AnchorHistoryInspection";
 
 describe("Stage24 explicit fictional history presentation",()=>{
   it("renders explicit complete and incomplete chains without implying chronological order",()=>{
@@ -37,4 +38,27 @@ describe("Stage24 explicit fictional history presentation",()=>{
     expect(html).not.toContain("Événements filtrés");
     expect(html).not.toContain("refused");
   });
+
+  it("P3 scoped lineage rejects absent evidence endpoints without inventing a missing selection",()=>{
+    const snapshot:M32ChronologyProjection={universe_id:"fiction",reader_reveal_status:"not_authored",
+      anchors:[{id:"old",universe_id:"fiction",time_kind:"unknown",status:"superseded",
+        calendar_name:null,fictional_label:null,precision_text:null,source_revision_id:null},
+        {id:"new",universe_id:"fiction",time_kind:"unknown",status:"current",
+        calendar_name:null,fictional_label:null,precision_text:null,source_revision_id:null}],
+      precedences:[],narration:[]};
+    const valid = {kind:"replacement" as const,anchor_id:"old",universe_id:"fiction",replacement_id:"new"};
+    const before = JSON.stringify(snapshot);
+    const view = inspectM32AnchorHistory(snapshot,"fiction",[valid]);
+    expect(view.get("old")).toEqual({kind:"replacement",lineage_ids:["old","new"],complete:true});
+    expect(view.get("absent")).toBeUndefined();
+    expect(view.get("new")).toBeUndefined();
+    for(const evidence of [[{...valid,anchor_id:"absent"}],[{...valid,replacement_id:"absent"}],
+      [valid,{...valid,anchor_id:"absent"}]]){
+      const bytes=JSON.stringify(evidence);
+      expect(()=>inspectM32AnchorHistory(snapshot,"fiction",evidence)).toThrow(/Filiation fictive M3.2 refusée/);
+      expect(JSON.stringify(evidence)).toBe(bytes);
+    }
+    expect(JSON.stringify(snapshot)).toBe(before);
+  });
+
 });

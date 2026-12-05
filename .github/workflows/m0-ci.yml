@@ -473,3 +473,36 @@ jobs:
           } finally {
             Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
           }
+
+      - name: M3.2 two named fictional identity and lineage cases (no app)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $report = Join-Path $env:RUNNER_TEMP 'm32-identity-lineage-two.json'
+          try {
+            npm run test:ci -- src/m32ManualChronologyLab.test.tsx src/m32AnchorHistoryDetail.test.tsx -t 'P3 scoped (correction|lineage)' --reporter=json --outputFile="$report"
+            if ($LASTEXITCODE -ne 0) { throw 'Identity/lineage candidate test run failed' }
+            $data = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+            $expected = @{
+              'P3 scoped correction selects identity rather than identical fictional date labels' = 'src/m32ManualChronologyLab.test.tsx'
+              'P3 scoped lineage rejects absent evidence endpoints without inventing a missing selection' = 'src/m32AnchorHistoryDetail.test.tsx'
+            }
+            if ($data.success -ne $true -or $data.numPassedTests -ne 2 -or $data.numFailedTests -ne 0 -or @($data.testResults).Count -ne 2) { throw 'Identity/lineage report counts invalid' }
+            $seen = @{}
+            foreach ($suite in $data.testResults) {
+              if ($suite.status -ne 'passed') { throw 'Identity/lineage suite failed' }
+              $file = $suite.name.Replace('\','/')
+              foreach ($case in $suite.assertionResults) {
+                if ($case.status -eq 'passed') {
+                  if (-not $expected.ContainsKey($case.title) -or $seen.ContainsKey($case.title) -or @($case.failureMessages).Count -ne 0) { throw 'Identity/lineage unexpected or duplicate passed case' }
+                  if (-not $file.EndsWith('/' + $expected[$case.title]) -and $file -ne $expected[$case.title]) { throw 'Identity/lineage wrong file' }
+                  $seen[$case.title] = $true
+                } elseif ($case.status -notin @('skipped','pending')) { throw 'Identity/lineage unexpected test status' }
+              }
+            }
+            if ($seen.Count -ne 2) { throw 'Identity/lineage missing named case' }
+            foreach ($title in ($expected.Keys | Sort-Object)) { Write-Output "M32_IDENTITY_LINEAGE_NAMED_CASE_PASS $title" }
+            Write-Output 'M32_IDENTITY_LINEAGE_TWO_NAMED_CASES_PASS_SYNTHETIC_ONLY'
+          } finally {
+            Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
+          }

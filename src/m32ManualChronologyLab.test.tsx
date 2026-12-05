@@ -657,4 +657,24 @@ describe("M32-070 separate fictional calendar creation candidate", () => {
     expect(JSON.stringify(b)).toBe(mid);
   });
 
+
+  it("P3 scoped correction selects identity rather than identical fictional date labels", () => {
+    const snapshot: M32ChronologyProjection = {...invented, anchors: invented.anchors.map(a =>
+      a.id === "A" || a.id === "B" ? {...a,time_kind:"exact",calendar_name:"Lunes",fictional_label:"Cloche XII"} : a)};
+    const d = startFictionalDraft(snapshot);
+    const bytes = JSON.stringify(d);
+    const other = d.snapshot.anchors.find(a=>a.id==="B");
+    const corrected = supersedeFictionalAnchor(d,"A",unknown,"correction ciblée");
+    const next = corrected.snapshot.anchors[corrected.snapshot.anchors.length-1]!;
+    expect(next.id).not.toBe("A");
+    expect(next.id).not.toBe("B");
+    expect(corrected.snapshot.anchors.find(a=>a.id==="B")).toEqual(other);
+    expect(corrected.snapshot.anchors.find(a=>a.id==="A")?.status).toBe("superseded");
+    expect(next).toMatchObject({status:"current",source_revision_id:"fiction-revision-A"});
+    expect(corrected.audit).toEqual([expect.objectContaining({id:"A",replacement_anchor_id:next.id,action:"anchor_superseded"})]);
+    expect(corrected.snapshot.precedences).toEqual([]);
+    expect(compareM32WorldOrder(corrected.snapshot,"fiction-one",next.id,"B")).toMatchObject({relation:"incomparable",witness:[]});
+    expect(JSON.stringify(d)).toBe(bytes);
+  });
+
 });

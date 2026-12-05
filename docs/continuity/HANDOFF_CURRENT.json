@@ -1,4 +1,57 @@
 {
+  "m32_20261205_stage20_21_identity_lineage_candidate": {
+    "date": "2026-12-05",
+    "parent_main": "541f928eccd883422d53bf443610c05956801ff5",
+    "parent_pr": 469,
+    "source_ci_run": 47426863852,
+    "source_ci_head": "550000e82122afaa7ca7a10e956b394fb7dabf1f",
+    "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+    "parent_postmain_run": 47444050880,
+    "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+    "attested_postmain_sha": "541f928eccd883422d53bf443610c05956801ff5",
+    "parent_windows_job": 145369539236,
+    "parent_postmain_job": 145428848598,
+    "issue38_previous_comment": 7426738375,
+    "candidate": "Stage20/21 deux régressions fictives identité/filiation et CI nominative",
+    "candidate_status": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+    "current_phase": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+    "candidate_ci_status": "NOT_RUN_UNQUALIFIED",
+    "prior_failed_ci_run": 47370711799,
+    "checklist_total": 104,
+    "closed": 21,
+    "open": 83,
+    "gate": "IN_PROGRESS_NOT_ACCEPTED",
+    "strategy": "PRODUCT_FIRST_PARALLEL_SAFETY",
+    "writer_admitted": false,
+    "operator_accepted": false,
+    "old_pr35_admitted": false,
+    "old_pr215_admitted": false,
+    "stage20_21": {
+      "historical_test_names": 50,
+      "T": 27,
+      "D": 14,
+      "P": 9,
+      "candidate_new_tests": 2,
+      "targeted_partial_needs": 2,
+      "conditional_classification": {
+        "T": 28,
+        "D": 15,
+        "P": 7
+      },
+      "expected_frontend_tests": 783,
+      "expected_chromium_per_mode": 119,
+      "historical_execution": false,
+      "semantic_equivalence": false,
+      "runtime_admitted": false
+    },
+    "inventory_215": {
+      "old_methods": 41,
+      "identical_bodies": 37,
+      "count_only_changes": 4,
+      "modern_methods": 69,
+      "review_admitted": false
+    }
+  },
   "m32_20261204_stage20_21_four_regressions_reconciliation_candidate": {
     "date": "2026-12-04",
     "parent_main": "fbd9c52314fbbdb424a7212776aa2ed27af85e8d",
