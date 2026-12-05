@@ -250,6 +250,49 @@
     },
     {
       "id": "M32-007",
+      "pr35_stage20_21_residual_seven_candidate_20261205": {
+        "date": "2026-12-05",
+        "parent_main": "a0dc78e0b2d6ea7e2e75724d0d598ff0ccbae38d",
+        "parent_pr": 471,
+        "source_ci_run": 47494248837,
+        "source_ci_head": "fef7b26e09211e46d7b0111d7c1fc21a361a779b",
+        "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "parent_postmain_run": 47496164968,
+        "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "attested_postmain_sha": "a0dc78e0b2d6ea7e2e75724d0d598ff0ccbae38d",
+        "parent_windows_job": 145593667396,
+        "parent_postmain_job": 145599644031,
+        "prior_failed_ci_runs": [
+          47493335194,
+          47370711799
+        ],
+        "issue38_comment": 7434677869,
+        "prior_classification": {
+          "T": 28,
+          "D": 15,
+          "P": 7
+        },
+        "conditional_classification": {
+          "T": 28,
+          "D": 22,
+          "P": 0
+        },
+        "candidate_named_tests": [
+          "P3 residual withdrawal reads original historical anchor without deletion",
+          "P3 residual withdrawal evidence does not append an event",
+          "P3 residual withdrawal refuses absent anchor",
+          "P3 residual withdrawal refuses duplicate evidence",
+          "P3 residual withdrawal preserves revoked precedence without inferring withdrawal",
+          "P3 residual replacement preserves statuses but has no reason field",
+          "P3 residual multistep lineage exposes ids without event ids or motives"
+        ],
+        "candidate_ci_status": "NOT_RUN_UNQUALIFIED",
+        "historical_execution": false,
+        "semantic_equivalence": false,
+        "runtime_admitted": false,
+        "requirement_acceptance": false,
+        "report": "M3_2_PR35_STAGE20_21_RESIDUAL_SEVEN_CANDIDATES_20261205.md"
+      },
       "pr35_stage20_21_identity_lineage_postmain_reconciliation_20261205": {
         "date": "2026-12-05",
         "parent_main": "77a49c0cc72bd181129f800c0762a780ae4275a4",
@@ -2911,6 +2954,49 @@
     },
     {
       "id": "M32-050",
+      "pr35_stage20_21_residual_seven_candidate_20261205": {
+        "date": "2026-12-05",
+        "parent_main": "a0dc78e0b2d6ea7e2e75724d0d598ff0ccbae38d",
+        "parent_pr": 471,
+        "source_ci_run": 47494248837,
+        "source_ci_head": "fef7b26e09211e46d7b0111d7c1fc21a361a779b",
+        "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "parent_postmain_run": 47496164968,
+        "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "attested_postmain_sha": "a0dc78e0b2d6ea7e2e75724d0d598ff0ccbae38d",
+        "parent_windows_job": 145593667396,
+        "parent_postmain_job": 145599644031,
+        "prior_failed_ci_runs": [
+          47493335194,
+          47370711799
+        ],
+        "issue38_comment": 7434677869,
+        "prior_classification": {
+          "T": 28,
+          "D": 15,
+          "P": 7
+        },
+        "conditional_classification": {
+          "T": 28,
+          "D": 22,
+          "P": 0
+        },
+        "candidate_named_tests": [
+          "P3 residual withdrawal reads original historical anchor without deletion",
+          "P3 residual withdrawal evidence does not append an event",
+          "P3 residual withdrawal refuses absent anchor",
+          "P3 residual withdrawal refuses duplicate evidence",
+          "P3 residual withdrawal preserves revoked precedence without inferring withdrawal",
+          "P3 residual replacement preserves statuses but has no reason field",
+          "P3 residual multistep lineage exposes ids without event ids or motives"
+        ],
+        "candidate_ci_status": "NOT_RUN_UNQUALIFIED",
+        "historical_execution": false,
+        "semantic_equivalence": false,
+        "runtime_admitted": false,
+        "requirement_acceptance": false,
+        "report": "M3_2_PR35_STAGE20_21_RESIDUAL_SEVEN_CANDIDATES_20261205.md"
+      },
       "pr35_stage20_21_identity_lineage_postmain_reconciliation_20261205": {
         "date": "2026-12-05",
         "parent_main": "77a49c0cc72bd181129f800c0762a780ae4275a4",
@@ -5485,6 +5571,49 @@
     },
     {
       "id": "M32-078",
+      "pr35_stage20_21_residual_seven_candidate_20261205": {
+        "date": "2026-12-05",
+        "parent_main": "a0dc78e0b2d6ea7e2e75724d0d598ff0ccbae38d",
+        "parent_pr": 471,
+        "source_ci_run": 47494248837,
+        "source_ci_head": "fef7b26e09211e46d7b0111d7c1fc21a361a779b",
+        "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "parent_postmain_run": 47496164968,
+        "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "attested_postmain_sha": "a0dc78e0b2d6ea7e2e75724d0d598ff0ccbae38d",
+        "parent_windows_job": 145593667396,
+        "parent_postmain_job": 145599644031,
+        "prior_failed_ci_runs": [
+          47493335194,
+          47370711799
+        ],
+        "issue38_comment": 7434677869,
+        "prior_classification": {
+          "T": 28,
+          "D": 15,
+          "P": 7
+        },
+        "conditional_classification": {
+          "T": 28,
+          "D": 22,
+          "P": 0
+        },
+        "candidate_named_tests": [
+          "P3 residual withdrawal reads original historical anchor without deletion",
+          "P3 residual withdrawal evidence does not append an event",
+          "P3 residual withdrawal refuses absent anchor",
+          "P3 residual withdrawal refuses duplicate evidence",
+          "P3 residual withdrawal preserves revoked precedence without inferring withdrawal",
+          "P3 residual replacement preserves statuses but has no reason field",
+          "P3 residual multistep lineage exposes ids without event ids or motives"
+        ],
+        "candidate_ci_status": "NOT_RUN_UNQUALIFIED",
+        "historical_execution": false,
+        "semantic_equivalence": false,
+        "runtime_admitted": false,
+        "requirement_acceptance": false,
+        "report": "M3_2_PR35_STAGE20_21_RESIDUAL_SEVEN_CANDIDATES_20261205.md"
+      },
       "pr35_stage20_21_identity_lineage_postmain_reconciliation_20261205": {
         "date": "2026-12-05",
         "parent_main": "77a49c0cc72bd181129f800c0762a780ae4275a4",

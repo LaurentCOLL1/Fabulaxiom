@@ -1,4 +1,69 @@
 {
+  "m32_20261205_stage20_21_residual_seven_candidates": {
+    "date": "2026-12-05",
+    "parent_main": "a0dc78e0b2d6ea7e2e75724d0d598ff0ccbae38d",
+    "parent_pr": 471,
+    "source_ci_run": 47494248837,
+    "source_ci_head": "fef7b26e09211e46d7b0111d7c1fc21a361a779b",
+    "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+    "parent_postmain_run": 47496164968,
+    "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+    "attested_postmain_sha": "a0dc78e0b2d6ea7e2e75724d0d598ff0ccbae38d",
+    "parent_windows_job": 145593667396,
+    "parent_postmain_job": 145599644031,
+    "prior_failed_ci_runs": [
+      47493335194,
+      47370711799
+    ],
+    "issue38_comment": 7434677869,
+    "prior_classification": {
+      "T": 28,
+      "D": 15,
+      "P": 7
+    },
+    "conditional_classification": {
+      "T": 28,
+      "D": 22,
+      "P": 0
+    },
+    "candidate_named_tests": [
+      "P3 residual withdrawal reads original historical anchor without deletion",
+      "P3 residual withdrawal evidence does not append an event",
+      "P3 residual withdrawal refuses absent anchor",
+      "P3 residual withdrawal refuses duplicate evidence",
+      "P3 residual withdrawal preserves revoked precedence without inferring withdrawal",
+      "P3 residual replacement preserves statuses but has no reason field",
+      "P3 residual multistep lineage exposes ids without event ids or motives"
+    ],
+    "candidate_ci_status": "NOT_RUN_UNQUALIFIED",
+    "historical_execution": false,
+    "semantic_equivalence": false,
+    "runtime_admitted": false,
+    "requirement_acceptance": false,
+    "report": "M3_2_PR35_STAGE20_21_RESIDUAL_SEVEN_CANDIDATES_20261205.md",
+    "candidate": "Sept frontières historiques Stage20/21 en consultation fictive, aucun retrait mutatif",
+    "candidate_status": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+    "current_phase": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+    "checklist_total": 104,
+    "closed": 21,
+    "open": 83,
+    "gate": "IN_PROGRESS_NOT_ACCEPTED",
+    "strategy": "PRODUCT_FIRST_PARALLEL_SAFETY",
+    "writer_admitted": false,
+    "operator_accepted": false,
+    "old_pr35_admitted": false,
+    "old_pr215_admitted": false,
+    "expected_frontend_tests": 790,
+    "expected_chromium_per_mode": 119,
+    "cycle_policy": {
+      "target_compatible_cases_min": 5,
+      "target_compatible_cases_max": 15,
+      "api_serial": true,
+      "fragment_large_tree": true,
+      "individual_closures": true,
+      "gate_exemption": false
+    }
+  },
   "m32_20261205_stage20_21_identity_lineage_reconciliation_candidate": {
     "date": "2026-12-05",
     "parent_main": "77a49c0cc72bd181129f800c0762a780ae4275a4",
