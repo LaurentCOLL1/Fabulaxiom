@@ -250,6 +250,68 @@
     },
     {
       "id": "M32-007",
+      "pr35_stage20_21_residual_pr215_grouped_qualification_20261205": {
+        "date": "2026-12-05",
+        "parent_main": "46d2a10bd88047c63549d6e34b865c04271c924b",
+        "parent_pr": 472,
+        "source_ci_run": 47498006913,
+        "source_ci_head": "d9fd7f2c78366127bddc5f1de2f479b88d65effc",
+        "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "parent_postmain_run": 47502623578,
+        "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "attested_postmain_sha": "46d2a10bd88047c63549d6e34b865c04271c924b",
+        "parent_windows_job": 145605411647,
+        "parent_postmain_job": 145619819655,
+        "prior_failed_ci_runs": [
+          47493335194,
+          47370711799
+        ],
+        "issue38_comment": 7435611526,
+        "named_step": 92,
+        "named_tests": [
+          "P3 residual withdrawal reads original historical anchor without deletion",
+          "P3 residual withdrawal evidence does not append an event",
+          "P3 residual withdrawal refuses absent anchor",
+          "P3 residual withdrawal refuses duplicate evidence",
+          "P3 residual withdrawal preserves revoked precedence without inferring withdrawal",
+          "P3 residual replacement preserves statuses but has no reason field",
+          "P3 residual multistep lineage exposes ids without event ids or motives"
+        ],
+        "named_case_status": "PASS_PR_AND_POSTMAIN_EXACT_SHA_SYNTHETIC_ONLY",
+        "frontend": 790,
+        "chromium_per_mode": 119,
+        "prior_classification": {
+          "T": 28,
+          "D": 15,
+          "P": 7
+        },
+        "candidate_classification": {
+          "T": 28,
+          "D": 22,
+          "P": 0
+        },
+        "historical_execution": false,
+        "semantic_equivalence": false,
+        "runtime_admitted": false,
+        "requirement_acceptance": false,
+        "pr215": {
+          "historical_rust_functions": 26,
+          "modern_rust_functions": 34,
+          "identical_named_bodies": 26,
+          "old_named_cases_pass_pr_and_postmain": 26,
+          "modern_named_cases_pass_pr_and_postmain": 34,
+          "historical_d3b_named_cases": 4,
+          "inventory_tests_aggregate": 69,
+          "inventory_old_methods": 41,
+          "inventory_identical_bodies": 37,
+          "inventory_count_only_changes": 4,
+          "modern_conservation_candidates": 3,
+          "review_paths": 4,
+          "admitted_paths": 0,
+          "handoff_comparison": "PARTIAL_NEGATIVE_GUARDS_ONLY"
+        },
+        "report": "M3_2_PR35_STAGE20_21_RESIDUAL_PR215_GROUPED_QUALIFICATION_20261205.md"
+      },
       "pr35_stage20_21_residual_seven_candidate_20261205": {
         "date": "2026-12-05",
         "parent_main": "a0dc78e0b2d6ea7e2e75724d0d598ff0ccbae38d",
@@ -2954,6 +3016,68 @@
     },
     {
       "id": "M32-050",
+      "pr35_stage20_21_residual_pr215_grouped_qualification_20261205": {
+        "date": "2026-12-05",
+        "parent_main": "46d2a10bd88047c63549d6e34b865c04271c924b",
+        "parent_pr": 472,
+        "source_ci_run": 47498006913,
+        "source_ci_head": "d9fd7f2c78366127bddc5f1de2f479b88d65effc",
+        "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "parent_postmain_run": 47502623578,
+        "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "attested_postmain_sha": "46d2a10bd88047c63549d6e34b865c04271c924b",
+        "parent_windows_job": 145605411647,
+        "parent_postmain_job": 145619819655,
+        "prior_failed_ci_runs": [
+          47493335194,
+          47370711799
+        ],
+        "issue38_comment": 7435611526,
+        "named_step": 92,
+        "named_tests": [
+          "P3 residual withdrawal reads original historical anchor without deletion",
+          "P3 residual withdrawal evidence does not append an event",
+          "P3 residual withdrawal refuses absent anchor",
+          "P3 residual withdrawal refuses duplicate evidence",
+          "P3 residual withdrawal preserves revoked precedence without inferring withdrawal",
+          "P3 residual replacement preserves statuses but has no reason field",
+          "P3 residual multistep lineage exposes ids without event ids or motives"
+        ],
+        "named_case_status": "PASS_PR_AND_POSTMAIN_EXACT_SHA_SYNTHETIC_ONLY",
+        "frontend": 790,
+        "chromium_per_mode": 119,
+        "prior_classification": {
+          "T": 28,
+          "D": 15,
+          "P": 7
+        },
+        "candidate_classification": {
+          "T": 28,
+          "D": 22,
+          "P": 0
+        },
+        "historical_execution": false,
+        "semantic_equivalence": false,
+        "runtime_admitted": false,
+        "requirement_acceptance": false,
+        "pr215": {
+          "historical_rust_functions": 26,
+          "modern_rust_functions": 34,
+          "identical_named_bodies": 26,
+          "old_named_cases_pass_pr_and_postmain": 26,
+          "modern_named_cases_pass_pr_and_postmain": 34,
+          "historical_d3b_named_cases": 4,
+          "inventory_tests_aggregate": 69,
+          "inventory_old_methods": 41,
+          "inventory_identical_bodies": 37,
+          "inventory_count_only_changes": 4,
+          "modern_conservation_candidates": 3,
+          "review_paths": 4,
+          "admitted_paths": 0,
+          "handoff_comparison": "PARTIAL_NEGATIVE_GUARDS_ONLY"
+        },
+        "report": "M3_2_PR35_STAGE20_21_RESIDUAL_PR215_GROUPED_QUALIFICATION_20261205.md"
+      },
       "pr35_stage20_21_residual_seven_candidate_20261205": {
         "date": "2026-12-05",
         "parent_main": "a0dc78e0b2d6ea7e2e75724d0d598ff0ccbae38d",
@@ -5571,6 +5695,68 @@
     },
     {
       "id": "M32-078",
+      "pr35_stage20_21_residual_pr215_grouped_qualification_20261205": {
+        "date": "2026-12-05",
+        "parent_main": "46d2a10bd88047c63549d6e34b865c04271c924b",
+        "parent_pr": 472,
+        "source_ci_run": 47498006913,
+        "source_ci_head": "d9fd7f2c78366127bddc5f1de2f479b88d65effc",
+        "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "parent_postmain_run": 47502623578,
+        "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "attested_postmain_sha": "46d2a10bd88047c63549d6e34b865c04271c924b",
+        "parent_windows_job": 145605411647,
+        "parent_postmain_job": 145619819655,
+        "prior_failed_ci_runs": [
+          47493335194,
+          47370711799
+        ],
+        "issue38_comment": 7435611526,
+        "named_step": 92,
+        "named_tests": [
+          "P3 residual withdrawal reads original historical anchor without deletion",
+          "P3 residual withdrawal evidence does not append an event",
+          "P3 residual withdrawal refuses absent anchor",
+          "P3 residual withdrawal refuses duplicate evidence",
+          "P3 residual withdrawal preserves revoked precedence without inferring withdrawal",
+          "P3 residual replacement preserves statuses but has no reason field",
+          "P3 residual multistep lineage exposes ids without event ids or motives"
+        ],
+        "named_case_status": "PASS_PR_AND_POSTMAIN_EXACT_SHA_SYNTHETIC_ONLY",
+        "frontend": 790,
+        "chromium_per_mode": 119,
+        "prior_classification": {
+          "T": 28,
+          "D": 15,
+          "P": 7
+        },
+        "candidate_classification": {
+          "T": 28,
+          "D": 22,
+          "P": 0
+        },
+        "historical_execution": false,
+        "semantic_equivalence": false,
+        "runtime_admitted": false,
+        "requirement_acceptance": false,
+        "pr215": {
+          "historical_rust_functions": 26,
+          "modern_rust_functions": 34,
+          "identical_named_bodies": 26,
+          "old_named_cases_pass_pr_and_postmain": 26,
+          "modern_named_cases_pass_pr_and_postmain": 34,
+          "historical_d3b_named_cases": 4,
+          "inventory_tests_aggregate": 69,
+          "inventory_old_methods": 41,
+          "inventory_identical_bodies": 37,
+          "inventory_count_only_changes": 4,
+          "modern_conservation_candidates": 3,
+          "review_paths": 4,
+          "admitted_paths": 0,
+          "handoff_comparison": "PARTIAL_NEGATIVE_GUARDS_ONLY"
+        },
+        "report": "M3_2_PR35_STAGE20_21_RESIDUAL_PR215_GROUPED_QUALIFICATION_20261205.md"
+      },
       "pr35_stage20_21_residual_seven_candidate_20261205": {
         "date": "2026-12-05",
         "parent_main": "a0dc78e0b2d6ea7e2e75724d0d598ff0ccbae38d",
