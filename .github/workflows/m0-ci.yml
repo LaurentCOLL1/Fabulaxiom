@@ -506,3 +506,41 @@ jobs:
           } finally {
             Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
           }
+
+      - name: M3.2 seven named fictional withdrawal and history boundaries (no app)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $report = Join-Path $env:RUNNER_TEMP 'm32-stage20-21-residual-seven.json'
+          try {
+            npm run test:ci -- src/m32AnchorHistoryDetail.test.tsx -t 'P3 residual' --reporter=json --outputFile="$report"
+            if ($LASTEXITCODE -ne 0) { throw 'Residual history candidate test run failed' }
+            $data = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+            $expected = @{
+              'P3 residual withdrawal reads original historical anchor without deletion' = 'src/m32AnchorHistoryDetail.test.tsx'
+              'P3 residual withdrawal evidence does not append an event' = 'src/m32AnchorHistoryDetail.test.tsx'
+              'P3 residual withdrawal refuses absent anchor' = 'src/m32AnchorHistoryDetail.test.tsx'
+              'P3 residual withdrawal refuses duplicate evidence' = 'src/m32AnchorHistoryDetail.test.tsx'
+              'P3 residual withdrawal preserves revoked precedence without inferring withdrawal' = 'src/m32AnchorHistoryDetail.test.tsx'
+              'P3 residual replacement preserves statuses but has no reason field' = 'src/m32AnchorHistoryDetail.test.tsx'
+              'P3 residual multistep lineage exposes ids without event ids or motives' = 'src/m32AnchorHistoryDetail.test.tsx'
+            }
+            if ($data.success -ne $true -or $data.numPassedTests -ne 7 -or $data.numFailedTests -ne 0 -or @($data.testResults).Count -ne 1) { throw 'Residual history report counts invalid' }
+            $seen = @{}
+            foreach ($suite in $data.testResults) {
+              if ($suite.status -ne 'passed') { throw 'Residual history suite failed' }
+              $file = $suite.name.Replace('\','/')
+              foreach ($case in $suite.assertionResults) {
+                if ($case.status -eq 'passed') {
+                  if (-not $expected.ContainsKey($case.title) -or $seen.ContainsKey($case.title) -or @($case.failureMessages).Count -ne 0) { throw 'Residual history unexpected or duplicate passed case' }
+                  if (-not $file.EndsWith('/' + $expected[$case.title]) -and $file -ne $expected[$case.title]) { throw 'Residual history wrong file' }
+                  $seen[$case.title] = $true
+                } elseif ($case.status -notin @('skipped','pending')) { throw 'Residual history unexpected test status' }
+              }
+            }
+            if ($seen.Count -ne 7) { throw 'Residual history missing named case' }
+            foreach ($title in ($expected.Keys | Sort-Object)) { Write-Output "M32_STAGE20_21_RESIDUAL_NAMED_CASE_PASS $title" }
+            Write-Output 'M32_STAGE20_21_RESIDUAL_SEVEN_NAMED_CASES_PASS_SYNTHETIC_ONLY'
+          } finally {
+            Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
+          }

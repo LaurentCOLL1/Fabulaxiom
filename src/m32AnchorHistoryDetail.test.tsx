@@ -62,3 +62,82 @@ describe("Stage24 explicit fictional history presentation",()=>{
   });
 
 });
+
+describe("P3 residual Stage20/21 read-only boundaries",()=>{
+  const anchor=(id:string,status:M32ChronologyProjection["anchors"][number]["status"]):M32ChronologyProjection["anchors"][number]=>({
+    id,universe_id:"fiction",time_kind:"unknown",status,calendar_name:null,
+    fictional_label:null,precision_text:null,source_revision_id:null,
+  });
+  const snapshot=(...anchors:M32ChronologyProjection["anchors"]):M32ChronologyProjection=>({
+    universe_id:"fiction",reader_reveal_status:"not_authored",anchors,precedences:[],narration:[],
+  });
+  const withdrawn={kind:"withdrawal" as const,universe_id:"fiction",anchor_id:"old",reason:"  motif humain déclaré  "};
+  const replaced={kind:"replacement" as const,universe_id:"fiction",anchor_id:"old",replacement_id:"new"};
+
+  it("P3 residual withdrawal reads original historical anchor without deletion",()=>{
+    const source=snapshot(anchor("old","revoked"),anchor("other","current"));
+    const bytes=JSON.stringify(source);
+    expect(inspectM32AnchorHistory(source,"fiction",[withdrawn]).get("old")).toEqual({kind:"withdrawal",reason:withdrawn.reason});
+    expect(source.anchors.map(a=>[a.id,a.status])).toEqual([["old","revoked"],["other","current"]]);
+    expect(JSON.stringify(source)).toBe(bytes);
+  });
+  it("P3 residual withdrawal evidence does not append an event",()=>{
+    const source=snapshot(anchor("old","revoked"));
+    const evidence=[withdrawn];
+    const before=JSON.stringify([source,evidence]);
+    expect(inspectM32AnchorHistory(source,"fiction",[]).get("old")).toEqual({kind:"missing"});
+    const view=inspectM32AnchorHistory(source,"fiction",evidence).get("old");
+    expect(view).toStrictEqual({kind:"withdrawal",reason:withdrawn.reason});
+    expect(JSON.stringify([source,evidence])).toBe(before);
+  });
+  it("P3 residual withdrawal refuses absent anchor",()=>{
+    const source=snapshot(anchor("old","revoked"));
+    const evidence=[{...withdrawn,anchor_id:"absent"}];
+    const before=JSON.stringify([source,evidence]);
+    expect(()=>inspectM32AnchorHistory(source,"fiction",evidence)).toThrow(/Filiation fictive M3.2 refusée/);
+    expect(JSON.stringify([source,evidence])).toBe(before);
+  });
+  it("P3 residual withdrawal refuses duplicate evidence",()=>{
+    const source=snapshot(anchor("old","revoked"),anchor("other","current"));
+    for(const second of [withdrawn,{...withdrawn,reason:"autre motif"}]){
+      const evidence=[withdrawn,second];
+      const before=JSON.stringify([source,evidence]);
+      expect(()=>inspectM32AnchorHistory(source,"fiction",evidence)).toThrow(/Filiation fictive M3.2 refusée/);
+      expect(JSON.stringify([source,evidence])).toBe(before);
+    }
+    expect(inspectM32AnchorHistory(source,"fiction",[withdrawn]).get("old")).toEqual({kind:"withdrawal",reason:withdrawn.reason});
+  });
+  it("P3 residual withdrawal preserves revoked precedence without inferring withdrawal",()=>{
+    const source=snapshot(anchor("old","revoked"),anchor("other","current"));
+    const edge={id:"p1",universe_id:"fiction",before_anchor_id:"old",after_anchor_id:"other",status:"revoked" as const,reason:"motif de précédence distinct"};
+    source.precedences.push(edge);
+    const before=JSON.stringify(source);
+    expect(inspectM32AnchorHistory(source,"fiction",[]).get("old")).toEqual({kind:"missing"});
+    expect(inspectM32AnchorHistory(source,"fiction",[withdrawn]).get("old")).toEqual({kind:"withdrawal",reason:withdrawn.reason});
+    expect(source.precedences).toEqual([edge]);
+    expect(JSON.stringify(source)).toBe(before);
+    const invalid={...source,precedences:[{...edge,status:"current" as const}]};
+    const invalidBytes=JSON.stringify(invalid);
+    expect(()=>inspectM32AnchorHistory(invalid,"fiction",[withdrawn])).toThrow();
+    expect(JSON.stringify(invalid)).toBe(invalidBytes);
+  });
+  it("P3 residual replacement preserves statuses but has no reason field",()=>{
+    const source=snapshot(anchor("old","superseded"),anchor("new","current"));
+    const before=JSON.stringify([source,replaced]);
+    expect(inspectM32AnchorHistory(source,"fiction",[replaced]).get("old")).toStrictEqual({kind:"replacement",lineage_ids:["old","new"],complete:true});
+    expect(inspectM32AnchorHistory(source,"fiction",[replaced]).get("new")).toBeUndefined();
+    expect(source.anchors.map(a=>a.status)).toEqual(["superseded","current"]);
+    expect(JSON.stringify([source,replaced])).toBe(before);
+  });
+  it("P3 residual multistep lineage exposes ids without event ids or motives",()=>{
+    const source=snapshot(anchor("old","superseded"),anchor("new","superseded"),anchor("end","current"));
+    const evidence=[replaced,{...replaced,anchor_id:"new",replacement_id:"end"}];
+    const before=JSON.stringify([source,evidence]);
+    const view=inspectM32AnchorHistory(source,"fiction",evidence);
+    expect(view.get("old")).toStrictEqual({kind:"replacement",lineage_ids:["old","new","end"],complete:true});
+    expect(view.get("new")).toStrictEqual({kind:"replacement",lineage_ids:["new","end"],complete:true});
+    expect(view.get("end")).toBeUndefined();
+    expect(inspectM32AnchorHistory(source,"fiction",[replaced]).get("old")).toStrictEqual({kind:"replacement",lineage_ids:["old","new"],complete:false});
+    expect(JSON.stringify([source,evidence])).toBe(before);
+  });
+});

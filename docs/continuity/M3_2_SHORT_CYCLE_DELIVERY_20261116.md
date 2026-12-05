@@ -18,3 +18,9 @@ Produit : laboratoire fictif non monté, sans persistance et sans App.tsx ; séc
 
 ## Reprise
 Lire le prompt court et la tête de HANDOFF_CURRENT.json ; ne relire le long historique que pour une dépendance technique non encore validée. À chaque fin de cycle noter réalisés, SHA/PR, CI confirmées et PENDING, cases vraiment clôturées, reste, prochaine action.
+
+## Directive de regroupement du 05/12/2026 — optimisation anti-stream
+
+Demande opérateur : réduire les cycles de développement, sans diminuer les preuves ni contourner les STOP. Regrouper 5–15 cas compatibles si justifiés, ou moins si le périmètre l'exige ; préparer les exigences indépendantes ensemble, accepter chaque ID individuellement. Une PR et une CI par lot cohérent (postmain indépendante toujours obligatoire). Lectures épinglées au SHA ; limiter les retours aux extraits utiles ; appels API séquentiels par défaut ; fractionner les gros arbres documentaires par fichier tout en créant un seul commit atomique. Ne pas bloquer le chat sur une CI : conserver run/HEAD et état réel, reprendre au checkpoint suivant, sans polling serré. Avant push, vérifier les champs current_phase, date, SHA, compteurs, 104 IDs et formulation exacte de la checklist, limites de taille du prompt court et invariants STOP. En cas d'erreur de flux, vérifier d'abord l'état GitHub avant de répéter une mutation. Aucun test retiré, aucune exemption Protect main, aucun changement de concurrence CI sur main. Cible indicative et non quota de clôture.
+
+Référence de méthode : https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api (éviter requêtes concurrentes et polling inutile). Le risque de timeout ChatGPT ne peut être éliminé par ce protocole.
