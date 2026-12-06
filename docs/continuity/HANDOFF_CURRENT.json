@@ -44,7 +44,14 @@
     "writer_admitted": false,
     "operator_accepted": false,
     "old_pr35_admitted": false,
-    "old_pr215_admitted": false
+    "old_pr215_admitted": false,
+    "pr215_initial_registry_ci_run": 47614670447,
+    "pr215_initial_registry_ci_head": "496e7943cbda4c1ce81676b8500d127173d14d99",
+    "pr215_initial_registry_ci_job": 145971971626,
+    "pr215_initial_registry_ci_journal": 7455569144,
+    "pr215_initial_registry_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+    "pr215_residual_requirements": 36,
+    "pr215_residual_mapping_status": "CANDIDATE_NEW_HEAD_CI_REQUIRED"
   },
   "m32_20261206_050_scoped_closure_candidate": {
     "date": "2026-12-06",

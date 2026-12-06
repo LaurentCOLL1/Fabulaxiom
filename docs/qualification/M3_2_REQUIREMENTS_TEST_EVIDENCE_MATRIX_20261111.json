@@ -1622,7 +1622,17 @@
         "semantic_equivalence_attested": false,
         "requirement_acceptance": false,
         "operator_acceptance": false,
-        "writer_admission": false
+        "writer_admission": false,
+        "initial_registry_ci": {
+          "head": "496e7943cbda4c1ce81676b8500d127173d14d99",
+          "run": 47614670447,
+          "job": 145971971626,
+          "step": 33,
+          "conclusion": "success",
+          "journal": 7455569144
+        },
+        "residual_requirements": 36,
+        "residual_mapping_status": "CANDIDATE_NEW_HEAD_CI_REQUIRED"
       }
     },
     {

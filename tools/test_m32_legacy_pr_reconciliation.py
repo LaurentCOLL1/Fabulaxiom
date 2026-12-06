@@ -1262,6 +1262,78 @@ class Pr215TerminalDispositionCandidate(unittest.TestCase):
              and bool(data["technical_review_remaining"]), "lost residual work")
         return len(rows), len(domains)
 
+    @classmethod
+    def guard_residual_mapping(cls, data, matrix):
+        def need(condition, reason):
+            if not condition:
+                raise ValueError("STOP M32-007 residual " + reason)
+        domains = {
+            146: "009 010 023 030 031 097",
+            147: "009 010 023 024 031 086 091 097",
+            148: "023 024 029 031 052 063 068 086",
+            149: "011 012 013 014 015 016 017 018 019 020 028 084",
+            150: "021 025 026 027 030 087",
+            151: "013 015 016 017 018 019 020 028 084",
+            152: "025 026 027 028 077 087",
+        }
+        paths = {
+            "src-tauri/src/m32_sqlite_vfs_preopen_tests.rs": "013 014 015 016 017 018 019 020 025 026 027 028 084 087",
+            "tools/m32_rust_sqlite_open_inventory.py": "021 022 030 031 039 065 084 091",
+            "tools/test_m32_handoff_contract.py": "009 023 025 027 030 031 078 097 098",
+            "tools/test_m32_rust_sqlite_open_inventory.py": "021 022 030 039 065 084 091",
+        }
+        def ids(s):
+            return ["M32-" + i for i in s.split()]
+        need(data["residual_mapping_scope"] == "SOURCE_ONLY_DISPOSITION_NOT_REQUIREMENT_PROOF"
+             and data["closure_readiness"] == "RESIDUAL_MAP_CANDIDATE_NEW_HEAD_CI_REQUIRED", "scope")
+        need(data["initial_registry_ci"] == {
+            "head": "496e7943cbda4c1ce81676b8500d127173d14d99", "run": 47614670447,
+            "job": 145971971626, "step": 33, "conclusion": "success", "journal": 7455569144,
+            "scope": "Initial register 23 paths and 7 domains; not the new residual map."}, "initial CI")
+        need({r["old"]: r["open_requirements"] for r in data["handoff_domains"]}
+             == {k: ids(v) for k,v in domains.items()}, "domain map")
+        need({r["path"]: r["open_requirements"] for r in data["paths"]}
+             == {r["path"]: ids(paths.get(r["path"], "")) for r in data["paths"]}, "path map")
+        residual = set(i for r in data["paths"] + data["handoff_domains"]
+                       for i in r["open_requirements"])
+        need(len(residual) == 36 and not residual.intersection({"M32-007", "M32-050"}), "coverage")
+        by_id = {r["id"]:r for r in matrix["rows"]}
+        for rid in residual:
+            need(rid in by_id, "missing requirement " + rid)
+            row = by_id[rid]
+            need((row["status"] == "OPEN_NOT_ACCEPTED" and row["evidence"] == "NONE_ACCEPTED")
+                 or (row["status"] == "CLOSED_SCOPED" and
+                     bool(re.search(r"[a-f0-9]{40}", row["evidence"])) and
+                     bool(re.search(r"#[0-9]{7,}", row["evidence"])) and
+                     "M32_007" not in row["evidence"]), "unqualified residual " + rid)
+        return len(residual)
+
+    def test_59_pr215_residual_mapping_keeps_36_independent_requirements(self):
+        import json
+        data = json.loads(self.REPORT.read_text(encoding="utf-8"))
+        matrix = json.loads((ROOT / "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json").read_text(encoding="utf-8"))
+        self.assertEqual(self.guard_residual_mapping(data, matrix), 36)
+
+    def test_60_pr215_residual_mapping_rejects_lost_links_and_fake_proofs(self):
+        import json
+        from copy import deepcopy
+        data = json.loads(self.REPORT.read_text(encoding="utf-8"))
+        matrix = json.loads((ROOT / "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json").read_text(encoding="utf-8"))
+        for mutation in ("domain", "path", "scope", "initial_ci", "matrix"):
+            d, m = deepcopy(data), deepcopy(matrix)
+            if mutation == "domain":
+                d["handoff_domains"][0]["open_requirements"].pop()
+            elif mutation == "path":
+                next(r for r in d["paths"] if r["path"] in self.TECHNICAL)["open_requirements"] = []
+            elif mutation == "scope":
+                d["residual_mapping_scope"] = "RUNTIME_ADMITTED"
+            elif mutation == "initial_ci":
+                d["initial_registry_ci"]["head"] = "0"*40
+            else:
+                next(r for r in m["rows"] if r["id"] == "M32-009")["status"] = "CLOSED_SCOPED"
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, "STOP M32-007 residual"):
+                self.guard_residual_mapping(d, m)
+
     def test_57_pr215_dated_dispositions_complete_without_admission(self):
         import json
         self.assertEqual(self.guard(json.loads(self.REPORT.read_text(encoding="utf-8")),

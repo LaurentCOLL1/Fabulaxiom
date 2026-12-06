@@ -26,209 +26,354 @@
       "legacy_blob": "036451207162ffb4691cbaa0379f80c3dd937de6",
       "parent_blob": "9e3408aeb459170a006a60e94721fabcb1595f3b",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE"
+      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE",
+      "open_requirements": []
     },
     {
       "path": "docs/continuity/HANDOFF_CURRENT.json",
       "legacy_blob": "1750af4c7326e2cb4f0a0576df92d5ae0062840b",
       "parent_blob": "de5a9ddfd641ff21b10a7c97c8b493a98d4492c9",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE"
+      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE",
+      "open_requirements": []
     },
     {
       "path": "docs/continuity/HANDOFF_CURRENT.md",
       "legacy_blob": "5f15f63b79e453d5e5700abf73b6154c500e45a8",
       "parent_blob": "cbabe5fc93fef23ec1bdf04f57611e03c65f6dd3",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE"
+      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE",
+      "open_requirements": []
     },
     {
       "path": "docs/continuity/HANDOFF_HISTORY.md",
       "legacy_blob": "f70e90c5d02d4e730c84a87128f6a2a9d58ee9ff",
       "parent_blob": "e6c288f23e657354c6470e6a01523877c61e9ad8",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE"
+      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE",
+      "open_requirements": []
     },
     {
       "path": "docs/continuity/HANDOFF_PROTOCOL.md",
       "legacy_blob": "183b0e5608bca0beb86c83839caf803a9458be94",
       "parent_blob": "588d87bcb924b5cfb1680b4d802c1b207adca2db",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE"
+      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE",
+      "open_requirements": []
     },
     {
       "path": "docs/continuity/M3_2_GATE_DECISION_CURRENT.md",
       "legacy_blob": "b11517d32f9cca253cf27fcefb84853b2e64ed08",
       "parent_blob": "d9251e805509fd4a2ef99af929750914234d5e92",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE"
+      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE",
+      "open_requirements": []
     },
     {
       "path": "docs/continuity/NEXT.md",
       "legacy_blob": "3df4970c388d5e5bb8200a4b44da1ac3f5cac265",
       "parent_blob": "0b3ecbbfca52577440a31ae3b24309992633c29b",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE"
+      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE",
+      "open_requirements": []
     },
     {
       "path": "docs/continuity/README.md",
       "legacy_blob": "b8624d468b0a686043d51ae6065ea20e1dc323dd",
       "parent_blob": "cdc986c2fb759aab40f9cb47ab4c5f1b03af6ed7",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE"
+      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE",
+      "open_requirements": []
     },
     {
       "path": "docs/continuity/RESUME_PROMPT.md",
       "legacy_blob": "77a18b0e97635feeb7b5b5a28f93281d6a2e2b12",
       "parent_blob": "25737925e4848f99c69cfb47e5be25785e8c3fe0",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE"
+      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE",
+      "open_requirements": []
     },
     {
       "path": "docs/continuity/RESUME_PROMPT_SHORT.md",
       "legacy_blob": "8669e579e768cf9fc9c7dc7bfe05c81cba359bff",
       "parent_blob": "74344808669f91a087d6ce38c8872605fde9db29",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE"
+      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE",
+      "open_requirements": []
     },
     {
       "path": "docs/continuity/STATE.md",
       "legacy_blob": "b1b08795e6f560109ca51f674b54fbb17c896e1d",
       "parent_blob": "524f068670d59ccc18c390c60dc1e539f745ce57",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE"
+      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE",
+      "open_requirements": []
     },
     {
       "path": "docs/qualification/M3_2_V7_P1_D2_DISPOSABLE_SESSION_VFS_WAL_SHM_EXPERIMENT_20261028.md",
       "legacy_blob": "3c4006e05cf8a285df4b681050234f87f01f1f97",
       "parent_blob": "3c4006e05cf8a285df4b681050234f87f01f1f97",
       "classification": "IDENTICAL",
-      "decision": "KEEP_IDENTICAL_HISTORICAL_DOCUMENT"
+      "decision": "KEEP_IDENTICAL_HISTORICAL_DOCUMENT",
+      "open_requirements": []
     },
     {
       "path": "docs/qualification/M3_2_V7_P1_D3A_WAL_SHM_HANDLE_CUSTODY_DISPOSABLE_WINDOWS_FIXTURE_20261028.md",
       "legacy_blob": "6a3975d3c3c0a04f9ac1621c150d02d55f8e6869",
       "parent_blob": "6a3975d3c3c0a04f9ac1621c150d02d55f8e6869",
       "classification": "IDENTICAL",
-      "decision": "KEEP_IDENTICAL_HISTORICAL_DOCUMENT"
+      "decision": "KEEP_IDENTICAL_HISTORICAL_DOCUMENT",
+      "open_requirements": []
     },
     {
       "path": "docs/qualification/M3_2_V7_P1_D3B_DISPOSABLE_WINDOWS_CRASH_RESTART_REFUSAL_FIXTURE_20261028.md",
       "legacy_blob": "65e0a7e3fd880a8f263b6406b5b2e65d1fa15c03",
       "parent_blob": "65e0a7e3fd880a8f263b6406b5b2e65d1fa15c03",
       "classification": "IDENTICAL",
-      "decision": "KEEP_IDENTICAL_HISTORICAL_DOCUMENT"
+      "decision": "KEEP_IDENTICAL_HISTORICAL_DOCUMENT",
+      "open_requirements": []
     },
     {
       "path": "docs/qualification/M3_2_V7_P1_D3_WAL_SHM_LIFECYCLE_CRASH_RESTART_DESIGN_20261028.md",
       "legacy_blob": "d81553fad481a21f86e8d9e46276a98e122b33a3",
       "parent_blob": "d81553fad481a21f86e8d9e46276a98e122b33a3",
       "classification": "IDENTICAL",
-      "decision": "KEEP_IDENTICAL_HISTORICAL_DOCUMENT"
+      "decision": "KEEP_IDENTICAL_HISTORICAL_DOCUMENT",
+      "open_requirements": []
     },
     {
       "path": "docs/qualification/M3_2_V7_P1_SINGLE_OWNER_SESSION_PROOF_PLAN_20261028.md",
       "legacy_blob": "d439b808d1781bb914bd7c189a2a929794c625d5",
       "parent_blob": "d439b808d1781bb914bd7c189a2a929794c625d5",
       "classification": "IDENTICAL",
-      "decision": "KEEP_IDENTICAL_HISTORICAL_DOCUMENT"
+      "decision": "KEEP_IDENTICAL_HISTORICAL_DOCUMENT",
+      "open_requirements": []
     },
     {
       "path": "docs/qualification/M3_2_V7_PRODUCTION_WRITER_CUSTODY_DESIGN_STUDY_20261028.md",
       "legacy_blob": "16cf17ec8592b08b0b72ee91aa2069b5070554f8",
       "parent_blob": "16cf17ec8592b08b0b72ee91aa2069b5070554f8",
       "classification": "IDENTICAL",
-      "decision": "KEEP_IDENTICAL_HISTORICAL_DOCUMENT"
+      "decision": "KEEP_IDENTICAL_HISTORICAL_DOCUMENT",
+      "open_requirements": []
     },
     {
       "path": "docs/roadmap/FABULAXIOM_ROADMAP_V1.md",
       "legacy_blob": "d83a52ddabbbfde047aa5f5a1c53a2980e7cee36",
       "parent_blob": "73e6720a7600d7cc26a5098c68954d59d6495d5d",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE"
+      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE",
+      "open_requirements": []
     },
     {
       "path": "docs/roadmap/ROADMAP_STATUS_CURRENT.md",
       "legacy_blob": "5b0ee31256ef6566530bdccf73ebb68d5ad82da9",
       "parent_blob": "19cf469546ed4aac6bf1943ec1820d3f12d9f656",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE"
+      "decision": "KEEP_CURRENT_DOCUMENT_NO_REBASE",
+      "open_requirements": []
     },
     {
       "path": "src-tauri/src/m32_sqlite_vfs_preopen_tests.rs",
       "legacy_blob": "350f5c2e1489af9abe1c11dd7fc18662b4e4f3e6",
       "parent_blob": "0447dfe43f40a7ce3da1eb0ff6e206e154fc86a5",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_TEST_ONLY"
+      "decision": "KEEP_CURRENT_TEST_ONLY",
+      "open_requirements": [
+        "M32-013",
+        "M32-014",
+        "M32-015",
+        "M32-016",
+        "M32-017",
+        "M32-018",
+        "M32-019",
+        "M32-020",
+        "M32-025",
+        "M32-026",
+        "M32-027",
+        "M32-028",
+        "M32-084",
+        "M32-087"
+      ]
     },
     {
       "path": "tools/m32_rust_sqlite_open_inventory.py",
       "legacy_blob": "724cad9eb0112c0982b829961839a6f9d3686686",
       "parent_blob": "25d9474660cf1dfd35eff9b139014051464d6e42",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_READONLY_INVENTORY"
+      "decision": "KEEP_CURRENT_READONLY_INVENTORY",
+      "open_requirements": [
+        "M32-021",
+        "M32-022",
+        "M32-030",
+        "M32-031",
+        "M32-039",
+        "M32-065",
+        "M32-084",
+        "M32-091"
+      ]
     },
     {
       "path": "tools/test_m32_handoff_contract.py",
       "legacy_blob": "9bffaf07a0855d91572ee0722f6577257b524cd4",
       "parent_blob": "1938a78747b28f3d770cc3a6aac478e9763d62ee",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_GUARDS_NO_HISTORIC_REPLAY"
+      "decision": "KEEP_CURRENT_GUARDS_NO_HISTORIC_REPLAY",
+      "open_requirements": [
+        "M32-009",
+        "M32-023",
+        "M32-025",
+        "M32-027",
+        "M32-030",
+        "M32-031",
+        "M32-078",
+        "M32-097",
+        "M32-098"
+      ]
     },
     {
       "path": "tools/test_m32_rust_sqlite_open_inventory.py",
       "legacy_blob": "083b03306a7a0f729eabeb0a13545be6d67774f2",
       "parent_blob": "fad2b32d5a97593ecdb17e7782f0d45f45baf6eb",
       "classification": "DIVERGENT",
-      "decision": "KEEP_CURRENT_NEGATIVE_TESTS"
+      "decision": "KEEP_CURRENT_NEGATIVE_TESTS",
+      "open_requirements": [
+        "M32-021",
+        "M32-022",
+        "M32-030",
+        "M32-039",
+        "M32-065",
+        "M32-084",
+        "M32-091"
+      ]
     }
   ],
   "technical_review_remaining": [
-    "Exact terminal disposition of seven historical handoff assertion domains, with residual requirements mapped and independently qualified."
+    "Independent qualification of residual requirements under their own gates; no proof or admission inherited from this register."
   ],
   "handoff_domains": [
     {
       "old": 146,
       "decision": "NO_REPLAY_HISTORIC_COUNTERS_OR_KEYS",
       "modern": "test_13, test_135/136, test_146",
-      "residual": "R1–R9 writer custody remains NOT_PROVEN"
+      "residual": "R1–R9 writer custody remains NOT_PROVEN",
+      "open_requirements": [
+        "M32-009",
+        "M32-010",
+        "M32-023",
+        "M32-030",
+        "M32-031",
+        "M32-097"
+      ]
     },
     {
       "old": 147,
       "decision": "NO_REPLAY_TRUST_OR_OLLAMA_AUTHORITY",
       "modern": "test_135/136, test_13",
-      "residual": "same-SID trust and Ollama context are not runtime authorization"
+      "residual": "same-SID trust and Ollama context are not runtime authorization",
+      "open_requirements": [
+        "M32-009",
+        "M32-010",
+        "M32-023",
+        "M32-024",
+        "M32-031",
+        "M32-086",
+        "M32-091",
+        "M32-097"
+      ]
     },
     {
       "old": 148,
       "decision": "KEEP_RAM_ACTOR_NEGATIVE_BOUNDARY",
       "modern": "test_181",
-      "residual": "no production session or broker attestation"
+      "residual": "no production session or broker attestation",
+      "open_requirements": [
+        "M32-023",
+        "M32-024",
+        "M32-029",
+        "M32-031",
+        "M32-052",
+        "M32-063",
+        "M32-068",
+        "M32-086"
+      ]
     },
     {
       "old": 149,
       "decision": "KEEP_D2_D3_TEST_ONLY_WITNESSES",
       "modern": "test_148",
-      "residual": "no full custody or atomic OS proof"
+      "residual": "no full custody or atomic OS proof",
+      "open_requirements": [
+        "M32-011",
+        "M32-012",
+        "M32-013",
+        "M32-014",
+        "M32-015",
+        "M32-016",
+        "M32-017",
+        "M32-018",
+        "M32-019",
+        "M32-020",
+        "M32-028",
+        "M32-084"
+      ]
     },
     {
       "old": 150,
       "decision": "KEEP_RECOVERY_AND_ADMISSION_SEPARATE",
       "modern": "test_146/147",
-      "residual": "no durable predecessor or recovery admission"
+      "residual": "no durable predecessor or recovery admission",
+      "open_requirements": [
+        "M32-021",
+        "M32-025",
+        "M32-026",
+        "M32-027",
+        "M32-030",
+        "M32-087"
+      ]
     },
     {
       "old": 151,
       "decision": "KEEP_D3A_AND_R2_R3_NEGATIVE_BOUNDARIES",
       "modern": "test_148/151/152",
-      "residual": "no actual WAL/SHM custody"
+      "residual": "no actual WAL/SHM custody",
+      "open_requirements": [
+        "M32-013",
+        "M32-015",
+        "M32-016",
+        "M32-017",
+        "M32-018",
+        "M32-019",
+        "M32-020",
+        "M32-028",
+        "M32-084"
+      ]
     },
     {
       "old": 152,
       "decision": "KEEP_D3B_REFUSAL_AND_PHASE_BOUNDARIES",
       "modern": "test_147/148/149",
-      "residual": "no exhaustive crash or authorized reopen"
+      "residual": "no exhaustive crash or authorized reopen",
+      "open_requirements": [
+        "M32-025",
+        "M32-026",
+        "M32-027",
+        "M32-028",
+        "M32-077",
+        "M32-087"
+      ]
     }
   ],
-  "status": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED"
+  "status": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+  "initial_registry_ci": {
+    "head": "496e7943cbda4c1ce81676b8500d127173d14d99",
+    "run": 47614670447,
+    "job": 145971971626,
+    "step": 33,
+    "conclusion": "success",
+    "journal": 7455569144,
+    "scope": "Initial register 23 paths and 7 domains; not the new residual map."
+  },
+  "residual_mapping_scope": "SOURCE_ONLY_DISPOSITION_NOT_REQUIREMENT_PROOF",
+  "closure_readiness": "RESIDUAL_MAP_CANDIDATE_NEW_HEAD_CI_REQUIRED"
 }

@@ -33,3 +33,26 @@ Récupération des arbres Git non tronqués (main 696 entrées, #215 388 entrée
 Les SHA blob anciens et modernes datés sont dans le registre JSON associé. Les quatre chemins techniques ont les mêmes blobs modernes que l'audit du 28/11. La synthèse #473 rapporte 26 corps Rust historiques identiques parmi 34 modernes, 37 corps Python inventaire identiques sur 41 (quatre compteurs seuls changés), 69 tests inventaire et 183 handoff agrégés. Ce ne sont ni des preuves d'équivalence intégrale ni de runtime. Les sept anciens gardes de handoff (146–152) sont rapprochés dans le JSON ; leurs décisions restent candidates et les obligations résiduelles ne sont pas effacées. Prochaine opération : vérifier les correspondances et rattacher chaque besoin résiduel aux exigences ouvertes avant décision M32-007.
 
 22/82 main ; M32-050 [x] scoped qualifiée ; M32-007/078 [ ] ; #35/#215 DRAFT NON_ADMITTED. M3.2 IN_PROGRESS_NOT_ACCEPTED ; PRODUCT_FIRST_PARALLEL_SAFETY. Tous STOP maintenus. Nouvelle CI HEAD exacte et postmain indépendante requises.
+
+## Rattachement groupé des obligations résiduelles — 06/12/2026
+
+CI initiale #47614670447 PASS exact HEAD 496e7943cbda4c1ce81676b8500d127173d14d99, job #145971971626 étape 33, 57/57 tests ; #38 #7455569144. Cette preuve ne qualifie pas la nouvelle cartographie.
+
+| Garde historique | Exigences ouvertes conservées |
+| --- | --- |
+| 146 — NO_REPLAY_HISTORIC_COUNTERS_OR_KEYS | M32-009, M32-010, M32-023, M32-030, M32-031, M32-097 |
+| 147 — NO_REPLAY_TRUST_OR_OLLAMA_AUTHORITY | M32-009, M32-010, M32-023, M32-024, M32-031, M32-086, M32-091, M32-097 |
+| 148 — KEEP_RAM_ACTOR_NEGATIVE_BOUNDARY | M32-023, M32-024, M32-029, M32-031, M32-052, M32-063, M32-068, M32-086 |
+| 149 — KEEP_D2_D3_TEST_ONLY_WITNESSES | M32-011, M32-012, M32-013, M32-014, M32-015, M32-016, M32-017, M32-018, M32-019, M32-020, M32-028, M32-084 |
+| 150 — KEEP_RECOVERY_AND_ADMISSION_SEPARATE | M32-021, M32-025, M32-026, M32-027, M32-030, M32-087 |
+| 151 — KEEP_D3A_AND_R2_R3_NEGATIVE_BOUNDARIES | M32-013, M32-015, M32-016, M32-017, M32-018, M32-019, M32-020, M32-028, M32-084 |
+| 152 — KEEP_D3B_REFUSAL_AND_PHASE_BOUNDARIES | M32-025, M32-026, M32-027, M32-028, M32-077, M32-087 |
+
+| Chemin technique | Exigences ouvertes conservées |
+| --- | --- |
+| `src-tauri/src/m32_sqlite_vfs_preopen_tests.rs` | M32-013, M32-014, M32-015, M32-016, M32-017, M32-018, M32-019, M32-020, M32-025, M32-026, M32-027, M32-028, M32-084, M32-087 |
+| `tools/m32_rust_sqlite_open_inventory.py` | M32-021, M32-022, M32-030, M32-031, M32-039, M32-065, M32-084, M32-091 |
+| `tools/test_m32_handoff_contract.py` | M32-009, M32-023, M32-025, M32-027, M32-030, M32-031, M32-078, M32-097, M32-098 |
+| `tools/test_m32_rust_sqlite_open_inventory.py` | M32-021, M32-022, M32-030, M32-039, M32-065, M32-084, M32-091 |
+
+36 exigences distinctes restent sous leur propre gate ; aucun transfert de preuve, aucune nouvelle admission. Les documents identiques et documents courants ne portent aucune preuve supplémentaire. Les quatre décisions techniques signifient garder le présent, non accepter les anciens modules. Les sept domaines sont tous rattachés, sans réclamer une équivalence intégrale. Nouvelle CI exact HEAD requise avant décision scoped M32-007 ; M32-078 reste ouverte. 22/82 main et branche.

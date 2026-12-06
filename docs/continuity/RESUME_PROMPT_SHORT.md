@@ -9,7 +9,7 @@ STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery
 
 ## Prochaines opérations
 1. #477 postmain PASS ; 803 frontend, Chromium 119/119 x2 ; registre M32-050 84 chemins/20 paires digest qualifié ; #38 #7452463300 ; CI #47493335194/#47370711799/#47606480959/#47607699922 FAILURE conservées.
-2. Priorité 23e M32-007 [ ] : #215 23 chemins 6/17/0, quatre orientations techniques candidates, sept domaines handoff 146–152 ; rattacher besoins résiduels, CI candidate puis décision scoped ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES ; appels séquentiels, aucun polling.
+2. Priorité 23e M32-007 [ ] : #215 23 chemins 6/17/0, quatre orientations techniques, sept domaines handoff ; CI #47614670447 PASS exact HEAD 496e7943cbda4c1ce81676b8500d127173d14d99, #38 #7455569144 ; 36 exigences résiduelles rattachées, nouvelle CI exacte puis décision scoped ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES ; appels séquentiels, aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
