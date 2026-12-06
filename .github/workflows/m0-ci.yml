@@ -582,3 +582,40 @@ jobs:
           } finally {
             Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
           }
+
+      - name: M3.2 six named fictional selected identity input boundaries (no app)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $report = Join-Path $env:RUNNER_TEMP 'm32-stage26-selected-identity-six.json'
+          try {
+            npm run test:ci -- src/m32WorldOrderComparison.test.tsx -t 'P3 selected identity' --reporter=json --outputFile="$report"
+            if ($LASTEXITCODE -ne 0) { throw 'Selected identity candidate test run failed' }
+            $data = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+            $expected = @{
+              'P3 selected identity rejects null and undefined on either side' = 'src/m32WorldOrderComparison.test.tsx'
+              'P3 selected identity rejects both booleans without coercion' = 'src/m32WorldOrderComparison.test.tsx'
+              'P3 selected identity rejects numbers without coercion' = 'src/m32WorldOrderComparison.test.tsx'
+              'P3 selected identity rejects empty and whitespace-only strings' = 'src/m32WorldOrderComparison.test.tsx'
+              'P3 selected identity rejects objects and arrays without coercion' = 'src/m32WorldOrderComparison.test.tsx'
+              'P3 selected identity rejects excessive and malformed Unicode strings' = 'src/m32WorldOrderComparison.test.tsx'
+            }
+            if ($data.success -ne $true -or $data.numPassedTests -ne 6 -or $data.numFailedTests -ne 0 -or @($data.testResults).Count -ne 1) { throw 'Selected identity report counts invalid' }
+            $seen = @{}
+            foreach ($suite in $data.testResults) {
+              if ($suite.status -ne 'passed') { throw 'Selected identity suite failed' }
+              $file = $suite.name.Replace('\','/')
+              foreach ($case in $suite.assertionResults) {
+                if ($case.status -eq 'passed') {
+                  if (-not $expected.ContainsKey($case.title) -or $seen.ContainsKey($case.title) -or @($case.failureMessages).Count -ne 0) { throw 'Selected identity unexpected or duplicate passed case' }
+                  if (-not $file.EndsWith('/' + $expected[$case.title]) -and $file -ne $expected[$case.title]) { throw 'Selected identity wrong file' }
+                  $seen[$case.title] = $true
+                } elseif ($case.status -notin @('skipped','pending')) { throw 'Selected identity unexpected test status' }
+              }
+            }
+            if ($seen.Count -ne 6) { throw 'Selected identity missing named case' }
+            foreach ($title in ($expected.Keys | Sort-Object)) { Write-Output "M32_STAGE26_SELECTED_IDENTITY_NAMED_CASE_PASS $title" }
+            Write-Output 'M32_STAGE26_SELECTED_IDENTITY_SIX_NAMED_CASES_PASS_SYNTHETIC_ONLY'
+          } finally {
+            Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
+          }
