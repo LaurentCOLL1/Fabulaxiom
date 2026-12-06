@@ -1011,5 +1011,141 @@ class Pr35FourDivergentCodeNoReplay(unittest.TestCase):
         for task in ("M32-007", "M32-050", "M32-078"):
             self.assertIn(f"- [ ] **{task}**", checklist)
 
+
+class Pr35TerminalDispositionRegistry(unittest.TestCase):
+    """Validate the decision inventory, never authenticate a remote CI run."""
+    REGISTRY = ROOT / "docs/qualification/M3_2_M32_050_TERMINAL_DISPOSITIONS_CANDIDATE_20261206.json"
+    AUDIT = ROOT / "docs/qualification/M3_2_PR35_84_PATH_TREE_AUDIT_20261121.md"
+    MATRIX = ROOT / "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json"
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        cls.registry = json.loads(cls.REGISTRY.read_text(encoding="utf-8"))
+        cls.audit = cls.AUDIT.read_text(encoding="utf-8")
+        cls.matrix = json.loads(cls.MATRIX.read_text(encoding="utf-8"))
+
+    @staticmethod
+    def guard(data, audit, matrix):
+        from collections import Counter
+        def need(condition, reason):
+            if not condition:
+                raise ValueError("STOP M32-050 " + reason)
+        need(data.get("schema") == "M32_050_TERMINAL_DISPOSITIONS_CANDIDATE_V1"
+             and data.get("requirement") == "M32-050", "registry schema")
+        need(data.get("legacy_head") == "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+             "historic head")
+        need(data.get("source_only") is True
+             and all(data.get(k) is False for k in ("semantic_equivalence", "old_execution",
+                                                    "old_merge", "runtime_admission")),
+             "false authority")
+        expected = {p: (b, s) for p,b,s in re.findall(
+            r"^\| `([^`]+)` \| `([a-f0-9]{40})` \| (?:`[a-f0-9]{40}`|ABSENT) \| (IDENTICAL|DIVERGENT|ABSENT) \|",
+            audit, re.M)}
+        paths = data.get("paths", [])
+        need(len(paths) == len(expected) == 84, "path count")
+        need(len({p["path"] for p in paths}) == 84, "duplicate path")
+        by_path = {p["path"]: p for p in paths}
+        need(set(by_path) == set(expected), "path inventory mismatch")
+        index = {x["id"]: x for x in matrix["rows"]}
+        pairs = data.get("pairs", [])
+        need([p["stage"] for p in pairs] == [11,12,13,14,16,18,19,*range(20,33)],
+             "pair stages")
+        pair_paths = set()
+        for pair in pairs:
+            stage = pair["stage"]
+            decision = ("REFUSE_LEGACY_AUTHORITY_TOOL" if stage < 20 else
+                        "KEEP_MODERN_AND_TRACK_GAPS" if stage < 30 else
+                        "DEFER_DISTINCT_READONLY_BATCH_NEED")
+            need(pair["decision"] == decision and pair["reason"].strip(), "pair decision")
+            need(bool(pair["open_requirements"]), "lost residual requirement")
+            for key, blob in (("source", "source_blob"), ("test", "test_blob")):
+                path = pair[key]
+                need(path not in pair_paths and path in by_path, "pair path mismatch")
+                pair_paths.add(path)
+                row = by_path[path]
+                need(row["classification"] == "ABSENT" and row["legacy_blob"] == pair[blob]
+                     and row["decision"] == decision
+                     and row["open_requirements"] == pair["open_requirements"],
+                     "pair/path divergence")
+        need(len(pair_paths) == 40, "pair path count")
+        for path, row in by_path.items():
+            blob, state = expected[path]
+            need((row["legacy_blob"], row["classification"]) == (blob, state),
+                 "historic blob mismatch")
+            modern = row["parent_blob"]
+            need((modern is None if state == "ABSENT" else
+                  modern == blob if state == "IDENTICAL" else
+                  isinstance(modern, str) and bool(re.fullmatch(r"[a-f0-9]{40}", modern))
+                  and modern != blob), "parent classification")
+            need(row["reason"].strip(), "missing rationale")
+            if state == "IDENTICAL":
+                need(row["decision"] == "KEEP_IDENTICAL", "identical disposition")
+            elif state == "DIVERGENT":
+                need(row["decision"] == "KEEP_CURRENT", "divergent disposition")
+            elif path.startswith("docs/"):
+                need(row["decision"] == "ARCHIVE_HISTORICAL_DOCUMENT", "historical doc disposition")
+            elif path not in pair_paths:
+                need(row["decision"] == ("REFUSE_OLD_IPC" if path.endswith("m32_isolated_preflight.rs")
+                                         else "ARCHIVE_TEST_ONLY_NOT_EQUIVALENT"),
+                     "old Rust disposition")
+                need(bool(row["open_requirements"]), "lost Rust requirement")
+            for requirement in row["open_requirements"]:
+                need(requirement in index and requirement not in ("M32-007","M32-050","M32-078"),
+                     "invalid residual requirement")
+                residual = index[requirement]
+                # An independently evidenced future closure is legitimate. The
+                # legacy disposition never supplies that requirement's proof.
+                need(residual["status"] == "OPEN_NOT_ACCEPTED" and
+                     residual["evidence"] == "NONE_ACCEPTED" or
+                     residual["status"] == "CLOSED_SCOPED" and
+                     bool(re.search(r"[a-f0-9]{40}", residual["evidence"])) and
+                     bool(re.search(r"#[0-9]{7,}", residual["evidence"])),
+                     "unqualified residual requirement promoted")
+        need(Counter(r["classification"] for r in paths) ==
+             {"IDENTICAL":5,"DIVERGENT":11,"ABSENT":68}, "classification totals")
+        need(len(data["remaining_readonly_batch_acceptance"]) == 5,
+             "missing batch acceptance boundary")
+        return len(paths), len(pairs)
+
+    def test_50_terminal_decision_registry_complete_without_admission(self):
+        self.assertEqual(self.guard(self.registry, self.audit, self.matrix), (84, 20))
+
+    def test_51_terminal_registry_missing_or_duplicate_path_refused(self):
+        from copy import deepcopy
+        for duplicate in (False, True):
+            bad = deepcopy(self.registry)
+            bad["paths"].pop()
+            if duplicate:
+                bad["paths"].append(bad["paths"][0])
+            with self.assertRaisesRegex(ValueError, "STOP M32-050"):
+                self.guard(bad, self.audit, self.matrix)
+
+    def test_52_terminal_registry_forged_hash_or_authority_refused(self):
+        from copy import deepcopy
+        for mutation in ("blob", "authority"):
+            bad = deepcopy(self.registry)
+            if mutation == "blob":
+                bad["paths"][0]["legacy_blob"] = "0"*40
+            else:
+                bad["runtime_admission"] = True
+            with self.assertRaisesRegex(ValueError, "STOP M32-050"):
+                self.guard(bad, self.audit, self.matrix)
+
+    def test_53_terminal_registry_cannot_erase_deferred_product_need(self):
+        from copy import deepcopy
+        bad = deepcopy(self.registry)
+        pair = next(x for x in bad["pairs"] if x["stage"] == 30)
+        pair["open_requirements"] = []
+        with self.assertRaisesRegex(ValueError, "lost residual requirement"):
+            self.guard(bad, self.audit, self.matrix)
+
+    def test_54_terminal_registry_cannot_promote_residual_requirement(self):
+        from copy import deepcopy
+        bad = deepcopy(self.matrix)
+        next(x for x in bad["rows"] if x["id"] == "M32-099")["status"] = "CLOSED_SCOPED"
+        with self.assertRaisesRegex(ValueError, "residual requirement promoted"):
+            self.guard(self.registry, self.audit, bad)
+
 if __name__ == "__main__":
     unittest.main()

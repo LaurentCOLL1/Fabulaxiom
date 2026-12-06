@@ -1,0 +1,1297 @@
+{
+  "schema": "M32_050_TERMINAL_DISPOSITIONS_CANDIDATE_V1",
+  "date": "2026-12-06",
+  "requirement": "M32-050",
+  "status": "CANDIDATE_NOT_CLOSED",
+  "legacy_head": "41ce7b915e76d22785d53d7fffe288d113dd0bf5",
+  "parent_main": "53090348315f256cbe85853566ee158e5a6befb5",
+  "parent_source_ci": {
+    "run": 47587943140,
+    "head": "6dcab82881eb2a359b5d5b89494689172f0d32c1",
+    "status": "COMPLETED_SUCCESS_EXACT_HEAD",
+    "job": 145887319760
+  },
+  "parent_postmain": {
+    "run": 47600609688,
+    "status_at_observation": "IN_PROGRESS_NON_QUALIFIED"
+  },
+  "source_only": true,
+  "semantic_equivalence": false,
+  "old_execution": false,
+  "old_merge": false,
+  "runtime_admission": false,
+  "actual_closures": 21,
+  "actual_open": 83,
+  "target_closures_after_qualification": 22,
+  "target_open_after_qualification": 82,
+  "counts": {
+    "identical": 5,
+    "divergent": 11,
+    "absent": 68,
+    "paths": 84,
+    "pairs": 20
+  },
+  "paths": [
+    {
+      "path": ".github/workflows/m0-ci.yml",
+      "legacy_blob": "e12bf78e22ba6eb71ed7678a0ddf4ad54fa35e27",
+      "parent_blob": "548c76dfbca2ba17dc7ddfb9073f06b575903dce",
+      "classification": "DIVERGENT",
+      "decision": "KEEP_CURRENT",
+      "reason": "Retain modern test-only guards, no historical preflight IPC or obsolete workflow.",
+      "open_requirements": []
+    },
+    {
+      "path": "README.md",
+      "legacy_blob": "e0191b8f01d84fc97db40f1d5eb5031f0364d06d",
+      "parent_blob": "9e3408aeb459170a006a60e94721fabcb1595f3b",
+      "classification": "DIVERGENT",
+      "decision": "KEEP_CURRENT",
+      "reason": "Retain current continuity and history, no stale status replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/continuity/NEXT.md",
+      "legacy_blob": "b24b245b02c423f26f1a2315de0a6110a724eca0",
+      "parent_blob": "81b83bd757060827832a37beec6960276cac5e96",
+      "classification": "DIVERGENT",
+      "decision": "KEEP_CURRENT",
+      "reason": "Retain current continuity and history, no stale status replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/continuity/STATE.md",
+      "legacy_blob": "0d05054b5bb5d7e7bbcffab846d09285f3272067",
+      "parent_blob": "3c449027836c4f709a507417decf239ee72e5ae2",
+      "classification": "DIVERGENT",
+      "decision": "KEEP_CURRENT",
+      "reason": "Retain current continuity and history, no stale status replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_ACTIVATION_MARKER_INVENTORY.md",
+      "legacy_blob": "b5529fc9bdcec01478600e699ef0b547e7f8d560",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_APPEND_ONLY_SUPERSESSION_DESIGN.md",
+      "legacy_blob": "28a93cb252bdef2b8aba68d3ec369dceccdd83b2",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_DIRECT_READONLY_CUSTODY.md",
+      "legacy_blob": "a82b76e5e55c57d3462ebfc081c0ece786a94b79",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_EXTERNAL_ATTESTATION_RESOLUTION_MATRIX.md",
+      "legacy_blob": "673fd153df11b479f7bb4893fc8b54c7826f1464",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_INDEPENDENT_AUTHORITY_GATE.md",
+      "legacy_blob": "0d5793f2250a2a9b8f2e23ed3c6a50b15177c99c",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_ISOLATED_IPC_PREFLIGHT.md",
+      "legacy_blob": "2b2bd2bbc9f20687f7a0a65242f4cdec1aff2457",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_ISOLATED_V7_PHYSICAL_READONLY.md",
+      "legacy_blob": "1211d66dd69e2d1bb703c434434e50d02703dbe5",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_M31_SEMANTIC_HARDENING.md",
+      "legacy_blob": "31f01f45dcdfe4dc72c90ee36ea854dbe2c96f4c",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_M31_SEMANTIC_READONLY_GATE.md",
+      "legacy_blob": "ee96c6a4abb91985aaa7069747ea1a7fc7e4d240",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_MANUAL_CHRONOLOGY_STAGE1.md",
+      "legacy_blob": "2d35b688093bfd75032dfae7082a3ea353857d7f",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_MANUAL_CHRONOLOGY_UX_CONTRACT.md",
+      "legacy_blob": "7372b2c332821faab238dfc4ed113aff963feece",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_MULTIROOT_READONLY_GATE.md",
+      "legacy_blob": "a1a515312d40f415ca014888246d820c6ec40aa5",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_POST_RESTART_GATE.md",
+      "legacy_blob": "0be718bc9e004daf0abba6e6591cc65e958d00c4",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_PROVENANCE_CLAIM_TRIAGE.md",
+      "legacy_blob": "9380c98f9bbbd2147e1db0c2fbe9d6c72c425337",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_READONLY_CHRONOLOGY_BATCH_COHERENCE.md",
+      "legacy_blob": "4238b941a6157a924082813d0c2549aee1bd8b36",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_READONLY_CHRONOLOGY_COMPARISON.md",
+      "legacy_blob": "619cc24ea5ad6f899745b30524b9996242faa6cd",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_READONLY_CHRONOLOGY_COMPARISON_BATCH.md",
+      "legacy_blob": "9eb25d602bc9751bfd57a090a638aaffb4f2f367",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_READONLY_CHRONOLOGY_NAVIGATION.md",
+      "legacy_blob": "02115fe271c6849cdffa60dd8db039927a10e62b",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_READONLY_CHRONOLOGY_PAGINATION.md",
+      "legacy_blob": "9786816bb428abfc703b939f8c2b33bdbc7266f2",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_READONLY_CHRONOLOGY_PRESENTATION.md",
+      "legacy_blob": "809e1772e4b212565f11af1ecec7d9bfdb989cac",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_READONLY_CHRONOLOGY_PROJECTION.md",
+      "legacy_blob": "0650d66851135030a961e506eb1c8cc9c5ebb737",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_READONLY_CHRONOLOGY_SELECTION_REVIEW.md",
+      "legacy_blob": "fe8849a7a4a30d6718d69294f1f34b167db422d8",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_READONLY_CHRONOLOGY_WITNESS.md",
+      "legacy_blob": "62740aed0cc1d959cd1a3abc0ef111f827c3f95e",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_READONLY_CHRONOLOGY_WITNESS_CONSULTATION.md",
+      "legacy_blob": "6ad6585df74e64f59077a8941ad74eb266d7266a",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_READONLY_CHRONOLOGY_WITNESS_PRESENTATION.md",
+      "legacy_blob": "d92c6d9f03b92a77613023bed8ff58c2296ecfa1",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "docs/qualification/M3_2_READONLY_HANDOFF_REFERENCE.md",
+      "legacy_blob": "a0215b0a5b47fabe3d1b7f2871b71f3a4fb02b7c",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_HISTORICAL_DOCUMENT",
+      "reason": "Preserve old SHA and dated claims; modern authority and requirements prevail, no replay.",
+      "open_requirements": []
+    },
+    {
+      "path": "src-tauri/Cargo.toml",
+      "legacy_blob": "9c0c286062dbf3c881b7d76d1a1ea45d85385766",
+      "parent_blob": "50a36053f4772bd11769d2cd13a5b8b633038a78",
+      "classification": "DIVERGENT",
+      "decision": "KEEP_CURRENT",
+      "reason": "Retain modern test-only guards, no historical preflight IPC or obsolete workflow.",
+      "open_requirements": []
+    },
+    {
+      "path": "src-tauri/build.rs",
+      "legacy_blob": "32adde45c871d1c31639d1debc0fe779c0c69881",
+      "parent_blob": "d860e1e6a7cac333c3cc0bc9cb67faf286b07d69",
+      "classification": "DIVERGENT",
+      "decision": "KEEP_CURRENT",
+      "reason": "Retain modern test-only guards, no historical preflight IPC or obsolete workflow.",
+      "open_requirements": []
+    },
+    {
+      "path": "src-tauri/sql/m3_2_active_precedence_candidate.sql",
+      "legacy_blob": "4cec6e522c93f1be2605d1fc4040e58f58a29c9b",
+      "parent_blob": "4cec6e522c93f1be2605d1fc4040e58f58a29c9b",
+      "classification": "IDENTICAL",
+      "decision": "KEEP_IDENTICAL",
+      "reason": "Exact blob preserved; no replay or automatic migration.",
+      "open_requirements": []
+    },
+    {
+      "path": "src-tauri/sql/m3_2_chronology_decisions_candidate.sql",
+      "legacy_blob": "fbd2a6244e6356a68e4fa707a7395fcbafe0449e",
+      "parent_blob": "786dc766769467ab6bf3243971855da31ff0dfbd",
+      "classification": "DIVERGENT",
+      "decision": "KEEP_CURRENT",
+      "reason": "Modern fixture-only comment; 108 non-comment lines already compared, no migration.",
+      "open_requirements": []
+    },
+    {
+      "path": "src-tauri/sql/m3_2_recursive_chain_candidate.sql",
+      "legacy_blob": "eeb1319c0e07c6c95e8e6fa628cbd10549b1393c",
+      "parent_blob": "eeb1319c0e07c6c95e8e6fa628cbd10549b1393c",
+      "classification": "IDENTICAL",
+      "decision": "KEEP_IDENTICAL",
+      "reason": "Exact blob preserved; no replay or automatic migration.",
+      "open_requirements": []
+    },
+    {
+      "path": "src-tauri/sql/m3_2_restatement_revocations_candidate.sql",
+      "legacy_blob": "846d3b7c88b9022327b347df035a2a307209ad87",
+      "parent_blob": "846d3b7c88b9022327b347df035a2a307209ad87",
+      "classification": "IDENTICAL",
+      "decision": "KEEP_IDENTICAL",
+      "reason": "Exact blob preserved; no replay or automatic migration.",
+      "open_requirements": []
+    },
+    {
+      "path": "src-tauri/sql/m3_2_restatement_successors_candidate.sql",
+      "legacy_blob": "efa953964633312dd5d3a3ef2b9c271dde3a600c",
+      "parent_blob": "efa953964633312dd5d3a3ef2b9c271dde3a600c",
+      "classification": "IDENTICAL",
+      "decision": "KEEP_IDENTICAL",
+      "reason": "Exact blob preserved; no replay or automatic migration.",
+      "open_requirements": []
+    },
+    {
+      "path": "src-tauri/sql/m3_2_successor_revocations_candidate.sql",
+      "legacy_blob": "ad0d31c13ee38850eb022e85efa8549c86c11f12",
+      "parent_blob": "ad0d31c13ee38850eb022e85efa8549c86c11f12",
+      "classification": "IDENTICAL",
+      "decision": "KEEP_IDENTICAL",
+      "reason": "Exact blob preserved; no replay or automatic migration.",
+      "open_requirements": []
+    },
+    {
+      "path": "src-tauri/src/lib.rs",
+      "legacy_blob": "22cd1cdcbc5ecd9ae08bfa5e926ea56834c6a343",
+      "parent_blob": "25796459e334f040f7e8ec8e677636f37f6dc947",
+      "classification": "DIVERGENT",
+      "decision": "KEEP_CURRENT",
+      "reason": "Retain modern test-only guards, no historical preflight IPC or obsolete workflow.",
+      "open_requirements": []
+    },
+    {
+      "path": "src-tauri/src/m32_isolated_preflight.rs",
+      "legacy_blob": "49a41a233e342a0ea541f74c4cea7dfedcb887c5",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_OLD_IPC",
+      "reason": "Historical metadata IPC feature is not authorized.",
+      "open_requirements": [
+        "M32-052",
+        "M32-068",
+        "M32-088"
+      ]
+    },
+    {
+      "path": "src-tauri/src/m32_manual_chronology.rs",
+      "legacy_blob": "f75e4bc7787b60ac345cbe137355f4888243829c",
+      "parent_blob": "c5542fed19b338752563f144a9484a34f9f79688",
+      "classification": "DIVERGENT",
+      "decision": "KEEP_CURRENT",
+      "reason": "Retain modern test-only service and projection, targeted evidence already developed; not parity.",
+      "open_requirements": []
+    },
+    {
+      "path": "src-tauri/src/m32_sqlite_concurrency_tests.rs",
+      "legacy_blob": "a940fb0996ae9361c69768979969f4b29ad7f6aa",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "ARCHIVE_TEST_ONLY_NOT_EQUIVALENT",
+      "reason": "Old scratch WAL tests do not establish native writer/SHM/ABA proof; use separately scoped modern fixtures.",
+      "open_requirements": [
+        "M32-016",
+        "M32-017",
+        "M32-018",
+        "M32-019",
+        "M32-020",
+        "M32-063"
+      ]
+    },
+    {
+      "path": "src/M32ChronologyPreview.tsx",
+      "legacy_blob": "d7b6e5972a4730f487d346ae4e8116a9f7d84bca",
+      "parent_blob": "28ff0108d722aa45c895f4e90b1b7206189455f8",
+      "classification": "DIVERGENT",
+      "decision": "KEEP_CURRENT",
+      "reason": "Retain modern test-only service and projection, targeted evidence already developed; not parity.",
+      "open_requirements": []
+    },
+    {
+      "path": "src/m32ChronologyPreview.test.tsx",
+      "legacy_blob": "bdc8e0b5ec3d22a784a864e81c82895915d2bc08",
+      "parent_blob": "c6aa039d3e8ad0db556dc1a7f53417d82f4c3193",
+      "classification": "DIVERGENT",
+      "decision": "KEEP_CURRENT",
+      "reason": "Retain modern test-only service and projection, targeted evidence already developed; not parity.",
+      "open_requirements": []
+    },
+    {
+      "path": "tools/m3_2_chronology_batch_coherence_reference.py",
+      "legacy_blob": "092906f5d7c1f71303f3eff0659eebaa42926c9f",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "DEFER_DISTINCT_READONLY_BATCH_NEED",
+      "reason": "Old repeated/reversed-pair grouping and corrupted DTO checks are not equivalent to modern duplicate refusal. No relaxation of existing impact contracts; standalone coherence only if independently accepted.",
+      "open_requirements": [
+        "M32-058",
+        "M32-080",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/m3_2_chronology_comparison_batch_reference.py",
+      "legacy_blob": "fabc802887e5f7960c0fac255021050d87e03339",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "DEFER_DISTINCT_READONLY_BATCH_NEED",
+      "reason": "Do not port historical 1–16 pairs DTO. Modern 1–8 selected-pair impact preview is not an equivalent API; a standalone read-only explicit batch remains an open product decision with acceptance criteria below.",
+      "open_requirements": [
+        "M32-067",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/m3_2_chronology_comparison_reference.py",
+      "legacy_blob": "9f6dfd8d09cb4829b6b2ee168f0a1043212d1885",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Explicit current endpoint selection and whole-world graph; presentation filters are not access authority. Old Python endpoint restriction and serializer not ported.",
+      "open_requirements": [
+        "M32-058",
+        "M32-060",
+        "M32-080",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/m3_2_chronology_navigation_reference.py",
+      "legacy_blob": "5826f9c79532e11520e139637859b1d778f92e7f",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Modern literal NFC label matching, exact identities, status/date filters and full graph validation. Do not copy Python casefold/cursors or infer provenance; full operational navigation still open.",
+      "open_requirements": [
+        "M32-061",
+        "M32-067",
+        "M32-082",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/m3_2_chronology_pagination_reference.py",
+      "legacy_blob": "f3f1da59524ea863044b87346f6fde87ce4a5597",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Keep bounded numerical pagination, 512 ceiling and full graph validation; no old opaque cursor, token or variable width. Revisit only if actual usability requires it.",
+      "open_requirements": [
+        "M32-067",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/m3_2_chronology_presentation_reference.py",
+      "legacy_blob": "811f29ba968a401fbafa3dbf423ddee0527c505b",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Modern three independent views and scalar ID presentation; retain history and no editing. Actual integration, old batch API and correction motives not established.",
+      "open_requirements": [
+        "M32-055",
+        "M32-067",
+        "M32-081",
+        "M32-083",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/m3_2_chronology_projection_reference.py",
+      "legacy_blob": "b4fbf91d787e7083672d5c068b5f02bc16eacf91",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Preserve raw declared dates, current/historical identities and isolated graph; no historical snapshot API or exact DTO parity.",
+      "open_requirements": [
+        "M32-054",
+        "M32-059",
+        "M32-061",
+        "M32-079",
+        "M32-082",
+        "M32-083"
+      ]
+    },
+    {
+      "path": "tools/m3_2_chronology_readonly_handoff_reference.py",
+      "legacy_blob": "0f3607ad9e74dd1934e0e0ab21a39dd25e9587f2",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "DEFER_DISTINCT_READONLY_BATCH_NEED",
+      "reason": "No legacy handoff serializer, cursor, or implied runtime/attestation. Read-only result transport and integration are separate future requirements.",
+      "open_requirements": [
+        "M32-067",
+        "M32-068",
+        "M32-088",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/m3_2_chronology_selection_review_reference.py",
+      "legacy_blob": "a6985f28f1f91cd4afc415469ef59c11f867c5c4",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Modern explicit selection locators and graph-stable witness, no stale cursor or inferred ordering; preserve partial evidence and actual UI work.",
+      "open_requirements": [
+        "M32-067",
+        "M32-082",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/m3_2_chronology_witness_consultation_reference.py",
+      "legacy_blob": "93969516981211ffd3723daaa222121c55cf9773",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Full bounded witness replaces legacy paged witness and context fingerprint. UI integration and ergonomics remain open.",
+      "open_requirements": [
+        "M32-067",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/m3_2_chronology_witness_presentation_reference.py",
+      "legacy_blob": "c346fbf923ca4e6bf87d188c846b167ea4c479af",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Render complete ordered chain, omit anchor metadata, retain authored link reasons; no ID-only serialization, runtime freezing or historic cursor.",
+      "open_requirements": [
+        "M32-067",
+        "M32-080",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/m3_2_chronology_witness_reference.py",
+      "legacy_blob": "8dfdf8b706593c84be5b151b61080ae44c3dd007",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Shortest authored witness, scalar edge tie-break, no total order. 72/511 links proven in #475; #476 six invalid identity cases source CI PASS, postmain pending. Preserve 512 ceiling and reasons.",
+      "open_requirements": [
+        "M32-058",
+        "M32-060",
+        "M32-080",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/m3_2_direct_custody_readonly.py",
+      "legacy_blob": "b50f86359708e0ccc37679d77a50c79192d58de8",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Old 26-role custody does not prove a trusted chain or resolve five missing witnesses.",
+      "open_requirements": [
+        "M32-032",
+        "M32-033",
+        "M32-034",
+        "M32-035",
+        "M32-036",
+        "M32-043"
+      ]
+    },
+    {
+      "path": "tools/m3_2_independent_authority_gate.py",
+      "legacy_blob": "baafb72e571de8dc85986749a7c9755ef7f5ca44",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Git SHA does not confer authority, permission or attestation.",
+      "open_requirements": [
+        "M32-021",
+        "M32-039",
+        "M32-098"
+      ]
+    },
+    {
+      "path": "tools/m3_2_isolated_v7_physical_readonly.py",
+      "legacy_blob": "2a6bb6f67eb7e2c97483b25d2e27f5e3dbe37acd",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Opening any operator database or sidecar is prohibited; native modern gate remains required.",
+      "open_requirements": [
+        "M32-039",
+        "M32-042",
+        "M32-044",
+        "M32-047"
+      ]
+    },
+    {
+      "path": "tools/m3_2_m31_semantic_readonly.py",
+      "legacy_blob": "82044b24c8f70fd9c5f414c53cd20039e98ae682",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Historical archive semantics do not attest SQLite physical provenance.",
+      "open_requirements": [
+        "M32-021",
+        "M32-032",
+        "M32-036"
+      ]
+    },
+    {
+      "path": "tools/m3_2_multiroot_readonly.py",
+      "legacy_blob": "171fdd7c067f217c2985d510908326507a187d6b",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Hash and multi-root observations are not independent source authority; preserve historical reference only.",
+      "open_requirements": [
+        "M32-032",
+        "M32-033",
+        "M32-034",
+        "M32-035",
+        "M32-036",
+        "M32-039"
+      ]
+    },
+    {
+      "path": "tools/m3_2_operator_readonly_gate.py",
+      "legacy_blob": "6a2281e9b12e2a83f282e1bfd936eb3314ef6108",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "G2/R1 identity/token/paths require current independently authorized protocol, not legacy CLI.",
+      "open_requirements": [
+        "M32-008",
+        "M32-009",
+        "M32-039",
+        "M32-040"
+      ]
+    },
+    {
+      "path": "tools/m3_2_provenance_triage.py",
+      "legacy_blob": "0f40cc90905b2e22dcde364b3896a86dc7b62200",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "JSON declarations and a legacy file CLI cannot substitute for authenticated evidence.",
+      "open_requirements": [
+        "M32-021",
+        "M32-098"
+      ]
+    },
+    {
+      "path": "tools/m3_2_supersession_reference.py",
+      "legacy_blob": "77ff7cf61e8fe6df581cab3ba83b21cd4e0c5c3a",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Stage20/21 28T/22D/0P modern scoped witnesses; no withdrawal mutation, no fabricated event IDs or correction reasons. Actual correction and history remain separately open.",
+      "open_requirements": [
+        "M32-055",
+        "M32-057",
+        "M32-061",
+        "M32-081",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_chronology_batch_coherence_reference.py",
+      "legacy_blob": "cfea445305060c139f62248f8b01cb812a169296",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "DEFER_DISTINCT_READONLY_BATCH_NEED",
+      "reason": "Old repeated/reversed-pair grouping and corrupted DTO checks are not equivalent to modern duplicate refusal. No relaxation of existing impact contracts; standalone coherence only if independently accepted.",
+      "open_requirements": [
+        "M32-058",
+        "M32-080",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_chronology_comparison_batch_reference.py",
+      "legacy_blob": "f9696030d20321d9dc9789a1fb12ce5cca3b39c3",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "DEFER_DISTINCT_READONLY_BATCH_NEED",
+      "reason": "Do not port historical 1–16 pairs DTO. Modern 1–8 selected-pair impact preview is not an equivalent API; a standalone read-only explicit batch remains an open product decision with acceptance criteria below.",
+      "open_requirements": [
+        "M32-067",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_chronology_comparison_reference.py",
+      "legacy_blob": "6488ec2fdec95566358e48d0c6ef1ddbb5d7fad7",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Explicit current endpoint selection and whole-world graph; presentation filters are not access authority. Old Python endpoint restriction and serializer not ported.",
+      "open_requirements": [
+        "M32-058",
+        "M32-060",
+        "M32-080",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_chronology_navigation_reference.py",
+      "legacy_blob": "91fabd546a22fb8f98481f7f0b8cba85600a1490",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Modern literal NFC label matching, exact identities, status/date filters and full graph validation. Do not copy Python casefold/cursors or infer provenance; full operational navigation still open.",
+      "open_requirements": [
+        "M32-061",
+        "M32-067",
+        "M32-082",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_chronology_pagination_reference.py",
+      "legacy_blob": "77793b6f55fcc4b2a9696424c3d9c44bf50a5833",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Keep bounded numerical pagination, 512 ceiling and full graph validation; no old opaque cursor, token or variable width. Revisit only if actual usability requires it.",
+      "open_requirements": [
+        "M32-067",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_chronology_presentation_reference.py",
+      "legacy_blob": "44f30a03c4fe751513394e1a5f1ab0a1646590cc",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Modern three independent views and scalar ID presentation; retain history and no editing. Actual integration, old batch API and correction motives not established.",
+      "open_requirements": [
+        "M32-055",
+        "M32-067",
+        "M32-081",
+        "M32-083",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_chronology_projection_reference.py",
+      "legacy_blob": "9f5d7917ac30d7f11d142fe1db72bae0ae971ab7",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Preserve raw declared dates, current/historical identities and isolated graph; no historical snapshot API or exact DTO parity.",
+      "open_requirements": [
+        "M32-054",
+        "M32-059",
+        "M32-061",
+        "M32-079",
+        "M32-082",
+        "M32-083"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_chronology_readonly_handoff_reference.py",
+      "legacy_blob": "131887a4552551eda574f55ad64538026478abe0",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "DEFER_DISTINCT_READONLY_BATCH_NEED",
+      "reason": "No legacy handoff serializer, cursor, or implied runtime/attestation. Read-only result transport and integration are separate future requirements.",
+      "open_requirements": [
+        "M32-067",
+        "M32-068",
+        "M32-088",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_chronology_selection_review_reference.py",
+      "legacy_blob": "86dac0ab3aa3ae3fe524c2d77a406fd1852d2160",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Modern explicit selection locators and graph-stable witness, no stale cursor or inferred ordering; preserve partial evidence and actual UI work.",
+      "open_requirements": [
+        "M32-067",
+        "M32-082",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_chronology_witness_consultation_reference.py",
+      "legacy_blob": "9b4c19e7c3a62d6f56566655ac489af26e31cc4e",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Full bounded witness replaces legacy paged witness and context fingerprint. UI integration and ergonomics remain open.",
+      "open_requirements": [
+        "M32-067",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_chronology_witness_presentation_reference.py",
+      "legacy_blob": "a7b64a754ee42b74c4e8bb0d65e83cb929cd0d8c",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Render complete ordered chain, omit anchor metadata, retain authored link reasons; no ID-only serialization, runtime freezing or historic cursor.",
+      "open_requirements": [
+        "M32-067",
+        "M32-080",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_chronology_witness_reference.py",
+      "legacy_blob": "11e93ed4e45f5da5f488bb01b21e8eb6e05b49f0",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Shortest authored witness, scalar edge tie-break, no total order. 72/511 links proven in #475; #476 six invalid identity cases source CI PASS, postmain pending. Preserve 512 ceiling and reasons.",
+      "open_requirements": [
+        "M32-058",
+        "M32-060",
+        "M32-080",
+        "M32-099"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_direct_custody_readonly.py",
+      "legacy_blob": "fd98291dd4590d9c446415bcc0c1d177dd2bafa8",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Old 26-role custody does not prove a trusted chain or resolve five missing witnesses.",
+      "open_requirements": [
+        "M32-032",
+        "M32-033",
+        "M32-034",
+        "M32-035",
+        "M32-036",
+        "M32-043"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_independent_authority_gate.py",
+      "legacy_blob": "d03b32d9e6d18be114fd7096392c6e73f0301088",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Git SHA does not confer authority, permission or attestation.",
+      "open_requirements": [
+        "M32-021",
+        "M32-039",
+        "M32-098"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_isolated_v7_physical_readonly.py",
+      "legacy_blob": "0b1cd5393ff6943126b4ee8e0fb4bc655ef4fec5",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Opening any operator database or sidecar is prohibited; native modern gate remains required.",
+      "open_requirements": [
+        "M32-039",
+        "M32-042",
+        "M32-044",
+        "M32-047"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_m31_semantic_readonly.py",
+      "legacy_blob": "d1831b3c2b3b3f09f0f87cd99608fc18123464a4",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Historical archive semantics do not attest SQLite physical provenance.",
+      "open_requirements": [
+        "M32-021",
+        "M32-032",
+        "M32-036"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_multiroot_readonly.py",
+      "legacy_blob": "87d1fe01a8f193a2efddc82f53a1e2d230b4b1ef",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Hash and multi-root observations are not independent source authority; preserve historical reference only.",
+      "open_requirements": [
+        "M32-032",
+        "M32-033",
+        "M32-034",
+        "M32-035",
+        "M32-036",
+        "M32-039"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_operator_readonly_gate.py",
+      "legacy_blob": "ca7ada469eec00f07d984be8aefc4f881661c0c7",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "G2/R1 identity/token/paths require current independently authorized protocol, not legacy CLI.",
+      "open_requirements": [
+        "M32-008",
+        "M32-009",
+        "M32-039",
+        "M32-040"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_provenance_triage.py",
+      "legacy_blob": "6703160f7ca532f6c9c8f99ece2a84e5b01187da",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "JSON declarations and a legacy file CLI cannot substitute for authenticated evidence.",
+      "open_requirements": [
+        "M32-021",
+        "M32-098"
+      ]
+    },
+    {
+      "path": "tools/test_m3_2_supersession_reference.py",
+      "legacy_blob": "cc91ab96c0928974a4f01230a4365dde9e88862b",
+      "parent_blob": null,
+      "classification": "ABSENT",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Stage20/21 28T/22D/0P modern scoped witnesses; no withdrawal mutation, no fabricated event IDs or correction reasons. Actual correction and history remain separately open.",
+      "open_requirements": [
+        "M32-055",
+        "M32-057",
+        "M32-061",
+        "M32-081",
+        "M32-099"
+      ]
+    }
+  ],
+  "pairs": [
+    {
+      "stage": 11,
+      "source": "tools/m3_2_operator_readonly_gate.py",
+      "test": "tools/test_m3_2_operator_readonly_gate.py",
+      "source_blob": "6a2281e9b12e2a83f282e1bfd936eb3314ef6108",
+      "test_blob": "ca7ada469eec00f07d984be8aefc4f881661c0c7",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "G2/R1 identity/token/paths require current independently authorized protocol, not legacy CLI.",
+      "open_requirements": [
+        "M32-008",
+        "M32-009",
+        "M32-039",
+        "M32-040"
+      ]
+    },
+    {
+      "stage": 12,
+      "source": "tools/m3_2_multiroot_readonly.py",
+      "test": "tools/test_m3_2_multiroot_readonly.py",
+      "source_blob": "171fdd7c067f217c2985d510908326507a187d6b",
+      "test_blob": "87d1fe01a8f193a2efddc82f53a1e2d230b4b1ef",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Hash and multi-root observations are not independent source authority; preserve historical reference only.",
+      "open_requirements": [
+        "M32-032",
+        "M32-033",
+        "M32-034",
+        "M32-035",
+        "M32-036",
+        "M32-039"
+      ]
+    },
+    {
+      "stage": 13,
+      "source": "tools/m3_2_independent_authority_gate.py",
+      "test": "tools/test_m3_2_independent_authority_gate.py",
+      "source_blob": "baafb72e571de8dc85986749a7c9755ef7f5ca44",
+      "test_blob": "d03b32d9e6d18be114fd7096392c6e73f0301088",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Git SHA does not confer authority, permission or attestation.",
+      "open_requirements": [
+        "M32-021",
+        "M32-039",
+        "M32-098"
+      ]
+    },
+    {
+      "stage": 14,
+      "source": "tools/m3_2_m31_semantic_readonly.py",
+      "test": "tools/test_m3_2_m31_semantic_readonly.py",
+      "source_blob": "82044b24c8f70fd9c5f414c53cd20039e98ae682",
+      "test_blob": "d1831b3c2b3b3f09f0f87cd99608fc18123464a4",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Historical archive semantics do not attest SQLite physical provenance.",
+      "open_requirements": [
+        "M32-021",
+        "M32-032",
+        "M32-036"
+      ]
+    },
+    {
+      "stage": 16,
+      "source": "tools/m3_2_direct_custody_readonly.py",
+      "test": "tools/test_m3_2_direct_custody_readonly.py",
+      "source_blob": "b50f86359708e0ccc37679d77a50c79192d58de8",
+      "test_blob": "fd98291dd4590d9c446415bcc0c1d177dd2bafa8",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Old 26-role custody does not prove a trusted chain or resolve five missing witnesses.",
+      "open_requirements": [
+        "M32-032",
+        "M32-033",
+        "M32-034",
+        "M32-035",
+        "M32-036",
+        "M32-043"
+      ]
+    },
+    {
+      "stage": 18,
+      "source": "tools/m3_2_isolated_v7_physical_readonly.py",
+      "test": "tools/test_m3_2_isolated_v7_physical_readonly.py",
+      "source_blob": "2a6bb6f67eb7e2c97483b25d2e27f5e3dbe37acd",
+      "test_blob": "0b1cd5393ff6943126b4ee8e0fb4bc655ef4fec5",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "Opening any operator database or sidecar is prohibited; native modern gate remains required.",
+      "open_requirements": [
+        "M32-039",
+        "M32-042",
+        "M32-044",
+        "M32-047"
+      ]
+    },
+    {
+      "stage": 19,
+      "source": "tools/m3_2_provenance_triage.py",
+      "test": "tools/test_m3_2_provenance_triage.py",
+      "source_blob": "0f40cc90905b2e22dcde364b3896a86dc7b62200",
+      "test_blob": "6703160f7ca532f6c9c8f99ece2a84e5b01187da",
+      "decision": "REFUSE_LEGACY_AUTHORITY_TOOL",
+      "reason": "JSON declarations and a legacy file CLI cannot substitute for authenticated evidence.",
+      "open_requirements": [
+        "M32-021",
+        "M32-098"
+      ]
+    },
+    {
+      "stage": 20,
+      "source": "tools/m3_2_supersession_reference.py",
+      "test": "tools/test_m3_2_supersession_reference.py",
+      "source_blob": "77ff7cf61e8fe6df581cab3ba83b21cd4e0c5c3a",
+      "test_blob": "cc91ab96c0928974a4f01230a4365dde9e88862b",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Stage20/21 28T/22D/0P modern scoped witnesses; no withdrawal mutation, no fabricated event IDs or correction reasons. Actual correction and history remain separately open.",
+      "open_requirements": [
+        "M32-055",
+        "M32-057",
+        "M32-061",
+        "M32-081",
+        "M32-099"
+      ]
+    },
+    {
+      "stage": 21,
+      "source": "tools/m3_2_chronology_projection_reference.py",
+      "test": "tools/test_m3_2_chronology_projection_reference.py",
+      "source_blob": "b4fbf91d787e7083672d5c068b5f02bc16eacf91",
+      "test_blob": "9f5d7917ac30d7f11d142fe1db72bae0ae971ab7",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Preserve raw declared dates, current/historical identities and isolated graph; no historical snapshot API or exact DTO parity.",
+      "open_requirements": [
+        "M32-054",
+        "M32-059",
+        "M32-061",
+        "M32-079",
+        "M32-082",
+        "M32-083"
+      ]
+    },
+    {
+      "stage": 22,
+      "source": "tools/m3_2_chronology_presentation_reference.py",
+      "test": "tools/test_m3_2_chronology_presentation_reference.py",
+      "source_blob": "811f29ba968a401fbafa3dbf423ddee0527c505b",
+      "test_blob": "44f30a03c4fe751513394e1a5f1ab0a1646590cc",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Modern three independent views and scalar ID presentation; retain history and no editing. Actual integration, old batch API and correction motives not established.",
+      "open_requirements": [
+        "M32-055",
+        "M32-067",
+        "M32-081",
+        "M32-083",
+        "M32-099"
+      ]
+    },
+    {
+      "stage": 23,
+      "source": "tools/m3_2_chronology_pagination_reference.py",
+      "test": "tools/test_m3_2_chronology_pagination_reference.py",
+      "source_blob": "f3f1da59524ea863044b87346f6fde87ce4a5597",
+      "test_blob": "77793b6f55fcc4b2a9696424c3d9c44bf50a5833",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Keep bounded numerical pagination, 512 ceiling and full graph validation; no old opaque cursor, token or variable width. Revisit only if actual usability requires it.",
+      "open_requirements": [
+        "M32-067",
+        "M32-099"
+      ]
+    },
+    {
+      "stage": 24,
+      "source": "tools/m3_2_chronology_navigation_reference.py",
+      "test": "tools/test_m3_2_chronology_navigation_reference.py",
+      "source_blob": "5826f9c79532e11520e139637859b1d778f92e7f",
+      "test_blob": "91fabd546a22fb8f98481f7f0b8cba85600a1490",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Modern literal NFC label matching, exact identities, status/date filters and full graph validation. Do not copy Python casefold/cursors or infer provenance; full operational navigation still open.",
+      "open_requirements": [
+        "M32-061",
+        "M32-067",
+        "M32-082",
+        "M32-099"
+      ]
+    },
+    {
+      "stage": 25,
+      "source": "tools/m3_2_chronology_comparison_reference.py",
+      "test": "tools/test_m3_2_chronology_comparison_reference.py",
+      "source_blob": "9f6dfd8d09cb4829b6b2ee168f0a1043212d1885",
+      "test_blob": "6488ec2fdec95566358e48d0c6ef1ddbb5d7fad7",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Explicit current endpoint selection and whole-world graph; presentation filters are not access authority. Old Python endpoint restriction and serializer not ported.",
+      "open_requirements": [
+        "M32-058",
+        "M32-060",
+        "M32-080",
+        "M32-099"
+      ]
+    },
+    {
+      "stage": 26,
+      "source": "tools/m3_2_chronology_witness_reference.py",
+      "test": "tools/test_m3_2_chronology_witness_reference.py",
+      "source_blob": "8dfdf8b706593c84be5b151b61080ae44c3dd007",
+      "test_blob": "11e93ed4e45f5da5f488bb01b21e8eb6e05b49f0",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Shortest authored witness, scalar edge tie-break, no total order. 72/511 links proven in #475; #476 six invalid identity cases source CI PASS, postmain pending. Preserve 512 ceiling and reasons.",
+      "open_requirements": [
+        "M32-058",
+        "M32-060",
+        "M32-080",
+        "M32-099"
+      ]
+    },
+    {
+      "stage": 27,
+      "source": "tools/m3_2_chronology_witness_presentation_reference.py",
+      "test": "tools/test_m3_2_chronology_witness_presentation_reference.py",
+      "source_blob": "c346fbf923ca4e6bf87d188c846b167ea4c479af",
+      "test_blob": "a7b64a754ee42b74c4e8bb0d65e83cb929cd0d8c",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Render complete ordered chain, omit anchor metadata, retain authored link reasons; no ID-only serialization, runtime freezing or historic cursor.",
+      "open_requirements": [
+        "M32-067",
+        "M32-080",
+        "M32-099"
+      ]
+    },
+    {
+      "stage": 28,
+      "source": "tools/m3_2_chronology_witness_consultation_reference.py",
+      "test": "tools/test_m3_2_chronology_witness_consultation_reference.py",
+      "source_blob": "93969516981211ffd3723daaa222121c55cf9773",
+      "test_blob": "9b4c19e7c3a62d6f56566655ac489af26e31cc4e",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Full bounded witness replaces legacy paged witness and context fingerprint. UI integration and ergonomics remain open.",
+      "open_requirements": [
+        "M32-067",
+        "M32-099"
+      ]
+    },
+    {
+      "stage": 29,
+      "source": "tools/m3_2_chronology_selection_review_reference.py",
+      "test": "tools/test_m3_2_chronology_selection_review_reference.py",
+      "source_blob": "a6985f28f1f91cd4afc415469ef59c11f867c5c4",
+      "test_blob": "86dac0ab3aa3ae3fe524c2d77a406fd1852d2160",
+      "decision": "KEEP_MODERN_AND_TRACK_GAPS",
+      "reason": "Modern explicit selection locators and graph-stable witness, no stale cursor or inferred ordering; preserve partial evidence and actual UI work.",
+      "open_requirements": [
+        "M32-067",
+        "M32-082",
+        "M32-099"
+      ]
+    },
+    {
+      "stage": 30,
+      "source": "tools/m3_2_chronology_comparison_batch_reference.py",
+      "test": "tools/test_m3_2_chronology_comparison_batch_reference.py",
+      "source_blob": "fabc802887e5f7960c0fac255021050d87e03339",
+      "test_blob": "f9696030d20321d9dc9789a1fb12ce5cca3b39c3",
+      "decision": "DEFER_DISTINCT_READONLY_BATCH_NEED",
+      "reason": "Do not port historical 1–16 pairs DTO. Modern 1–8 selected-pair impact preview is not an equivalent API; a standalone read-only explicit batch remains an open product decision with acceptance criteria below.",
+      "open_requirements": [
+        "M32-067",
+        "M32-099"
+      ]
+    },
+    {
+      "stage": 31,
+      "source": "tools/m3_2_chronology_batch_coherence_reference.py",
+      "test": "tools/test_m3_2_chronology_batch_coherence_reference.py",
+      "source_blob": "092906f5d7c1f71303f3eff0659eebaa42926c9f",
+      "test_blob": "cfea445305060c139f62248f8b01cb812a169296",
+      "decision": "DEFER_DISTINCT_READONLY_BATCH_NEED",
+      "reason": "Old repeated/reversed-pair grouping and corrupted DTO checks are not equivalent to modern duplicate refusal. No relaxation of existing impact contracts; standalone coherence only if independently accepted.",
+      "open_requirements": [
+        "M32-058",
+        "M32-080",
+        "M32-099"
+      ]
+    },
+    {
+      "stage": 32,
+      "source": "tools/m3_2_chronology_readonly_handoff_reference.py",
+      "test": "tools/test_m3_2_chronology_readonly_handoff_reference.py",
+      "source_blob": "0f3607ad9e74dd1934e0e0ab21a39dd25e9587f2",
+      "test_blob": "131887a4552551eda574f55ad64538026478abe0",
+      "decision": "DEFER_DISTINCT_READONLY_BATCH_NEED",
+      "reason": "No legacy handoff serializer, cursor, or implied runtime/attestation. Read-only result transport and integration are separate future requirements.",
+      "open_requirements": [
+        "M32-067",
+        "M32-068",
+        "M32-088",
+        "M32-099"
+      ]
+    }
+  ],
+  "remaining_readonly_batch_acceptance": [
+    "Explicitly requested pairs only, request order maintained; no global or cross-pair inferred chronology.",
+    "Fail closed for entire request if any invalid pair or foreign/stale historical identity; no partial success.",
+    "Choose modern bound and repetition policy independently of historic Python API; do not change existing 1–8 impact API or duplicate refusal.",
+    "Retain source IDs, authored witness orientation and motives, distinguish same/incomparable; no cursor or serialization unless product need established.",
+    "No writer, IPC, SQLite, source access, persistence or attestation; separate approval for mounted/runtime integration."
+  ]
+}
