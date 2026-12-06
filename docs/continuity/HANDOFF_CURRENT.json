@@ -14,7 +14,8 @@
     "issue38_comment": 7451181992,
     "prior_failed_ci_runs": [
       47493335194,
-      47370711799
+      47370711799,
+      47606480959
     ],
     "frontend": 803,
     "chromium_per_mode": 119,
@@ -54,7 +55,16 @@
     "registry_sha256": "4e490e7202e2f8b93e15abab4e5cfea05329cb0d6d5a3ce7a21422b53a70e303",
     "main_closed": 21,
     "main_open": 83,
-    "postmain_required": true
+    "postmain_required": true,
+    "failed_candidate_ci": {
+      "run": 47606480959,
+      "head": "559c07e215184421006875991fa74f793197f400",
+      "job": 145946113552,
+      "step": 31,
+      "conclusion": "failure",
+      "reason": "STOP candidate phase promotion",
+      "journal_comment": 7451393416
+    }
   },
   "m32_20261206_050_terminal_registry_conditional_guards_candidate": {
     "date": "2026-12-06",
