@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import re
 import unittest
+from m32_050_closure_contract import qualification, legacy_gate_valid
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = (ROOT / "docs/continuity/M3_2_COMPLETION_MASTER_CHECKLIST_20261109.md").read_text(encoding="utf-8")
@@ -15,6 +16,11 @@ SCOPED_CLOSED_IDS = frozenset({
     "M32-001", "M32-002", "M32-003", "M32-004", "M32-005", "M32-006", "M32-037", "M32-049", "M32-051",
     "M32-069", "M32-070", "M32-071", "M32-072", "M32-073", "M32-074", "M32-075", "M32-076", "M32-094", "M32-095", "M32-096", "M32-104",
 })
+
+M32_050_PROOF = qualification(CHECK, MATRIX)
+if M32_050_PROOF is not None:
+    SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-050"}
+EXPECTED_COUNTS = (104, len(SCOPED_CLOSED_IDS), 104-len(SCOPED_CLOSED_IDS))
 
 class TraceabilityAndScope(unittest.TestCase):
     def test_exact_104_criteria_and_unique_order(self):
@@ -109,12 +115,16 @@ class TraceabilityAndScope(unittest.TestCase):
             "M32-094": (43594666828, "5206bba7f3196c454a22bf85d0d0dca879ee20e3", "2026-11-14", "pull_request"),
             "M32-104": (43117900804, "c4a04c59934064832dd7c700dcf39e25e729f88a", "2026-11-11", "pull_request"),
         }
+        if M32_050_PROOF is not None:
+            p = M32_050_PROOF
+            expected["M32-050"] = (p["registry_ci_run"], p["registry_ci_head"], p["date"], "pull_request")
         self.assertEqual(MATRIX["provenance_review_date"], "2026-11-12")
         self.assertEqual(set(expected), {x["id"] for x in MATRIX["rows"] if x["status"]=="CLOSED_SCOPED"})
         for row in MATRIX["rows"]:
             proof = row["proof_audit"]
             with self.subTest(row=row["id"]):
                 self.assertEqual(proof["record_review_date"],
+                                 M32_050_PROOF["date"] if row["id"] == "M32-050" and M32_050_PROOF is not None else
                                  "2026-11-28" if row["id"] == "M32-075" else
                                  "2026-11-27" if row["id"] == "M32-071" else
                                  "2026-11-26" if row["id"] == "M32-073" else
@@ -178,11 +188,15 @@ class TraceabilityAndScope(unittest.TestCase):
             "M32-104": (130850528111, 32,
                 "M3.2 requirements test evidence 104-task matrix and deferred phase scope"),
         }
+        if M32_050_PROOF is not None:
+            p = M32_050_PROOF
+            expected["M32-050"] = (p["registry_ci_job"], 33, "M3.2 historic PR35 PR215 source-only reconciliation contracts")
         self.assertEqual(MATRIX["workflow_step_review_date"], "2026-11-12")
         for row in MATRIX["rows"]:
             stage = row["workflow_step_audit"]
             with self.subTest(row=row["id"]):
                 self.assertEqual(stage["step_review_date"],
+                                 M32_050_PROOF["date"] if row["id"] == "M32-050" and M32_050_PROOF is not None else
                                  "2026-11-28" if row["id"] == "M32-075" else
                                  "2026-11-27" if row["id"] == "M32-071" else
                                  "2026-11-26" if row["id"] == "M32-073" else
@@ -562,7 +576,7 @@ class TraceabilityAndScope(unittest.TestCase):
         self.assertFalse(x["browser_click_attested"])
         self.assertFalse(x["operator_acceptance"])
         self.assertFalse(x["requirement_acceptance"])
-        self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),(104,21,83))
+        self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),EXPECTED_COUNTS)
 
     def test_20261121_p3bi_bounded_pages_and_pr35_cursor_stay_partial(self):
         index={x["id"]:x for x in MATRIX["rows"]}
@@ -582,7 +596,7 @@ class TraceabilityAndScope(unittest.TestCase):
         self.assertIn("NOT_RUN",candidate["source_ci_status"])
         self.assertFalse(candidate["browser_click_attested"])
         self.assertFalse(candidate["operator_acceptance"])
-        self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),(104,21,83))
+        self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),EXPECTED_COUNTS)
 
     def test_pr35_84path_and_p3bj_not_accepted(self):
         index={r["id"]:r for r in MATRIX["rows"]}
@@ -592,13 +606,13 @@ class TraceabilityAndScope(unittest.TestCase):
             self.assertTrue((ROOT/rec["report"]).is_file())
             self.assertFalse(rec["requirement_acceptance"])
             self.assertFalse(rec["writer_admission"])
-            self.assertIn(f"- [ ] **{key}**",CHECK)
+            self.assertTrue(legacy_gate_valid(CHECK, key, MATRIX))
         rec=index["M32-071"]["latest_p3bj_candidate"]
         self.assertEqual(rec["orders"],["insertion","reverse-insertion"])
         self.assertIn("NOT_RUN",rec["source_ci_status"])
         self.assertFalse(rec["operator_acceptance"])
         self.assertIn("- [x] **M32-071**",CHECK)
-        self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),(104,21,83))
+        self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),EXPECTED_COUNTS)
 
     def test_p3bl_and_pr215_seven_old_handoff_scoped_not_accepted(self):
         idx={r["id"]:r for r in MATRIX["rows"]}
@@ -609,7 +623,7 @@ class TraceabilityAndScope(unittest.TestCase):
             self.assertTrue((ROOT/rec["report"]).is_file())
             self.assertFalse(rec["semantic_equivalence_attested"])
             self.assertFalse(rec["writer_admission"])
-            self.assertIn(f"- [ ] **{key}**",CHECK)
+            self.assertTrue(legacy_gate_valid(CHECK, key, MATRIX))
         for key in ("M32-071","M32-081"):
             feature=idx[key]["latest_p3bl_candidate"]
             self.assertEqual(feature["choices"],["linked","unlinked"])
@@ -617,7 +631,7 @@ class TraceabilityAndScope(unittest.TestCase):
             self.assertIn("NOT_RUN",feature["source_ci_status"])
             self.assertTrue((ROOT/feature["report"]).is_file())
             self.assertIn(f"- [{'x' if key == 'M32-071' else ' '}] **{key}**",CHECK)
-        self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),(104,21,83))
+        self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),EXPECTED_COUNTS)
 
     def test_p3bm_and_pr215_old_146_147_remain_partial(self):
         idx={r["id"]:r for r in MATRIX["rows"]}
@@ -629,7 +643,7 @@ class TraceabilityAndScope(unittest.TestCase):
             self.assertFalse(rec["writer_admission"])
             self.assertIn("NOT_RUN",rec["source_ci_status"])
             self.assertTrue((ROOT/rec["report"]).is_file())
-            self.assertIn(f"- [ ] **{key}**",CHECK)
+            self.assertTrue(legacy_gate_valid(CHECK, key, MATRIX))
         for key in ("M32-071","M32-081"):
             rec=idx[key]["latest_p3bm_candidate"]
             self.assertEqual(rec["choices"],["linked","unlinked"])
@@ -639,7 +653,7 @@ class TraceabilityAndScope(unittest.TestCase):
             self.assertIn("NOT_RUN",rec["source_ci_status"])
             self.assertTrue((ROOT/rec["report"]).is_file())
             self.assertIn(f"- [{'x' if key == 'M32-071' else ' '}] **{key}**",CHECK)
-        self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),(104,21,83))
+        self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),EXPECTED_COUNTS)
 
     def test_p3bn_and_seven_old_pr215_cases_stay_source_only(self):
         idx={r["id"]:r for r in MATRIX["rows"]}
@@ -651,7 +665,7 @@ class TraceabilityAndScope(unittest.TestCase):
             self.assertFalse(rec["writer_admission"])
             self.assertIn("NOT_RUN",rec["source_ci_status"])
             self.assertTrue((ROOT/rec["report"]).is_file())
-            self.assertIn(f"- [ ] **{key}**",CHECK)
+            self.assertTrue(legacy_gate_valid(CHECK, key, MATRIX))
         for key in ("M32-079","M32-082"):
             rec=idx[key]["latest_p3bn_candidate"]
             self.assertEqual(rec["universes"],["fiction-alpha","fiction-beta"])
@@ -662,8 +676,8 @@ class TraceabilityAndScope(unittest.TestCase):
             self.assertFalse(rec["runtime_acceptance"])
             self.assertIn("NOT_RUN",rec["source_ci_status"])
             self.assertTrue((ROOT/rec["report"]).is_file())
-            self.assertIn(f"- [ ] **{key}**",CHECK)
-        self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),(104,21,83))
+            self.assertTrue(legacy_gate_valid(CHECK, key, MATRIX))
+        self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),EXPECTED_COUNTS)
 
     def test_p3bo_four_fields_and_pr215_literal_review_stay_unaccepted(self):
         index={row["id"]:row for row in MATRIX["rows"]}
@@ -676,7 +690,7 @@ class TraceabilityAndScope(unittest.TestCase):
             self.assertFalse(rec["writer_admission"])
             self.assertIn("NOT_RUN",rec["source_ci_status"])
             self.assertTrue((ROOT/rec["report"]).is_file())
-            self.assertIn(f"- [ ] **{key}**",CHECK)
+            self.assertTrue(legacy_gate_valid(CHECK, key, MATRIX))
         for key in ("M32-071","M32-081"):
             rec=index[key]["latest_p3bo_candidate"]
             self.assertEqual(rec["choices"],["title","note","anchor_id","source_revision_id"])
@@ -687,14 +701,14 @@ class TraceabilityAndScope(unittest.TestCase):
             self.assertIn("NOT_RUN",rec["source_ci_status"])
             self.assertTrue((ROOT/rec["report"]).is_file())
             self.assertIn(f"- [{'x' if key == 'M32-071' else ' '}] **{key}**",CHECK)
-        self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),(104,21,83))
+        self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),EXPECTED_COUNTS)
 
     def test_m32_078_accepted_proof_gap_ledger_never_invents_runtime(self):
         ledger=json.loads((ROOT/"docs/qualification/M3_2_M32_078_ACCEPTED_PROOF_GAPS_20261122.json").read_text(encoding="utf-8"))
         self.assertEqual(ledger["schema"],"M32_078_ACCEPTED_PROOF_GAPS_V1")
         self.assertEqual(ledger["origin_matrix"],
                          "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json")
-        self.assertEqual((ledger["total"],ledger["closed_scoped"],ledger["open_not_accepted"]),(104,21,83))
+        self.assertEqual((ledger["total"],ledger["closed_scoped"],ledger["open_not_accepted"]),EXPECTED_COUNTS)
         open_rows=[row for row in MATRIX["rows"] if row["status"]=="OPEN_NOT_ACCEPTED"]
         closed_rows=[row for row in MATRIX["rows"] if row["status"]=="CLOSED_SCOPED"]
         self.assertEqual(ledger["closed_ids"],[r["id"] for r in closed_rows])
@@ -775,8 +789,8 @@ class M32078CurrentLedgerDatedContract(unittest.TestCase):
             raise ValueError("STOP historical report not labeled")
         closed=[r for r in matrix["rows"] if r["status"]=="CLOSED_SCOPED"]
         open_rows=[r for r in matrix["rows"] if r["status"]=="OPEN_NOT_ACCEPTED"]
-        if (matrix["total"],matrix["closed"],matrix["open"])!=(104,21,83) or (
-            ledger["total"],ledger["closed_scoped"],ledger["open_not_accepted"])!=(104,21,83):
+        if (matrix["total"],matrix["closed"],matrix["open"])!=EXPECTED_COUNTS or (
+            ledger["total"],ledger["closed_scoped"],ledger["open_not_accepted"])!=EXPECTED_COUNTS:
             raise ValueError("STOP ledger counts")
         if ledger["closed_ids"] != [r["id"] for r in closed] or (
             [r["id"] for r in ledger["open_rows"]] != [r["id"] for r in open_rows]):
@@ -805,7 +819,7 @@ class M32078CurrentLedgerDatedContract(unittest.TestCase):
         self.assertEqual(self.guard(self.REPORT.read_text(encoding="utf-8"),
                                     self.OLD.read_text(encoding="utf-8"),
                                     json.loads(self.LEDGER.read_text(encoding="utf-8")),
-                                    MATRIX,CHECK),83)
+                                    MATRIX,CHECK),EXPECTED_COUNTS[2])
 
     def test_20261123_m32_078_rejects_stale_count_and_false_proof(self):
         report=self.REPORT.read_text(encoding="utf-8")
@@ -1011,7 +1025,7 @@ class M32071HistoryConsultationScopedContract(unittest.TestCase):
         self.assertTrue(p["requalify_on_live_integration"])
         self.assertIn("- [x] **M32-071**",CHECK)
         for key in ("M32-078","M32-081"):
-            self.assertIn(f"- [ ] **{key}**",CHECK)
+            self.assertTrue(legacy_gate_valid(CHECK, key, MATRIX))
         self.assertEqual(MATRIX["gate"],"IN_PROGRESS_NOT_ACCEPTED")
 
 
