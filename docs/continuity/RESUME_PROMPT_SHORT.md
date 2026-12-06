@@ -8,7 +8,7 @@ Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #476 postmain PASS ; 803 frontend, Chromium 119/119 x2 ; 61T/56D/0P rapprochement moderne ; registre M32-050 84 chemins/20 paires CI #47602424953 PASS HEAD 4b84baa53bc65fd7b9ca06bbe2f0a6b525859fc1 job #145933436543 étape 33 ; SHA256 4e490e7202e2f8b93e15abab4e5cfea05329cb0d6d5a3ce7a21422b53a70e303 ; #38 #7451181992 ; CI #47493335194/#47370711799/#47606480959 FAILURE conservées ; correction garde phase #7451393416.
+1. #476 postmain PASS ; 803 frontend, Chromium 119/119 x2 ; 61T/56D/0P rapprochement moderne ; registre M32-050 84 chemins/20 paires CI #47602424953 PASS HEAD 4b84baa53bc65fd7b9ca06bbe2f0a6b525859fc1 job #145933436543 étape 33 ; SHA256 4e490e7202e2f8b93e15abab4e5cfea05329cb0d6d5a3ce7a21422b53a70e303 ; #38 #7451181992 ; CI #47493335194/#47370711799/#47606480959 FAILURE conservées ; correction garde phase #7451393416 ; #47607699922 FAILURE étape 33, correction 04/39/42 #7451804951.
 2. Priorité 22e M32-050 [x] SCOPED CANDIDATE #477 : preuve observée/checkbox/ledger 22/82 ; nouvelle CI exacte et postmain requises ; M32-007/078 [ ], Stage30/31/32 besoins distincts M32-067/099, quatre REVIEW #215 non admises ; #35/#215 DRAFT NON ADMISES ; appels séquentiels, aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 

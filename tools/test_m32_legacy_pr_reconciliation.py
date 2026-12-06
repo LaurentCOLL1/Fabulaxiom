@@ -6,7 +6,7 @@ observed externally and is a dated claim, not an offline live re-fetch.
 from pathlib import Path
 import re
 import unittest
-from m32_050_closure_contract import legacy_gate_valid, forged_checked
+from m32_050_closure_contract import legacy_gate_valid, forged_checked, qualification
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "docs/qualification/M3_2_LEGACY_PR35_PR215_RECONCILIATION_20261110.md"
@@ -65,10 +65,17 @@ class LegacyPRReconciliationTests(unittest.TestCase):
         # M32-007 and all runtime gates remain open.
         # Neither historical #35/#215 sources, Linux distribution nor R1-R9 writer are admitted.
         actual_closed = {task for state, task in tasks if state == "x"}
-        self.assertEqual(actual_closed, {
+        expected_closed = {
             "M32-001", "M32-002", "M32-003", "M32-004", "M32-005", "M32-006", "M32-037", "M32-049",
             "M32-051", "M32-069", "M32-070", "M32-071", "M32-072", "M32-073", "M32-074", "M32-075", "M32-076", "M32-094", "M32-095", "M32-096", "M32-104",
-        })
+        }
+        # The sole additional scoped closure requires the exact independent
+        # registry proof; the historical inventory itself cannot close it.
+        if qualification(self.checklist) is not None:
+            expected_closed.add("M32-050")
+        self.assertEqual(actual_closed, expected_closed)
+        with self.assertRaisesRegex(ValueError, "STOP M32-050 closure"):
+            qualification(forged_checked(self.checklist, "M32-050"))
         self.assertIn("- [ ] **M32-078**", self.checklist)
         self.assertIn("AUCUNE case nouvelle clôturée", self.doc)
         for flag in ("PRODUCT_FIRST_PARALLEL_SAFETY", "IN_PROGRESS_NOT_ACCEPTED",
@@ -838,8 +845,9 @@ class Pr35ElevenDivergentSourceOnly(unittest.TestCase):
         for task in ("M32-007", "M32-050", "M32-078"):
             with self.subTest(task=task), self.assertRaisesRegex(
                     ValueError, "false divergent requirement closure"):
-                self.guard(report, audit, checklist.replace(
-                    f"- [ ] **{task}**", f"- [x] **{task}**"))
+                forged = forged_checked(checklist, task)
+                self.assertNotEqual(forged, checklist)
+                self.guard(report, audit, forged)
 
 
 class Pr35TwoAbsentRustSourceOnly(unittest.TestCase):
@@ -895,8 +903,9 @@ class Pr35TwoAbsentRustSourceOnly(unittest.TestCase):
         for task in ("M32-007", "M32-050", "M32-078"):
             with self.subTest(task=task), self.assertRaisesRegex(
                     ValueError, "false Rust checklist closure"):
-                self.guard(report, audit, checklist.replace(f"- [ ] **{task}**",
-                                                             f"- [x] **{task}**"))
+                forged = forged_checked(checklist, task)
+                self.assertNotEqual(forged, checklist)
+                self.guard(report, audit, forged)
 
 
 class Pr35SqlNoReplay(unittest.TestCase):

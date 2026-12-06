@@ -15,7 +15,8 @@
     "prior_failed_ci_runs": [
       47493335194,
       47370711799,
-      47606480959
+      47606480959,
+      47607699922
     ],
     "frontend": 803,
     "chromium_per_mode": 119,
@@ -64,7 +65,27 @@
       "conclusion": "failure",
       "reason": "STOP candidate phase promotion",
       "journal_comment": 7451393416
-    }
+    },
+    "failed_candidate_ci_history": [
+      {
+        "run": 47606480959,
+        "head": "559c07e215184421006875991fa74f793197f400",
+        "job": 145946113552,
+        "step": 31,
+        "conclusion": "failure",
+        "reason": "STOP candidate phase promotion",
+        "journal_comment": 7451393416
+      },
+      {
+        "run": 47607699922,
+        "head": "bdf4abc3e7e379060535cdc7af0e71462de421b3",
+        "job": 145949988660,
+        "step": 33,
+        "conclusion": "failure",
+        "reason": "three legacy assertions 04/39/42",
+        "journal_comment": 7451804951
+      }
+    ]
   },
   "m32_20261206_050_terminal_registry_conditional_guards_candidate": {
     "date": "2026-12-06",
