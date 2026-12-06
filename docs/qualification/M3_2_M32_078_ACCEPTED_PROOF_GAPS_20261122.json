@@ -6,10 +6,10 @@
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 23,
-  "open_not_accepted": 81,
+  "closed_scoped": 24,
+  "open_not_accepted": 80,
   "track_open_counts": {
-    "ACCEPTANCE_AND_SCOPE": 7,
+    "ACCEPTANCE_AND_SCOPE": 6,
     "DATA_AND_CHRONOLOGY": 15,
     "EVIDENCE_AND_TESTS": 16,
     "G2_TO_G6": 10,
@@ -21,7 +21,7 @@
   "gate_open_counts": {
     "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
     "RUNTIME_NOT_ADMITTED": 34,
-    "SCOPED_EVIDENCE_REQUIRED": 8
+    "SCOPED_EVIDENCE_REQUIRED": 7
   },
   "closed_ids": [
     "M32-001",
@@ -46,6 +46,7 @@
     "M32-094",
     "M32-095",
     "M32-096",
+    "M32-101",
     "M32-104"
   ],
   "open_rows": [
@@ -979,18 +980,6 @@
       "gate": "SCOPED_EVIDENCE_REQUIRED",
       "verification_target": "tools/test_m32_roadmap_traceability.py",
       "next_proof": "CI Windows terminal SUCCESS, logs, diff, reviews/threads, bypass=[], squash expected_head_sha ; zéro modification des originaux avant consentement.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
-      "id": "M32-101",
-      "track": "ACCEPTANCE_AND_SCOPE",
-      "gate": "SCOPED_EVIDENCE_REQUIRED",
-      "verification_target": "tools/test_m32_roadmap_traceability.py",
-      "next_proof": "Run push exact nouveau SHA, résultat terminal, registre #38 ; faux succès et flake non occultés.",
       "accepted_evidence": "NONE_ACCEPTED",
       "accepted_workflow_head_sha": null,
       "accepted_workflow_run_id": null,
