@@ -4,6 +4,7 @@ import re
 import unittest
 from m32_050_closure_contract import qualification, legacy_gate_valid
 from m32_007_closure_contract import qualification_007
+from m32_101_closure_contract import qualification_101
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER = ROOT / "docs/continuity/M3_2_COMPLETION_MASTER_CHECKLIST_20261109.md"
@@ -39,7 +40,7 @@ class M32MasterChecklistContract(unittest.TestCase):
             with self.subTest(task=m.group(2)):
                 self.assertIn("**Preuve de clôture :**", entry)
                 self.assertIn("**Acquis", entry)
-                self.assertRegex(entry, r"2026-12-\d{2}" if m.group(2) in ("M32-050", "M32-007") else r"2026-11-\d{2}")
+                self.assertRegex(entry, r"2026-12-\d{2}" if m.group(2) in ("M32-050", "M32-007", "M32-101") else r"2026-11-\d{2}")
                 self.assertRegex(entry, r"[0-9a-f]{40}")
                 self.assertRegex(entry, r"#[0-9]{7,}")
 
@@ -201,6 +202,19 @@ def guard_dated_status(short, entry, leads, checklist):
         for path, lead in leads.items():
             if not all(token in lead for token in (proof["registry_ci_head"], f"#{proof['registry_ci_run']}", proof["registry_blob"], f"#{proof['journal_comment']}")):
                 raise ValueError("STOP M32-007 candidate lead drift " + path)
+    elif phase == "M32_101_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED":
+        proof = qualification_101(checklist)
+        if (proof is None or qualification_007(checklist) is None or entry.get("candidate_status") != phase
+                or entry.get("candidate_ci_status") != "NOT_RUN_UNQUALIFIED"
+                or entry.get("requirement_acceptance") is not False or entry.get("postmain_required") is not True
+                or any(entry.get(k) is not False for k in ("historical_execution", "semantic_equivalence", "runtime_admitted", "old_pr35_admitted", "old_pr215_admitted"))
+                or (closed, entry.get("main_closed"), entry.get("main_open")) != (24,23,81)
+                or entry.get("m32_101_postmain_qualification") != proof
+                or entry.get("m32_007_qualified_postmain") != {"sha":"17e3278fe57f690836cdccfae279a79171fa9727", "run":47646285946, "job":146071876843, "status":"COMPLETED_SUCCESS_EXACT_MAIN", "journal":7457248051}):
+            raise ValueError("STOP M32-101 candidate phase promotion")
+        for path, lead in leads.items():
+            if not all(token in lead for token in (proof["audit_blob"], f"#{proof['journal_final']}", "FUTURE_POSTMAIN_REQUIRED")):
+                raise ValueError("STOP M32-101 candidate lead drift " + path)
     elif phase == "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_007":
         proof = qualification_007(checklist)
         observed = entry.get("m32_007_qualified_postmain")
@@ -256,7 +270,7 @@ class M32DatedStatusTruth(unittest.TestCase):
         sha,run,closed=guard_dated_status(self.short,self.entry,self.leads,self.checklist)
         self.assertRegex(sha,r"^[0-9a-f]{40}$")
         self.assertGreater(run,0)
-        self.assertEqual(closed,21 + int(qualification(self.checklist) is not None) + int(qualification_007(self.checklist) is not None))
+        self.assertEqual(closed,21 + int(qualification(self.checklist) is not None) + int(qualification_007(self.checklist) is not None) + int(qualification_101(self.checklist) is not None))
 
     def test_23_scoped_candidate_phase_requires_exact_proof_and_pending_final_ci(self):
         scoped = "SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
@@ -286,7 +300,7 @@ class M32DatedStatusTruth(unittest.TestCase):
     def test_24_m32_007_candidate_requires_proof_and_final_ci(self):
         phase = "M32_007_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
         if self.entry.get("current_phase") != phase:
-            self.assertEqual(self.entry.get("current_phase"), "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_007")
+            self.assertIn(self.entry.get("current_phase"), ("SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_007", "M32_101_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"))
             guard_dated_status(self.short, self.entry, self.leads, self.checklist)
             for patch in ({"m32_007_qualified_postmain": None}, {"main_closed": 22}, {"runtime_admitted": True},
                           {"current_phase": phase}, {"requirement_acceptance": True}):
