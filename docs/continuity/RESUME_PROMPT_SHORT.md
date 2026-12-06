@@ -1,7 +1,7 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=f1453396de925cd0c2c132dade5a2e5467357c0e ; #477 MERGED CI #47610257563 PASS HEAD exact bc560654b20f2198d40299dd8c772cdea40baf94 ; postmain #47612791117 PASS SHA exact main ; date=2026-12-06 ; M32-050 [x] scoped qualifiée ; M32-075 [x] scoped qualifiée ; 22/82 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=f1453396de925cd0c2c132dade5a2e5467357c0e ; #477 MERGED CI #47610257563 PASS HEAD exact bc560654b20f2198d40299dd8c772cdea40baf94 ; postmain #47612791117 PASS SHA exact main ; date=2026-12-06 ; M32-050 [x] scoped qualifiée ; M32-075 [x] scoped qualifiée ; 23/81 CANDIDAT branche ; 22/82 main ; M32-007 [x] scoped candidate ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
@@ -9,7 +9,7 @@ STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery
 
 ## Prochaines opérations
 1. #477 postmain PASS ; 803 frontend, Chromium 119/119 x2 ; registre M32-050 84 chemins/20 paires digest qualifié ; #38 #7452463300 ; CI #47493335194/#47370711799/#47606480959/#47607699922 FAILURE conservées.
-2. Priorité 23e M32-007 [ ] : #215 23 chemins 6/17/0, quatre orientations techniques, sept domaines handoff ; CI #47614670447 PASS exact HEAD 496e7943cbda4c1ce81676b8500d127173d14d99, #38 #7455569144 ; 36 exigences résiduelles rattachées, nouvelle CI exacte puis décision scoped ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES ; appels séquentiels, aucun polling.
+2. #478 M32-007 [x] scoped candidate ; CI #47636654560 PASS exact HEAD d8278ae98d891920540b6068a85234625e123df0 job #146041294837 étape 33, blob e1a8e11ce717abdb51a6bbeb6fe1b35c91933d1f, #38 #7455843432 ; 23 chemins/7 domaines/4 orientations/36 exigences indépendantes ; nouvelle CI exacte et postmain requises ; M32-078 [ ] ; #35/#215 DRAFT NON ADMISES ; aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité

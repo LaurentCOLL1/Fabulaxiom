@@ -75,6 +75,13 @@ def qualification(checklist, matrix=None):
     return rec
 
 def legacy_gate_valid(checklist, task, matrix=None):
+    if task == "M32-007":
+        from m32_007_closure_contract import qualification_007
+        try:
+            qualification_007(checklist, matrix)
+            return True
+        except (ValueError, KeyError, TypeError, StopIteration):
+            return False
     if task != "M32-050":
         return f"- [ ] **{task}**" in checklist and f"- [x] **{task}**" not in checklist
     try:
@@ -85,4 +92,6 @@ def legacy_gate_valid(checklist, task, matrix=None):
 
 def forged_checked(checklist, task):
     """Always make a negative fixture, even after a genuine scoped closure."""
-    return checklist.replace(f"- [ ] **{task}**", f"- [x] **{task}**").replace(MARK, "MISSING_TERMINAL_PROOF")
+    marker = MARK if task == "M32-050" else "M32-007_TERMINAL_RECONCILIATION_CI_SCOPED" if task == "M32-007" else None
+    forged = checklist.replace(f"- [ ] **{task}**", f"- [x] **{task}**")
+    return forged.replace(marker, "MISSING_TERMINAL_PROOF") if marker else forged

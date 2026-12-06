@@ -6,14 +6,14 @@
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 22,
-  "open_not_accepted": 82,
+  "closed_scoped": 23,
+  "open_not_accepted": 81,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 7,
     "DATA_AND_CHRONOLOGY": 15,
     "EVIDENCE_AND_TESTS": 16,
     "G2_TO_G6": 10,
-    "GH_PROTOCOL": 2,
+    "GH_PROTOCOL": 1,
     "HISTORICAL_ATTESTATION": 6,
     "REACT_FICTIONAL": 3,
     "WRITER_R1_R9": 23
@@ -21,7 +21,7 @@
   "gate_open_counts": {
     "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
     "RUNTIME_NOT_ADMITTED": 34,
-    "SCOPED_EVIDENCE_REQUIRED": 9
+    "SCOPED_EVIDENCE_REQUIRED": 8
   },
   "closed_ids": [
     "M32-001",
@@ -30,6 +30,7 @@
     "M32-004",
     "M32-005",
     "M32-006",
+    "M32-007",
     "M32-037",
     "M32-049",
     "M32-050",
@@ -48,18 +49,6 @@
     "M32-104"
   ],
   "open_rows": [
-    {
-      "id": "M32-007",
-      "track": "GH_PROTOCOL",
-      "gate": "SCOPED_EVIDENCE_REQUIRED",
-      "verification_target": "tools/test_m32_legacy_pr_reconciliation.py",
-      "next_proof": "Vérifier diff de ces brouillons historiques et overlaps avec main ; portage ciblé sur branche actuelle ou clôture explicitement justifiée, jamais merge direct/aveugle.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
     {
       "id": "M32-008",
       "track": "GH_PROTOCOL",

@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import unittest
 from m32_050_closure_contract import legacy_gate_valid, forged_checked, qualification
+from m32_007_closure_contract import qualification_007
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "docs/qualification/M3_2_LEGACY_PR35_PR215_RECONCILIATION_20261110.md"
@@ -56,23 +57,26 @@ class LegacyPRReconciliationTests(unittest.TestCase):
             self.assertIn(marker, self.doc)
 
     def test_04_master_checklist_not_falsely_closed(self):
-        self.assertIn("- [ ] **M32-007**", self.checklist)
-        self.assertNotIn("- [x] **M32-007**", self.checklist)
+        self.assertTrue(legacy_gate_valid(self.checklist, "M32-007"))
         tasks = re.findall(r"^- \[([ x])\] \*\*(M32-\d{3})\*\*", self.checklist, re.M)
         self.assertEqual(len(tasks), 104)
         # Twenty-one scoped closures include M32-069/070/071/072/073/074/075/076 unmounted source boundaries ONLY,
         # plus M32-003, M32-005 and M32-006 documentary scopes.
-        # M32-007 and all runtime gates remain open.
+        # M32-007 requires independent documentary evidence; all runtime gates remain open.
         # Neither historical #35/#215 sources, Linux distribution nor R1-R9 writer are admitted.
         actual_closed = {task for state, task in tasks if state == "x"}
         expected_closed = {
             "M32-001", "M32-002", "M32-003", "M32-004", "M32-005", "M32-006", "M32-037", "M32-049",
             "M32-051", "M32-069", "M32-070", "M32-071", "M32-072", "M32-073", "M32-074", "M32-075", "M32-076", "M32-094", "M32-095", "M32-096", "M32-104",
         }
-        # The sole additional scoped closure requires the exact independent
+        # Each additional scoped closure requires its exact independent
         # registry proof; the historical inventory itself cannot close it.
         if qualification(self.checklist) is not None:
             expected_closed.add("M32-050")
+        if qualification_007(self.checklist) is not None:
+            expected_closed.add("M32-007")
+        with self.assertRaisesRegex(ValueError, "STOP M32-007 closure"):
+            qualification_007(forged_checked(self.checklist, "M32-007"))
         self.assertEqual(actual_closed, expected_closed)
         with self.assertRaisesRegex(ValueError, "STOP M32-050 closure"):
             qualification(forged_checked(self.checklist, "M32-050"))
@@ -137,7 +141,7 @@ class Pr35UnitDispositionContract(unittest.TestCase):
                          "REVIEW_CI_ONLY")
 
     def test_08_live_checklist_and_operator_gates_are_not_promoted(self):
-        self.assertIn("- [ ] **M32-007**", self.master)
+        self.assertTrue(legacy_gate_valid(self.master, "M32-007"))
         self.assertIn("AUCUNE case nouvelle clôturée", self.triage)
         self.assertIn("PRODUCT_FIRST_PARALLEL_SAFETY", self.triage)
         for token in ("IN_PROGRESS_NOT_ACCEPTED", "NOT_PROVEN",
@@ -192,7 +196,7 @@ class Pr215UnitDispositionContract(unittest.TestCase):
             self.assertIn("fn "+fn+"()",VFS.read_text(encoding="utf-8"))
         self.assertIn("#[cfg(all(test, windows))]\nmod m32_sqlite_vfs_preopen_tests;",
                       LIB.read_text(encoding="utf-8"))
-        self.assertIn("- [ ] **M32-007**",CHECKLIST.read_text(encoding="utf-8"))
+        self.assertTrue(legacy_gate_valid(CHECKLIST.read_text(encoding="utf-8"), "M32-007"))
         self.assertIn("PENDING_EXTERNAL_ATTESTATION(21/3/2)",self.text)
         self.assertIn("M3.2 IN_PROGRESS_NOT_ACCEPTED",self.text)
 
@@ -235,7 +239,7 @@ class Pr35PaginationCursorNonEquivalence(unittest.TestCase):
         self.assertIn("if (!FICTIONAL_HISTORY_PAGE_SIZES.some",source)
         self.assertNotIn("cursor fingerprint authority proven",report)
         self.assertNotIn("ADMIT_WRITER",report)
-        self.assertIn("- [ ] **M32-007**",CHECKLIST.read_text(encoding="utf-8"))
+        self.assertTrue(legacy_gate_valid(CHECKLIST.read_text(encoding="utf-8"), "M32-007"))
 
     def test_13_cannot_promote_old_cursor_as_writer_proof(self):
         report=(ROOT/"docs/qualification/M3_2_PR35_CURSOR_NON_EQUIVALENCE_20261121.md").read_text(encoding="utf-8")
@@ -300,7 +304,7 @@ class Pr215FourReviewCoverageSourceContract(unittest.TestCase):
         self.assertIn("les 7 absents",self.doc)
         self.assertIn("26/26",self.doc)
         self.assertIn("41/41",self.doc)
-        self.assertIn("- [ ] **M32-007**",CHECKLIST.read_text(encoding="utf-8"))
+        self.assertTrue(legacy_gate_valid(CHECKLIST.read_text(encoding="utf-8"), "M32-007"))
         self.assertTrue(legacy_gate_valid(CHECKLIST.read_text(encoding="utf-8"), "M32-050"))
 
     def test_17_renamed_tests_are_not_claimed_as_runtime_proof(self):
@@ -324,7 +328,7 @@ class Pr215SevenOldHandoffScopesContract(unittest.TestCase):
         self.assertEqual(len(docs),7)
         self.assertTrue(all((ROOT/"docs/qualification"/d).is_file() for d in docs))
         self.assertIn("aucune exigence ne peut être fermée",report)
-        self.assertIn("- [ ] **M32-007**",CHECKLIST.read_text(encoding="utf-8"))
+        self.assertTrue(legacy_gate_valid(CHECKLIST.read_text(encoding="utf-8"), "M32-007"))
         self.assertIn("OPEN_NOT_ACCEPTED",report)
         self.assertIn("NOT_PROVEN",report)
 
@@ -339,7 +343,7 @@ class Pr215Old146147AssertionReview(unittest.TestCase):
                      "Aucune équivalence","OPEN_NOT_ACCEPTED","R1–R9 NOT_PROVEN"):
             self.assertIn(term,report)
         check=CHECKLIST.read_text(encoding="utf-8")
-        self.assertIn("- [ ] **M32-007**",check)
+        self.assertTrue(legacy_gate_valid(check, "M32-007"))
         self.assertTrue(legacy_gate_valid(check, "M32-050"))
 
 class Pr215Old148To152AssertionReview(unittest.TestCase):
@@ -357,7 +361,7 @@ class Pr215Old148To152AssertionReview(unittest.TestCase):
                       "aucun code porté"):
             self.assertIn(token,report)
         checklist=CHECKLIST.read_text(encoding="utf-8")
-        self.assertIn("- [ ] **M32-007**",checklist)
+        self.assertTrue(legacy_gate_valid(checklist, "M32-007"))
         self.assertTrue(legacy_gate_valid(checklist, "M32-050"))
 
 class Pr215FourReviewLiteralOnlyScope(unittest.TestCase):
@@ -373,7 +377,7 @@ class Pr215FourReviewLiteralOnlyScope(unittest.TestCase):
                      "aucune preuve", "OPEN_NOT_ACCEPTED", "R1–R9 NOT_PROVEN"):
             self.assertIn(name,report)
         check=CHECKLIST.read_text(encoding="utf-8")
-        self.assertIn("- [ ] **M32-007**",check)
+        self.assertTrue(legacy_gate_valid(check, "M32-007"))
         self.assertTrue(legacy_gate_valid(check, "M32-050"))
 
 
@@ -1357,6 +1361,24 @@ class Pr215TerminalDispositionCandidate(unittest.TestCase):
             with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, "STOP M32-007 candidate"):
                 self.guard(bad, historic)
 
+
+class M32007ScopedClosureContract(unittest.TestCase):
+    def test_scoped_record_rejects_mutated_evidence_and_authority(self):
+        import json
+        from copy import deepcopy
+        check = CHECKLIST.read_text(encoding="utf-8")
+        matrix = json.loads((ROOT / "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json").read_text(encoding="utf-8"))
+        record = qualification_007(check, matrix)
+        self.assertIsNotNone(record)
+        for key, value in (("registry_blob", "0"*40), ("registry_ci_run", 47614670447),
+                           ("runtime_admission", True), ("residual_requirements", 35),
+                           ("candidate_ci_and_postmain_required", False)):
+            bad = deepcopy(matrix)
+            next(r for r in bad["rows"] if r["id"] == "M32-007")["m32_007_terminal_qualification"][key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "STOP M32-007 closure"):
+                qualification_007(check, bad)
+        with self.assertRaisesRegex(ValueError, "STOP M32-007 closure"):
+            qualification_007(forged_checked(check, "M32-007"), matrix)
 
 if __name__ == "__main__":
     unittest.main()

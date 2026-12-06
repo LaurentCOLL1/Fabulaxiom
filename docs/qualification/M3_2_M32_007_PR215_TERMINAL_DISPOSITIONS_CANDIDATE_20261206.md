@@ -1,3 +1,5 @@
+**ADDENDUM 06/12/2026 — M32-007 SCOPED CANDIDATE #478.** M32-007_TERMINAL_RECONCILIATION_CI_SCOPED ; 2026-12-06 SHA=d8278ae98d891920540b6068a85234625e123df0 RUN=#47636654560 JOB=#146041294837 STEP=33 SUCCESS BLOB=e1a8e11ce717abdb51a6bbeb6fe1b35c91933d1f #38 #7455843432 ; 23 chemins/7 domaines/4 orientations/36 rattachements ; M32-050 qualifiée ; NO_RUNTIME_ADMISSION ; NEW_HEAD_CI_AND_POSTMAIN_REQUIRED. La cartographie a été vérifiée sur HEAD exact, tests 59/60 nominatifs OK (59 tests au total), 98/98 étapes Windows. Les décisions restent source-only et ne confèrent aucune autorité aux 36 exigences. 23/81 branche, 22/82 main ; nouvelle CI et postmain requises ; #35/#215 DRAFT NON_ADMITTED ; M32-078 ouverte, tous STOP maintenus.
+
 # M32-007 — dossier candidat de réconciliation finale #215
 
 06/12/2026 — SOURCE_ONLY_CANDIDATE_UNQUALIFIED ; NO_RUNTIME_ADMISSION ; NO_SEMANTIC_EQUIVALENCE ; NO_HISTORICAL_REPLAY. M32-050 est qualifiée après #477, CI #47610257563 et postmain #47612791117 exact main f1453396de925cd0c2c132dade5a2e5467357c0e, job #145966033042. #38 #7452463300. M32-007 et M32-078 restent ouvertes.
