@@ -3,14 +3,13 @@
   "date": "2026-12-06",
   "scope_start": "2026-10-15T14:27:02Z",
   "scope_end": "2026-12-06T13:41:41Z",
-  "scope_reason": "creation issue #38; bounded audit not proof before start; main PR squash/merge only; literal journal reconciliation not semantic attestation",
+  "scope_reason": "M3.2 historical merged PR population from first merged PR #37 after M3.1 boundary #34 and issue #38 creation, through #479 inclusive; ongoing future merge checks mandatory",
   "source_main": "905ea78af7b2003365741af7438646ac3cc1935c",
   "source": "GitHub REST closed PRs plus push runs name Fabulaxiom CI, exact merge SHA",
   "closed_prs_seen": 438,
   "push_ci_runs_seen": 467,
   "counts": {
-    "SUCCESS_OBSERVED": 437,
-    "NONTERMINAL": 1
+    "SUCCESS_OBSERVED": 438
   },
   "requirement_acceptance": false,
   "rows": [
@@ -9741,15 +9740,17 @@
       "runs": [
         {
           "run": 47656471081,
-          "status": "in_progress",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "attempt": 1,
           "event": "push",
           "created": "2026-12-06T13:41:43Z"
         }
       ],
-      "status": "NONTERMINAL",
-      "journal_exact_sha_run_comments": [],
+      "status": "SUCCESS_OBSERVED",
+      "journal_exact_sha_run_comments": [
+        7458643924
+      ],
       "journal_run_only_comments": [],
       "journal_sha_only_comments": [
         7458374232
@@ -9832,7 +9833,9 @@
       262,
       290
     ],
-    "note": "64 missing same-comment success pairs appended retrospectively; not contemporaneous attestations; original matches were literal only"
+    "note": "64 missing same-comment success pairs appended retrospectively; not contemporaneous attestations; original matches were literal only",
+    "final_postmain_comment": 7458643924,
+    "total_reconciled": 438
   },
   "retried_runs": [
     {
@@ -9889,5 +9892,6 @@
         }
       ]
     }
-  ]
+  ],
+  "future_postmain_required": true
 }
