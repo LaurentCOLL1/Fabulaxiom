@@ -1,0 +1,7 @@
+# Stage30/31/32 — lot moderne fictif, 06/12/2026
+
+SOURCE_ONLY_CANDIDATE_UNQUALIFIED ; NO_RUNTIME_ADMISSION ; NO_HISTORICAL_REPLAY ; NO_SEMANTIC_EQUIVALENCE. Parent #478, main 17e3278fe57f690836cdccfae279a79171fa9727, CI #47639203698 PASS exact HEAD 8e97b0a00416b5aac0918cb5376f87b09aa4c5d6, postmain #47646285946 PASS exact main, job #146071876843, journal #38 #7457248051. M32-007 et M32-050 qualifiées, 23/81.
+
+Besoin distinct documenté par M3_2_PR35_STAGE30_31_32_BATCH_HANDOFF_SOURCE_REVIEW_20261122.md : 41+37+34 méthodes historiques recensées, non exécutées. Le nouveau module moderne non monté réutilise la comparaison de paires fictives existante. 1–16 demandes explicites, échec intégral pour une paire invalide, graphe intégral validé, groupes de paires identiques non ordonnées uniquement, ordre des demandes et orientation conservés ; pas de composantes connexes ni de classement total déduit. Handoff recalculé depuis le snapshot et les demandes, sans raison humaine ni jeton d'autorité, témoins ID complets (différence assumée avec la première page historique). Aucune entrée dans App.tsx, aucune commande Tauri, aucune donnée opérateur, aucun SQLite.
+
+10 Vitest candidats, nouvelle CI exacte et postmain requises. Attendu 813 frontend (803 + 10), Chromium existant 119/119 dans chaque mode. Pas de nouvelle preuve navigateur nominative. M32-067/099 restent ouvertes, M32-078 ouverte, 23/81 ; #35/#215 DRAFT NON_ADMITTED. M3.2 IN_PROGRESS_NOT_ACCEPTED, PRODUCT_FIRST_PARALLEL_SAFETY, tous STOP maintenus.

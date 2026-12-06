@@ -201,6 +201,19 @@ def guard_dated_status(short, entry, leads, checklist):
         for path, lead in leads.items():
             if not all(token in lead for token in (proof["registry_ci_head"], f"#{proof['registry_ci_run']}", proof["registry_blob"], f"#{proof['journal_comment']}")):
                 raise ValueError("STOP M32-007 candidate lead drift " + path)
+    elif phase == "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_007":
+        proof = qualification_007(checklist)
+        observed = entry.get("m32_007_qualified_postmain")
+        if (proof is None or entry.get("candidate_status") != phase
+                or entry.get("candidate_ci_status") != "NOT_RUN_UNQUALIFIED"
+                or entry.get("requirement_acceptance") is not False
+                or any(entry.get(k) is not False for k in ("historical_execution", "semantic_equivalence", "runtime_admitted", "old_pr35_admitted", "old_pr215_admitted"))
+                or (closed, entry.get("main_closed"), entry.get("main_open")) != (23, 23, 81)
+                or observed != {"sha":"17e3278fe57f690836cdccfae279a79171fa9727", "run":47646285946, "job":146071876843, "status":"COMPLETED_SUCCESS_EXACT_MAIN", "journal":7457248051}):
+            raise ValueError("STOP M32-007 qualified phase promotion")
+        for path, lead in leads.items():
+            if not all(token in lead for token in ("M32-007 [x] scoped qualifiée", observed["sha"], f"#{observed['run']}", f"#{observed['journal']}")):
+                raise ValueError("STOP M32-007 qualified lead drift " + path)
     elif phase != "SOURCE_ONLY_CANDIDATE_UNQUALIFIED" or entry.get("candidate_status") == scoped_phase or qualification_007(checklist) is not None:
         raise ValueError("STOP candidate phase promotion")
     if entry.get("writer_admitted") is not False or entry.get("operator_accepted") is not False:
@@ -272,7 +285,14 @@ class M32DatedStatusTruth(unittest.TestCase):
 
     def test_24_m32_007_candidate_requires_proof_and_final_ci(self):
         phase = "M32_007_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
-        self.assertEqual(self.entry.get("current_phase"), phase)
+        if self.entry.get("current_phase") != phase:
+            self.assertEqual(self.entry.get("current_phase"), "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_007")
+            guard_dated_status(self.short, self.entry, self.leads, self.checklist)
+            for patch in ({"m32_007_qualified_postmain": None}, {"main_closed": 22}, {"runtime_admitted": True},
+                          {"current_phase": phase}, {"requirement_acceptance": True}):
+                with self.subTest(patch=patch), self.assertRaisesRegex(ValueError, "phase promotion"):
+                    guard_dated_status(self.short, {**self.entry, **patch}, self.leads, self.checklist)
+            return
         guard_dated_status(self.short, self.entry, self.leads, self.checklist)
         for patch in ({"current_phase": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED"},
                       {"candidate_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD"},
