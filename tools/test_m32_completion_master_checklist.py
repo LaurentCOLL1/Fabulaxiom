@@ -2,7 +2,8 @@
 from pathlib import Path
 import re
 import unittest
-from m32_050_closure_contract import qualification
+from m32_050_closure_contract import qualification, legacy_gate_valid
+from m32_007_closure_contract import qualification_007
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER = ROOT / "docs/continuity/M3_2_COMPLETION_MASTER_CHECKLIST_20261109.md"
@@ -38,7 +39,7 @@ class M32MasterChecklistContract(unittest.TestCase):
             with self.subTest(task=m.group(2)):
                 self.assertIn("**Preuve de clôture :**", entry)
                 self.assertIn("**Acquis", entry)
-                self.assertRegex(entry, r"2026-12-\d{2}" if m.group(2) == "M32-050" else r"2026-11-\d{2}")
+                self.assertRegex(entry, r"2026-12-\d{2}" if m.group(2) in ("M32-050", "M32-007") else r"2026-11-\d{2}")
                 self.assertRegex(entry, r"[0-9a-f]{40}")
                 self.assertRegex(entry, r"#[0-9]{7,}")
 
@@ -187,7 +188,20 @@ def guard_dated_status(short, entry, leads, checklist):
                     proof["registry_ci_head"], f"#{proof['registry_ci_run']}",
                     proof["registry_sha256"], f"#{proof['journal_comment']}")):
                 raise ValueError("STOP scoped candidate lead proof drift " + path)
-    elif phase != "SOURCE_ONLY_CANDIDATE_UNQUALIFIED" or entry.get("candidate_status") == scoped_phase:
+    elif phase == "M32_007_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED":
+        proof = qualification_007(checklist)
+        if (proof is None or entry.get("candidate_status") != phase
+                or entry.get("candidate_ci_status") != "NOT_RUN_UNQUALIFIED"
+                or entry.get("postmain_required") is not True
+                or entry.get("requirement_acceptance") is not False
+                or any(entry.get(k) is not False for k in ("historical_execution", "semantic_equivalence", "runtime_admitted", "old_pr35_admitted", "old_pr215_admitted"))
+                or (closed, entry.get("main_closed"), entry.get("main_open")) != (23, 22, 82)
+                or entry.get("m32_007_terminal_qualification") != proof):
+            raise ValueError("STOP M32-007 candidate phase promotion")
+        for path, lead in leads.items():
+            if not all(token in lead for token in (proof["registry_ci_head"], f"#{proof['registry_ci_run']}", proof["registry_blob"], f"#{proof['journal_comment']}")):
+                raise ValueError("STOP M32-007 candidate lead drift " + path)
+    elif phase != "SOURCE_ONLY_CANDIDATE_UNQUALIFIED" or entry.get("candidate_status") == scoped_phase or qualification_007(checklist) is not None:
         raise ValueError("STOP candidate phase promotion")
     if entry.get("writer_admitted") is not False or entry.get("operator_accepted") is not False:
         raise ValueError("STOP false operator or writer admission")
@@ -229,7 +243,7 @@ class M32DatedStatusTruth(unittest.TestCase):
         sha,run,closed=guard_dated_status(self.short,self.entry,self.leads,self.checklist)
         self.assertRegex(sha,r"^[0-9a-f]{40}$")
         self.assertGreater(run,0)
-        self.assertEqual(closed,21 + int(qualification(self.checklist) is not None))
+        self.assertEqual(closed,21 + int(qualification(self.checklist) is not None) + int(qualification_007(self.checklist) is not None))
 
     def test_23_scoped_candidate_phase_requires_exact_proof_and_pending_final_ci(self):
         scoped = "SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
@@ -254,6 +268,23 @@ class M32DatedStatusTruth(unittest.TestCase):
         p = "docs/continuity/NEXT.md"
         heads[p] = heads[p].replace(self.entry["registry_sha256"], "0"*64)
         with self.assertRaisesRegex(ValueError, "scoped candidate lead proof drift"):
+            guard_dated_status(self.short, self.entry, heads, self.checklist)
+
+    def test_24_m32_007_candidate_requires_proof_and_final_ci(self):
+        phase = "M32_007_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
+        self.assertEqual(self.entry.get("current_phase"), phase)
+        guard_dated_status(self.short, self.entry, self.leads, self.checklist)
+        for patch in ({"current_phase": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED"},
+                      {"candidate_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD"},
+                      {"postmain_required": False}, {"requirement_acceptance": True},
+                      {"old_pr215_admitted": True}, {"main_closed": 23},
+                      {"m32_007_terminal_qualification": None}):
+            with self.subTest(patch=patch), self.assertRaisesRegex(ValueError, "candidate phase promotion"):
+                guard_dated_status(self.short, {**self.entry, **patch}, self.leads, self.checklist)
+        heads = dict(self.leads)
+        path = "docs/continuity/NEXT.md"
+        heads[path] = heads[path].replace(self.entry["m32_007_terminal_qualification"]["registry_blob"], "0"*40)
+        with self.assertRaisesRegex(ValueError, "candidate lead drift"):
             guard_dated_status(self.short, self.entry, heads, self.checklist)
 
     def test_13_falsified_or_stale_date_refused(self):
@@ -358,7 +389,7 @@ class M32DatedStatusTruth(unittest.TestCase):
                        "#44800413136","#44818205234","NOT_PROVEN"):
             self.assertIn(marker,doc)
         self.assertIn("- [x] **M32-006**",self.checklist)
-        self.assertIn("- [ ] **M32-007**",self.checklist)
+        self.assertTrue(legacy_gate_valid(self.checklist, "M32-007"))
         self.assertEqual(audit["m32_006_comment_count"],737)
         self.assertEqual(audit["m32_006_unique_comments"],737)
         self.assertIs(audit["m32_006_historical_deletions_proven_absent"],False)

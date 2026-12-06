@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import unittest
 from m32_050_closure_contract import legacy_gate_valid, forged_checked, qualification
+from m32_007_closure_contract import qualification_007
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "docs/qualification/M3_2_LEGACY_PR35_PR215_RECONCILIATION_20261110.md"
@@ -56,23 +57,26 @@ class LegacyPRReconciliationTests(unittest.TestCase):
             self.assertIn(marker, self.doc)
 
     def test_04_master_checklist_not_falsely_closed(self):
-        self.assertIn("- [ ] **M32-007**", self.checklist)
-        self.assertNotIn("- [x] **M32-007**", self.checklist)
+        self.assertTrue(legacy_gate_valid(self.checklist, "M32-007"))
         tasks = re.findall(r"^- \[([ x])\] \*\*(M32-\d{3})\*\*", self.checklist, re.M)
         self.assertEqual(len(tasks), 104)
         # Twenty-one scoped closures include M32-069/070/071/072/073/074/075/076 unmounted source boundaries ONLY,
         # plus M32-003, M32-005 and M32-006 documentary scopes.
-        # M32-007 and all runtime gates remain open.
+        # M32-007 requires independent documentary evidence; all runtime gates remain open.
         # Neither historical #35/#215 sources, Linux distribution nor R1-R9 writer are admitted.
         actual_closed = {task for state, task in tasks if state == "x"}
         expected_closed = {
             "M32-001", "M32-002", "M32-003", "M32-004", "M32-005", "M32-006", "M32-037", "M32-049",
             "M32-051", "M32-069", "M32-070", "M32-071", "M32-072", "M32-073", "M32-074", "M32-075", "M32-076", "M32-094", "M32-095", "M32-096", "M32-104",
         }
-        # The sole additional scoped closure requires the exact independent
+        # Each additional scoped closure requires its exact independent
         # registry proof; the historical inventory itself cannot close it.
         if qualification(self.checklist) is not None:
             expected_closed.add("M32-050")
+        if qualification_007(self.checklist) is not None:
+            expected_closed.add("M32-007")
+        with self.assertRaisesRegex(ValueError, "STOP M32-007 closure"):
+            qualification_007(forged_checked(self.checklist, "M32-007"))
         self.assertEqual(actual_closed, expected_closed)
         with self.assertRaisesRegex(ValueError, "STOP M32-050 closure"):
             qualification(forged_checked(self.checklist, "M32-050"))
@@ -137,7 +141,7 @@ class Pr35UnitDispositionContract(unittest.TestCase):
                          "REVIEW_CI_ONLY")
 
     def test_08_live_checklist_and_operator_gates_are_not_promoted(self):
-        self.assertIn("- [ ] **M32-007**", self.master)
+        self.assertTrue(legacy_gate_valid(self.master, "M32-007"))
         self.assertIn("AUCUNE case nouvelle clôturée", self.triage)
         self.assertIn("PRODUCT_FIRST_PARALLEL_SAFETY", self.triage)
         for token in ("IN_PROGRESS_NOT_ACCEPTED", "NOT_PROVEN",
@@ -192,7 +196,7 @@ class Pr215UnitDispositionContract(unittest.TestCase):
             self.assertIn("fn "+fn+"()",VFS.read_text(encoding="utf-8"))
         self.assertIn("#[cfg(all(test, windows))]\nmod m32_sqlite_vfs_preopen_tests;",
                       LIB.read_text(encoding="utf-8"))
-        self.assertIn("- [ ] **M32-007**",CHECKLIST.read_text(encoding="utf-8"))
+        self.assertTrue(legacy_gate_valid(CHECKLIST.read_text(encoding="utf-8"), "M32-007"))
         self.assertIn("PENDING_EXTERNAL_ATTESTATION(21/3/2)",self.text)
         self.assertIn("M3.2 IN_PROGRESS_NOT_ACCEPTED",self.text)
 
@@ -235,7 +239,7 @@ class Pr35PaginationCursorNonEquivalence(unittest.TestCase):
         self.assertIn("if (!FICTIONAL_HISTORY_PAGE_SIZES.some",source)
         self.assertNotIn("cursor fingerprint authority proven",report)
         self.assertNotIn("ADMIT_WRITER",report)
-        self.assertIn("- [ ] **M32-007**",CHECKLIST.read_text(encoding="utf-8"))
+        self.assertTrue(legacy_gate_valid(CHECKLIST.read_text(encoding="utf-8"), "M32-007"))
 
     def test_13_cannot_promote_old_cursor_as_writer_proof(self):
         report=(ROOT/"docs/qualification/M3_2_PR35_CURSOR_NON_EQUIVALENCE_20261121.md").read_text(encoding="utf-8")
@@ -300,7 +304,7 @@ class Pr215FourReviewCoverageSourceContract(unittest.TestCase):
         self.assertIn("les 7 absents",self.doc)
         self.assertIn("26/26",self.doc)
         self.assertIn("41/41",self.doc)
-        self.assertIn("- [ ] **M32-007**",CHECKLIST.read_text(encoding="utf-8"))
+        self.assertTrue(legacy_gate_valid(CHECKLIST.read_text(encoding="utf-8"), "M32-007"))
         self.assertTrue(legacy_gate_valid(CHECKLIST.read_text(encoding="utf-8"), "M32-050"))
 
     def test_17_renamed_tests_are_not_claimed_as_runtime_proof(self):
@@ -324,7 +328,7 @@ class Pr215SevenOldHandoffScopesContract(unittest.TestCase):
         self.assertEqual(len(docs),7)
         self.assertTrue(all((ROOT/"docs/qualification"/d).is_file() for d in docs))
         self.assertIn("aucune exigence ne peut être fermée",report)
-        self.assertIn("- [ ] **M32-007**",CHECKLIST.read_text(encoding="utf-8"))
+        self.assertTrue(legacy_gate_valid(CHECKLIST.read_text(encoding="utf-8"), "M32-007"))
         self.assertIn("OPEN_NOT_ACCEPTED",report)
         self.assertIn("NOT_PROVEN",report)
 
@@ -339,7 +343,7 @@ class Pr215Old146147AssertionReview(unittest.TestCase):
                      "Aucune équivalence","OPEN_NOT_ACCEPTED","R1–R9 NOT_PROVEN"):
             self.assertIn(term,report)
         check=CHECKLIST.read_text(encoding="utf-8")
-        self.assertIn("- [ ] **M32-007**",check)
+        self.assertTrue(legacy_gate_valid(check, "M32-007"))
         self.assertTrue(legacy_gate_valid(check, "M32-050"))
 
 class Pr215Old148To152AssertionReview(unittest.TestCase):
@@ -357,7 +361,7 @@ class Pr215Old148To152AssertionReview(unittest.TestCase):
                       "aucun code porté"):
             self.assertIn(token,report)
         checklist=CHECKLIST.read_text(encoding="utf-8")
-        self.assertIn("- [ ] **M32-007**",checklist)
+        self.assertTrue(legacy_gate_valid(checklist, "M32-007"))
         self.assertTrue(legacy_gate_valid(checklist, "M32-050"))
 
 class Pr215FourReviewLiteralOnlyScope(unittest.TestCase):
@@ -373,7 +377,7 @@ class Pr215FourReviewLiteralOnlyScope(unittest.TestCase):
                      "aucune preuve", "OPEN_NOT_ACCEPTED", "R1–R9 NOT_PROVEN"):
             self.assertIn(name,report)
         check=CHECKLIST.read_text(encoding="utf-8")
-        self.assertIn("- [ ] **M32-007**",check)
+        self.assertTrue(legacy_gate_valid(check, "M32-007"))
         self.assertTrue(legacy_gate_valid(check, "M32-050"))
 
 
@@ -1212,6 +1216,169 @@ class Pr35TerminalDispositionRegistry(unittest.TestCase):
                 qualification(check, bad)
         with self.assertRaisesRegex(ValueError, "checklist evidence"):
             qualification(check.replace(MARK, "MISSING"), matrix)
+
+
+class Pr215TerminalDispositionCandidate(unittest.TestCase):
+    """Source-only reconciliation; dated blob evidence, never runtime authority."""
+    REPORT = ROOT / "docs/qualification/M3_2_M32_007_PR215_TERMINAL_DISPOSITIONS_CANDIDATE_20261206.json"
+    HISTORIC = ROOT / "docs/qualification/M3_2_PR215_PER_PATH_DISPOSITION_20261121.md"
+    TECHNICAL = {
+        "src-tauri/src/m32_sqlite_vfs_preopen_tests.rs": ("0447dfe43f40a7ce3da1eb0ff6e206e154fc86a5", "KEEP_CURRENT_TEST_ONLY"),
+        "tools/m32_rust_sqlite_open_inventory.py": ("25d9474660cf1dfd35eff9b139014051464d6e42", "KEEP_CURRENT_READONLY_INVENTORY"),
+        "tools/test_m32_handoff_contract.py": ("1938a78747b28f3d770cc3a6aac478e9763d62ee", "KEEP_CURRENT_GUARDS_NO_HISTORIC_REPLAY"),
+        "tools/test_m32_rust_sqlite_open_inventory.py": ("fad2b32d5a97593ecdb17e7782f0d45f45baf6eb", "KEEP_CURRENT_NEGATIVE_TESTS"),
+    }
+
+    @classmethod
+    def guard(cls, data, historic):
+        from collections import Counter
+        def need(condition, reason):
+            if not condition:
+                raise ValueError("STOP M32-007 candidate " + reason)
+        need(data["schema"] == "M32_007_PR215_TERMINAL_DISPOSITIONS_CANDIDATE_V1"
+             and data["requirement"] == "M32-007" and data["legacy_pr"] == 215
+             and data["legacy_head"] == "8203b7323877edc87ffabaad1694c52d2523023d", "identity")
+        need(data["parent_main"] == "f1453396de925cd0c2c132dade5a2e5467357c0e"
+             and data["parent_postmain"] == 47612791117
+             and data["parent_postmain_job"] == 145966033042, "dated parent")
+        need(data["source_only"] is True and all(data[k] is False for k in (
+             "old_merge", "old_execution", "semantic_equivalence", "runtime_admission",
+             "requirement_acceptance")), "false authority")
+        need(data["status"] == "SOURCE_ONLY_CANDIDATE_UNQUALIFIED", "candidate status")
+        prior = dict(re.findall(r"^\| `([^`]+)` \| `([0-9a-f]{40})` \| `[0-9a-f]{40}` \|", historic, re.M))
+        rows = data["paths"]
+        need(len(rows) == len(prior) == 23 and len({r["path"] for r in rows}) == 23, "path count")
+        need({r["path"]: r["legacy_blob"] for r in rows} == prior, "historic paths or blobs")
+        need(Counter(r["classification"] for r in rows) == {"IDENTICAL":6,"DIVERGENT":17}, "classification")
+        for r in rows:
+            path = r["path"]
+            need(bool(re.fullmatch(r"[a-f0-9]{40}", r["parent_blob"])), "parent blob")
+            same = r["legacy_blob"] == r["parent_blob"]
+            need(same == (r["classification"] == "IDENTICAL"), "blob relation")
+            if path in cls.TECHNICAL:
+                need((r["parent_blob"], r["decision"]) == cls.TECHNICAL[path], "technical decision")
+            else:
+                need(r["decision"] == ("KEEP_IDENTICAL_HISTORICAL_DOCUMENT" if same
+                    else "KEEP_CURRENT_DOCUMENT_NO_REBASE"), "document decision")
+        domains = data["handoff_domains"]
+        need([r["old"] for r in domains] == list(range(146,153)), "handoff domains")
+        need(all(r["decision"] and r["modern"] and r["residual"] for r in domains)
+             and bool(data["technical_review_remaining"]), "lost residual work")
+        return len(rows), len(domains)
+
+    @classmethod
+    def guard_residual_mapping(cls, data, matrix):
+        def need(condition, reason):
+            if not condition:
+                raise ValueError("STOP M32-007 residual " + reason)
+        domains = {
+            146: "009 010 023 030 031 097",
+            147: "009 010 023 024 031 086 091 097",
+            148: "023 024 029 031 052 063 068 086",
+            149: "011 012 013 014 015 016 017 018 019 020 028 084",
+            150: "021 025 026 027 030 087",
+            151: "013 015 016 017 018 019 020 028 084",
+            152: "025 026 027 028 077 087",
+        }
+        paths = {
+            "src-tauri/src/m32_sqlite_vfs_preopen_tests.rs": "013 014 015 016 017 018 019 020 025 026 027 028 084 087",
+            "tools/m32_rust_sqlite_open_inventory.py": "021 022 030 031 039 065 084 091",
+            "tools/test_m32_handoff_contract.py": "009 023 025 027 030 031 078 097 098",
+            "tools/test_m32_rust_sqlite_open_inventory.py": "021 022 030 039 065 084 091",
+        }
+        def ids(s):
+            return ["M32-" + i for i in s.split()]
+        need(data["residual_mapping_scope"] == "SOURCE_ONLY_DISPOSITION_NOT_REQUIREMENT_PROOF"
+             and data["closure_readiness"] == "RESIDUAL_MAP_CANDIDATE_NEW_HEAD_CI_REQUIRED", "scope")
+        need(data["initial_registry_ci"] == {
+            "head": "496e7943cbda4c1ce81676b8500d127173d14d99", "run": 47614670447,
+            "job": 145971971626, "step": 33, "conclusion": "success", "journal": 7455569144,
+            "scope": "Initial register 23 paths and 7 domains; not the new residual map."}, "initial CI")
+        need({r["old"]: r["open_requirements"] for r in data["handoff_domains"]}
+             == {k: ids(v) for k,v in domains.items()}, "domain map")
+        need({r["path"]: r["open_requirements"] for r in data["paths"]}
+             == {r["path"]: ids(paths.get(r["path"], "")) for r in data["paths"]}, "path map")
+        residual = set(i for r in data["paths"] + data["handoff_domains"]
+                       for i in r["open_requirements"])
+        need(len(residual) == 36 and not residual.intersection({"M32-007", "M32-050"}), "coverage")
+        by_id = {r["id"]:r for r in matrix["rows"]}
+        for rid in residual:
+            need(rid in by_id, "missing requirement " + rid)
+            row = by_id[rid]
+            need((row["status"] == "OPEN_NOT_ACCEPTED" and row["evidence"] == "NONE_ACCEPTED")
+                 or (row["status"] == "CLOSED_SCOPED" and
+                     bool(re.search(r"[a-f0-9]{40}", row["evidence"])) and
+                     bool(re.search(r"#[0-9]{7,}", row["evidence"])) and
+                     "M32_007" not in row["evidence"]), "unqualified residual " + rid)
+        return len(residual)
+
+    def test_59_pr215_residual_mapping_keeps_36_independent_requirements(self):
+        import json
+        data = json.loads(self.REPORT.read_text(encoding="utf-8"))
+        matrix = json.loads((ROOT / "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json").read_text(encoding="utf-8"))
+        self.assertEqual(self.guard_residual_mapping(data, matrix), 36)
+
+    def test_60_pr215_residual_mapping_rejects_lost_links_and_fake_proofs(self):
+        import json
+        from copy import deepcopy
+        data = json.loads(self.REPORT.read_text(encoding="utf-8"))
+        matrix = json.loads((ROOT / "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json").read_text(encoding="utf-8"))
+        for mutation in ("domain", "path", "scope", "initial_ci", "matrix"):
+            d, m = deepcopy(data), deepcopy(matrix)
+            if mutation == "domain":
+                d["handoff_domains"][0]["open_requirements"].pop()
+            elif mutation == "path":
+                next(r for r in d["paths"] if r["path"] in self.TECHNICAL)["open_requirements"] = []
+            elif mutation == "scope":
+                d["residual_mapping_scope"] = "RUNTIME_ADMITTED"
+            elif mutation == "initial_ci":
+                d["initial_registry_ci"]["head"] = "0"*40
+            else:
+                next(r for r in m["rows"] if r["id"] == "M32-009")["status"] = "CLOSED_SCOPED"
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, "STOP M32-007 residual"):
+                self.guard_residual_mapping(d, m)
+
+    def test_57_pr215_dated_dispositions_complete_without_admission(self):
+        import json
+        self.assertEqual(self.guard(json.loads(self.REPORT.read_text(encoding="utf-8")),
+                                    self.HISTORIC.read_text(encoding="utf-8")), (23,7))
+
+    def test_58_pr215_rejects_missing_path_false_authority_and_lost_residual(self):
+        import json
+        from copy import deepcopy
+        data = json.loads(self.REPORT.read_text(encoding="utf-8"))
+        historic = self.HISTORIC.read_text(encoding="utf-8")
+        for mutation in ("path", "authority", "residual", "technical"):
+            bad = deepcopy(data)
+            if mutation == "path":
+                bad["paths"].pop()
+            elif mutation == "authority":
+                bad["runtime_admission"] = True
+            elif mutation == "residual":
+                bad["handoff_domains"][0]["residual"] = ""
+            else:
+                next(r for r in bad["paths"] if r["path"] in self.TECHNICAL)["decision"] = "REPLAY_OLD"
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, "STOP M32-007 candidate"):
+                self.guard(bad, historic)
+
+
+class M32007ScopedClosureContract(unittest.TestCase):
+    def test_scoped_record_rejects_mutated_evidence_and_authority(self):
+        import json
+        from copy import deepcopy
+        check = CHECKLIST.read_text(encoding="utf-8")
+        matrix = json.loads((ROOT / "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json").read_text(encoding="utf-8"))
+        record = qualification_007(check, matrix)
+        self.assertIsNotNone(record)
+        for key, value in (("registry_blob", "0"*40), ("registry_ci_run", 47614670447),
+                           ("runtime_admission", True), ("residual_requirements", 35),
+                           ("candidate_ci_and_postmain_required", False)):
+            bad = deepcopy(matrix)
+            next(r for r in bad["rows"] if r["id"] == "M32-007")["m32_007_terminal_qualification"][key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "STOP M32-007 closure"):
+                qualification_007(check, bad)
+        with self.assertRaisesRegex(ValueError, "STOP M32-007 closure"):
+            qualification_007(forged_checked(check, "M32-007"), matrix)
 
 if __name__ == "__main__":
     unittest.main()
