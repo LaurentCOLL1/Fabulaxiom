@@ -1213,5 +1213,78 @@ class Pr35TerminalDispositionRegistry(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "checklist evidence"):
             qualification(check.replace(MARK, "MISSING"), matrix)
 
+
+class Pr215TerminalDispositionCandidate(unittest.TestCase):
+    """Source-only reconciliation; dated blob evidence, never runtime authority."""
+    REPORT = ROOT / "docs/qualification/M3_2_M32_007_PR215_TERMINAL_DISPOSITIONS_CANDIDATE_20261206.json"
+    HISTORIC = ROOT / "docs/qualification/M3_2_PR215_PER_PATH_DISPOSITION_20261121.md"
+    TECHNICAL = {
+        "src-tauri/src/m32_sqlite_vfs_preopen_tests.rs": ("0447dfe43f40a7ce3da1eb0ff6e206e154fc86a5", "KEEP_CURRENT_TEST_ONLY"),
+        "tools/m32_rust_sqlite_open_inventory.py": ("25d9474660cf1dfd35eff9b139014051464d6e42", "KEEP_CURRENT_READONLY_INVENTORY"),
+        "tools/test_m32_handoff_contract.py": ("1938a78747b28f3d770cc3a6aac478e9763d62ee", "KEEP_CURRENT_GUARDS_NO_HISTORIC_REPLAY"),
+        "tools/test_m32_rust_sqlite_open_inventory.py": ("fad2b32d5a97593ecdb17e7782f0d45f45baf6eb", "KEEP_CURRENT_NEGATIVE_TESTS"),
+    }
+
+    @classmethod
+    def guard(cls, data, historic):
+        from collections import Counter
+        def need(condition, reason):
+            if not condition:
+                raise ValueError("STOP M32-007 candidate " + reason)
+        need(data["schema"] == "M32_007_PR215_TERMINAL_DISPOSITIONS_CANDIDATE_V1"
+             and data["requirement"] == "M32-007" and data["legacy_pr"] == 215
+             and data["legacy_head"] == "8203b7323877edc87ffabaad1694c52d2523023d", "identity")
+        need(data["parent_main"] == "f1453396de925cd0c2c132dade5a2e5467357c0e"
+             and data["parent_postmain"] == 47612791117
+             and data["parent_postmain_job"] == 145966033042, "dated parent")
+        need(data["source_only"] is True and all(data[k] is False for k in (
+             "old_merge", "old_execution", "semantic_equivalence", "runtime_admission",
+             "requirement_acceptance")), "false authority")
+        need(data["status"] == "SOURCE_ONLY_CANDIDATE_UNQUALIFIED", "candidate status")
+        prior = dict(re.findall(r"^\| `([^`]+)` \| `([0-9a-f]{40})` \| `[0-9a-f]{40}` \|", historic, re.M))
+        rows = data["paths"]
+        need(len(rows) == len(prior) == 23 and len({r["path"] for r in rows}) == 23, "path count")
+        need({r["path"]: r["legacy_blob"] for r in rows} == prior, "historic paths or blobs")
+        need(Counter(r["classification"] for r in rows) == {"IDENTICAL":6,"DIVERGENT":17}, "classification")
+        for r in rows:
+            path = r["path"]
+            need(bool(re.fullmatch(r"[a-f0-9]{40}", r["parent_blob"])), "parent blob")
+            same = r["legacy_blob"] == r["parent_blob"]
+            need(same == (r["classification"] == "IDENTICAL"), "blob relation")
+            if path in cls.TECHNICAL:
+                need((r["parent_blob"], r["decision"]) == cls.TECHNICAL[path], "technical decision")
+            else:
+                need(r["decision"] == ("KEEP_IDENTICAL_HISTORICAL_DOCUMENT" if same
+                    else "KEEP_CURRENT_DOCUMENT_NO_REBASE"), "document decision")
+        domains = data["handoff_domains"]
+        need([r["old"] for r in domains] == list(range(146,153)), "handoff domains")
+        need(all(r["decision"] and r["modern"] and r["residual"] for r in domains)
+             and bool(data["technical_review_remaining"]), "lost residual work")
+        return len(rows), len(domains)
+
+    def test_57_pr215_dated_dispositions_complete_without_admission(self):
+        import json
+        self.assertEqual(self.guard(json.loads(self.REPORT.read_text(encoding="utf-8")),
+                                    self.HISTORIC.read_text(encoding="utf-8")), (23,7))
+
+    def test_58_pr215_rejects_missing_path_false_authority_and_lost_residual(self):
+        import json
+        from copy import deepcopy
+        data = json.loads(self.REPORT.read_text(encoding="utf-8"))
+        historic = self.HISTORIC.read_text(encoding="utf-8")
+        for mutation in ("path", "authority", "residual", "technical"):
+            bad = deepcopy(data)
+            if mutation == "path":
+                bad["paths"].pop()
+            elif mutation == "authority":
+                bad["runtime_admission"] = True
+            elif mutation == "residual":
+                bad["handoff_domains"][0]["residual"] = ""
+            else:
+                next(r for r in bad["paths"] if r["path"] in self.TECHNICAL)["decision"] = "REPLAY_OLD"
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, "STOP M32-007 candidate"):
+                self.guard(bad, historic)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1604,6 +1604,25 @@
         "operator_acceptance": false,
         "writer_admission": false,
         "historical_semantic_equivalence": false
+      },
+      "pr215_terminal_disposition_candidate_20261206": {
+        "date": "2026-12-06",
+        "parent_main": "f1453396de925cd0c2c132dade5a2e5467357c0e",
+        "parent_postmain_run": 47612791117,
+        "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "legacy_head": "8203b7323877edc87ffabaad1694c52d2523023d",
+        "paths": 23,
+        "identical": 6,
+        "divergent": 17,
+        "absent": 0,
+        "technical_paths": 4,
+        "handoff_domains": 7,
+        "report": "docs/qualification/M3_2_M32_007_PR215_TERMINAL_DISPOSITIONS_CANDIDATE_20261206.json",
+        "source_ci_status": "NOT_RUN_CANDIDATE",
+        "semantic_equivalence_attested": false,
+        "requirement_acceptance": false,
+        "operator_acceptance": false,
+        "writer_admission": false
       }
     },
     {
