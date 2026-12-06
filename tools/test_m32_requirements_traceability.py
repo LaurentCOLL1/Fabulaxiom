@@ -5,6 +5,7 @@ import re
 import unittest
 from m32_050_closure_contract import qualification, legacy_gate_valid
 from m32_007_closure_contract import qualification_007
+from m32_101_closure_contract import qualification_101
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = (ROOT / "docs/continuity/M3_2_COMPLETION_MASTER_CHECKLIST_20261109.md").read_text(encoding="utf-8")
@@ -24,6 +25,9 @@ if M32_050_PROOF is not None:
 M32_007_PROOF = qualification_007(CHECK, MATRIX)
 if M32_007_PROOF is not None:
     SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-007"}
+M32_101_PROOF = qualification_101(CHECK, MATRIX)
+if M32_101_PROOF is not None:
+    SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-101"}
 EXPECTED_COUNTS = (104, len(SCOPED_CLOSED_IDS), 104-len(SCOPED_CLOSED_IDS))
 
 class TraceabilityAndScope(unittest.TestCase):
@@ -62,7 +66,7 @@ class TraceabilityAndScope(unittest.TestCase):
 
     def test_r1_r9_g2_and_later_release_not_falsely_closed(self):
         index={x["id"]:x for x in MATRIX["rows"]}
-        for n in list(range(9,37))+list(range(38,49))+[52,63,64,88,89,90,93,97,98,99,100,101,102,103]:
+        for n in list(range(9,37))+list(range(38,49))+[52,63,64,88,89,90,93,97,98,99,100,102,103]:
             self.assertEqual(index[f"M32-{n:03d}"]["status"],"OPEN_NOT_ACCEPTED")
         self.assertIn("PENDING_EXTERNAL_ATTESTATION(21/3/2)",CHECK)
         self.assertIn("OPEN_NOT_REMEDIATED",CHECK)
@@ -125,12 +129,16 @@ class TraceabilityAndScope(unittest.TestCase):
         if M32_007_PROOF is not None:
             p = M32_007_PROOF
             expected["M32-007"] = (p["registry_ci_run"], p["registry_ci_head"], p["date"], "pull_request")
+        if M32_101_PROOF is not None:
+            p = M32_101_PROOF
+            expected["M32-101"] = (p["postmain_run"], p["postmain_sha"], p["date"], "push")
         self.assertEqual(MATRIX["provenance_review_date"], "2026-11-12")
         self.assertEqual(set(expected), {x["id"] for x in MATRIX["rows"] if x["status"]=="CLOSED_SCOPED"})
         for row in MATRIX["rows"]:
             proof = row["proof_audit"]
             with self.subTest(row=row["id"]):
                 self.assertEqual(proof["record_review_date"],
+                                 M32_101_PROOF["date"] if row["id"] == "M32-101" and M32_101_PROOF is not None else
                                  M32_007_PROOF["date"] if row["id"] == "M32-007" and M32_007_PROOF is not None else
                                  M32_050_PROOF["date"] if row["id"] == "M32-050" and M32_050_PROOF is not None else
                                  "2026-11-28" if row["id"] == "M32-075" else
@@ -202,11 +210,14 @@ class TraceabilityAndScope(unittest.TestCase):
         if M32_007_PROOF is not None:
             p = M32_007_PROOF
             expected["M32-007"] = (p["registry_ci_job"], 33, "M3.2 historic PR35 PR215 source-only reconciliation contracts")
+        if M32_101_PROOF is not None:
+            expected["M32-101"] = (M32_101_PROOF["postmain_job"], 32, "M3.2 requirements test evidence 104-task matrix and deferred phase scope")
         self.assertEqual(MATRIX["workflow_step_review_date"], "2026-11-12")
         for row in MATRIX["rows"]:
             stage = row["workflow_step_audit"]
             with self.subTest(row=row["id"]):
                 self.assertEqual(stage["step_review_date"],
+                                 M32_101_PROOF["date"] if row["id"] == "M32-101" and M32_101_PROOF is not None else
                                  M32_007_PROOF["date"] if row["id"] == "M32-007" and M32_007_PROOF is not None else
                                  M32_050_PROOF["date"] if row["id"] == "M32-050" and M32_050_PROOF is not None else
                                  "2026-11-28" if row["id"] == "M32-075" else
