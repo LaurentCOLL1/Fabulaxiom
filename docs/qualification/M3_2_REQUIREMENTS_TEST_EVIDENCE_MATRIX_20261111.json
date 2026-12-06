@@ -3162,6 +3162,48 @@
     },
     {
       "id": "M32-050",
+      "m32_050_terminal_disposition_candidate_20261206": {
+        "date": "2026-12-06",
+        "parent_main": "53090348315f256cbe85853566ee158e5a6befb5",
+        "parent_pr": 476,
+        "source_ci_run": 47587943140,
+        "source_ci_head": "6dcab82881eb2a359b5d5b89494689172f0d32c1",
+        "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "parent_postmain_run": 47600609688,
+        "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "attested_postmain_sha": "53090348315f256cbe85853566ee158e5a6befb5",
+        "parent_windows_job": 145887319760,
+        "parent_postmain_job": 145927716256,
+        "issue38_comment": 7450489015,
+        "prior_failed_ci_runs": [
+          47493335194,
+          47370711799
+        ],
+        "frontend": 803,
+        "chromium_per_mode": 119,
+        "dispositions": {
+          "T": 61,
+          "D": 56,
+          "P": 0
+        },
+        "m32_050_registry_paths": 84,
+        "m32_050_registry_pairs": 20,
+        "candidate_status": "SOURCE_ONLY_CANDIDATE_UNQUALIFIED",
+        "historical_execution": false,
+        "semantic_equivalence": false,
+        "runtime_admitted": false,
+        "requirement_acceptance": false,
+        "report": "M3_2_M32_050_TERMINAL_DISPOSITIONS_CANDIDATE_20261206.md",
+        "checklist_total": 104,
+        "closed": 21,
+        "open": 83,
+        "target_closed": 22,
+        "target_open": 82,
+        "gate": "IN_PROGRESS_NOT_ACCEPTED",
+        "strategy": "PRODUCT_FIRST_PARALLEL_SAFETY",
+        "pr215_review_paths": 4,
+        "pr215_admitted_paths": 0
+      },
       "pr35_stage22_26_27_28_117_dispositions_candidates_20261206": {
         "date": "2026-12-06",
         "parent_main": "6b9a1d05ae0732c62ada46398aef8ba4431fc353",

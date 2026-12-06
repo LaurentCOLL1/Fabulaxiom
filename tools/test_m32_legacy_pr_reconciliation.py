@@ -6,6 +6,7 @@ observed externally and is a dated claim, not an offline live re-fetch.
 from pathlib import Path
 import re
 import unittest
+from m32_050_closure_contract import legacy_gate_valid, forged_checked
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "docs/qualification/M3_2_LEGACY_PR35_PR215_RECONCILIATION_20261110.md"
@@ -261,7 +262,7 @@ class Pr35FullTreeScoping(unittest.TestCase):
             elif state=="ABSENT": self.assertEqual(now,"ABSENT")
             else: self.assertNotEqual(old,now)
         for key in ("M32-007","M32-050"):
-            self.assertIn(f"- [ ] **{key}**",CHECKLIST.read_text(encoding="utf-8"))
+            self.assertTrue(legacy_gate_valid(CHECKLIST.read_text(encoding="utf-8"), key))
 
     def test_15_absent_groups_remain_non_admitted(self):
         absent=[r[0].strip(chr(96)) for r in self.rows if r[3]=="ABSENT"]
@@ -293,7 +294,7 @@ class Pr215FourReviewCoverageSourceContract(unittest.TestCase):
         self.assertIn("26/26",self.doc)
         self.assertIn("41/41",self.doc)
         self.assertIn("- [ ] **M32-007**",CHECKLIST.read_text(encoding="utf-8"))
-        self.assertIn("- [ ] **M32-050**",CHECKLIST.read_text(encoding="utf-8"))
+        self.assertTrue(legacy_gate_valid(CHECKLIST.read_text(encoding="utf-8"), "M32-050"))
 
     def test_17_renamed_tests_are_not_claimed_as_runtime_proof(self):
         self.assertIn("Noms disparus ≠ garanties perdues",self.doc)
@@ -332,7 +333,7 @@ class Pr215Old146147AssertionReview(unittest.TestCase):
             self.assertIn(term,report)
         check=CHECKLIST.read_text(encoding="utf-8")
         self.assertIn("- [ ] **M32-007**",check)
-        self.assertIn("- [ ] **M32-050**",check)
+        self.assertTrue(legacy_gate_valid(check, "M32-050"))
 
 class Pr215Old148To152AssertionReview(unittest.TestCase):
     def test_20_five_historical_assertion_domains_are_not_reused_or_admitted(self):
@@ -350,7 +351,7 @@ class Pr215Old148To152AssertionReview(unittest.TestCase):
             self.assertIn(token,report)
         checklist=CHECKLIST.read_text(encoding="utf-8")
         self.assertIn("- [ ] **M32-007**",checklist)
-        self.assertIn("- [ ] **M32-050**",checklist)
+        self.assertTrue(legacy_gate_valid(checklist, "M32-050"))
 
 class Pr215FourReviewLiteralOnlyScope(unittest.TestCase):
     def test_21_four_paths_remain_review_non_accepted_after_literal_triage(self):
@@ -366,7 +367,7 @@ class Pr215FourReviewLiteralOnlyScope(unittest.TestCase):
             self.assertIn(name,report)
         check=CHECKLIST.read_text(encoding="utf-8")
         self.assertIn("- [ ] **M32-007**",check)
-        self.assertIn("- [ ] **M32-050**",check)
+        self.assertTrue(legacy_gate_valid(check, "M32-050"))
 
 
 class Pr35AbsentRustSafetyEvidence(unittest.TestCase):
@@ -416,7 +417,7 @@ class Pr35AbsentRustSafetyEvidence(unittest.TestCase):
             if marker not in doc:
                 raise ValueError("STOP false old Rust admission " + marker)
         for task in ("M32-007", "M32-050"):
-            if "- [ ] **" + task + "**" not in checklist:
+            if not legacy_gate_valid(checklist, task):
                 raise ValueError("STOP legacy reconciliation prematurely closed " + task)
         return len(cls.CASES), len(cls.API)
 
@@ -449,7 +450,7 @@ class Pr35AbsentRustSafetyEvidence(unittest.TestCase):
                        self.checklist)
         with self.assertRaisesRegex(ValueError, "prematurely closed"):
             self.guard(self.lib, self.chron, self.doc,
-                       self.checklist.replace("- [ ] **M32-007**", "- [x] **M32-007**"))
+                       forged_checked(self.checklist, "M32-007"))
 
 
 class Pr35TwentyHistoricalPythonPairsSourceOnly(unittest.TestCase):
@@ -490,7 +491,7 @@ class Pr35TwentyHistoricalPythonPairsSourceOnly(unittest.TestCase):
             if marker not in report:
                 raise ValueError("STOP PR35 Python boundary lost " + marker)
         for task in ("M32-007", "M32-050"):
-            if f"- [ ] **{task}**" not in checklist:
+            if not legacy_gate_valid(checklist, task):
                 raise ValueError("STOP PR35 false checklist closure " + task)
         return len(expected), len(absent)
 
@@ -521,7 +522,7 @@ class Pr35TwentyHistoricalPythonPairsSourceOnly(unittest.TestCase):
             self.guard(audit, report.replace("NO_RUNTIME_ADMISSION", "RUNTIME_ADMITTED"), check)
         with self.assertRaisesRegex(ValueError, "false checklist closure"):
             self.guard(audit, report,
-                       check.replace("- [ ] **M32-050**", "- [x] **M32-050**"))
+                       forged_checked(check, "M32-050"))
 
 
 class Pr35Stage24To29PairedHistoricalTestReview(unittest.TestCase):
@@ -561,7 +562,7 @@ class Pr35Stage24To29PairedHistoricalTestReview(unittest.TestCase):
             if token not in report:
                 raise ValueError("STOP false historic test admission " + token)
         for task in ("M32-007", "M32-050"):
-            if f"- [ ] **{task}**" not in checklist:
+            if not legacy_gate_valid(checklist, task):
                 raise ValueError("STOP false historic test checklist closure " + task)
         return len(cls.PAIRS), sum(p[4] for p in cls.PAIRS)
 
@@ -589,7 +590,7 @@ class Pr35Stage24To29PairedHistoricalTestReview(unittest.TestCase):
         checklist = CHECKLIST.read_text(encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "false historic test checklist closure"):
             self.guard(report, audit,
-                       checklist.replace("- [ ] **M32-050**", "- [x] **M32-050**"))
+                       forged_checked(checklist, "M32-050"))
 
 
 class Pr35RemainingFifteenPythonPairsSourceOnly(unittest.TestCase):
@@ -646,7 +647,7 @@ class Pr35RemainingFifteenPythonPairsSourceOnly(unittest.TestCase):
                 if (ROOT / name).exists():
                     raise ValueError("STOP old Python module imported " + name)
         for req in ("M32-007", "M32-050"):
-            if f"- [ ] **{req}**" not in checklist:
+            if not legacy_gate_valid(checklist, req):
                 raise ValueError("STOP false historical checklist closure " + req)
         if ("20/20 SOURCE_DESCRIBED_NOT_EQUIVALENT" not in reports[0] or
                 "0/20 PORTED" not in reports[0] or
@@ -681,7 +682,7 @@ class Pr35RemainingFifteenPythonPairsSourceOnly(unittest.TestCase):
             self.guard(mutated, audit, checklist)
         with self.assertRaisesRegex(ValueError, "false historical checklist closure"):
             self.guard(reports, audit,
-                       checklist.replace("- [ ] **M32-007**", "- [x] **M32-007**"))
+                       forged_checked(checklist, "M32-007"))
 
 
 class Pr35TwentySixDocumentMetadata(unittest.TestCase):
@@ -738,7 +739,7 @@ class Pr35TwentySixDocumentMetadata(unittest.TestCase):
         if groups != {"AUTHORITY": 11, "DESIGN": 3, "SYNTHETIC": 12}:
             raise ValueError("STOP historical classification drift")
         for task in ("M32-007", "M32-050", "M32-078"):
-            if f"- [ ] **{task}**" not in checklist:
+            if not legacy_gate_valid(checklist, task):
                 raise ValueError("STOP false historic document checklist closure " + task)
         return len(cls.DOCS)
 
@@ -762,7 +763,7 @@ class Pr35TwentySixDocumentMetadata(unittest.TestCase):
         checklist = CHECKLIST.read_text(encoding="utf-8")
         for task in ("M32-007", "M32-050", "M32-078"):
             with self.subTest(task=task), self.assertRaisesRegex(ValueError, "false historic document checklist closure"):
-                self.guard(report, audit, checklist.replace(f"- [ ] **{task}**", f"- [x] **{task}**"))
+                self.guard(report, audit, forged_checked(checklist, task))
 
 
 class Pr35ElevenDivergentSourceOnly(unittest.TestCase):
@@ -811,7 +812,7 @@ class Pr35ElevenDivergentSourceOnly(unittest.TestCase):
                       "ISOLATED_PRODUCT": 3, "SQL_FIXTURE": 1}:
             raise ValueError("STOP divergent scope partition")
         for task in ("M32-007", "M32-050", "M32-078"):
-            if f"- [ ] **{task}**" not in checklist:
+            if not legacy_gate_valid(checklist, task):
                 raise ValueError("STOP false divergent requirement closure " + task)
         return 11
 
@@ -868,7 +869,7 @@ class Pr35TwoAbsentRustSourceOnly(unittest.TestCase):
             if f"| `{path}` | `{blob}` | ABSENT | ABSENT | REVIEW_ABSENT_NO_AUTO_PORT |" not in audit:
                 raise ValueError("STOP Rust audit mismatch " + path)
         for task in ("M32-007", "M32-050", "M32-078"):
-            if f"- [ ] **{task}**" not in checklist:
+            if not legacy_gate_valid(checklist, task):
                 raise ValueError("STOP false Rust checklist closure " + task)
         return len(cls.PATHS)
 
@@ -924,7 +925,7 @@ class Pr35SqlNoReplay(unittest.TestCase):
             self.assertIn(marker, report)
         checklist = CHECKLIST.read_text(encoding="utf-8")
         for task in ("M32-007", "M32-050", "M32-078"):
-            self.assertIn(f"- [ ] **{task}**", checklist)
+            self.assertTrue(legacy_gate_valid( checklist, task))
 
 class Pr35ContinuityNoReplay(unittest.TestCase):
     def test_45_historical_continuity_no_replay_scope(self):
@@ -933,7 +934,7 @@ class Pr35ContinuityNoReplay(unittest.TestCase):
             self.assertIn(marker, report)
         checklist = CHECKLIST.read_text(encoding="utf-8")
         for task in ("M32-007", "M32-050", "M32-078"):
-            self.assertIn(f"- [ ] **{task}**", checklist)
+            self.assertTrue(legacy_gate_valid( checklist, task))
 
 class Pr35BuildCiNoReplay(unittest.TestCase):
     def test_46_historical_build_ci_no_replay_scope(self):
@@ -950,7 +951,7 @@ class Pr35BuildCiNoReplay(unittest.TestCase):
         self.assertIn("m32-g3-owned-ram-toy", cargo)
         checklist = CHECKLIST.read_text(encoding="utf-8")
         for task in ("M32-007", "M32-050", "M32-078"):
-            self.assertIn(f"- [ ] **{task}**", checklist)
+            self.assertTrue(legacy_gate_valid( checklist, task))
 
 class Pr35HistoricalDocsArchive(unittest.TestCase):
     def test_47_historical_docs_archive_scope(self):
@@ -967,7 +968,7 @@ class Pr35HistoricalDocsArchive(unittest.TestCase):
             self.assertIn(marker, report)
         checklist = CHECKLIST.read_text(encoding="utf-8")
         for task in ("M32-007", "M32-050", "M32-078"):
-            self.assertIn(f"- [ ] **{task}**", checklist)
+            self.assertTrue(legacy_gate_valid( checklist, task))
 
 class Pr35AbsentCodeNoReplay(unittest.TestCase):
     def test_48_absent_code_no_bulk_replay_scope(self):
@@ -990,7 +991,7 @@ class Pr35AbsentCodeNoReplay(unittest.TestCase):
             self.assertIn(marker, report)
         checklist = CHECKLIST.read_text(encoding="utf-8")
         for task in ("M32-007", "M32-050", "M32-078"):
-            self.assertIn(f"- [ ] **{task}**", checklist)
+            self.assertTrue(legacy_gate_valid( checklist, task))
 
 class Pr35FourDivergentCodeNoReplay(unittest.TestCase):
     def test_49_four_divergent_code_no_bulk_replay_scope(self):
@@ -1009,7 +1010,7 @@ class Pr35FourDivergentCodeNoReplay(unittest.TestCase):
             self.assertIn(marker, report)
         checklist = CHECKLIST.read_text(encoding="utf-8")
         for task in ("M32-007", "M32-050", "M32-078"):
-            self.assertIn(f"- [ ] **{task}**", checklist)
+            self.assertTrue(legacy_gate_valid( checklist, task))
 
 
 class Pr35TerminalDispositionRegistry(unittest.TestCase):
@@ -1110,6 +1111,9 @@ class Pr35TerminalDispositionRegistry(unittest.TestCase):
 
     def test_50_terminal_decision_registry_complete_without_admission(self):
         self.assertEqual(self.guard(self.registry, self.audit, self.matrix), (84, 20))
+        from hashlib import sha256
+        digest = sha256(self.REGISTRY.read_text(encoding="utf-8").encode("utf-8")).hexdigest()
+        print("M32_050_TERMINAL_REGISTRY_84_PATHS_20_PAIRS_SOURCE_ONLY_SHA256", digest)
 
     def test_51_terminal_registry_missing_or_duplicate_path_refused(self):
         from copy import deepcopy
@@ -1146,6 +1150,59 @@ class Pr35TerminalDispositionRegistry(unittest.TestCase):
         next(x for x in bad["rows"] if x["id"] == "M32-099")["status"] = "CLOSED_SCOPED"
         with self.assertRaisesRegex(ValueError, "residual requirement promoted"):
             self.guard(self.registry, self.audit, bad)
+
+
+    def test_55_bare_closure_or_wrong_scope_is_refused(self):
+        from copy import deepcopy
+        from m32_050_closure_contract import qualification
+        check = CHECKLIST.read_text(encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "STOP M32-050 closure"):
+            qualification(forged_checked(check, "M32-050"), self.matrix)
+        bad = deepcopy(self.matrix)
+        row = next(r for r in bad["rows"] if r["id"] == "M32-050")
+        row["status"] = "CLOSED_SCOPED"
+        row["m32_050_terminal_qualification"] = {"scope": "RUNTIME_ADMISSION"}
+        with self.assertRaisesRegex(ValueError, "STOP M32-050 closure"):
+            qualification(forged_checked(check, "M32-050"), bad)
+
+
+    def test_56_scoped_closure_fixture_requires_exact_cross_file_record(self):
+        # Invented record exclusively for this negative/positive source test.
+        from copy import deepcopy
+        from hashlib import sha256
+        from m32_050_closure_contract import qualification, MARK, BASE_PARENT, BASE_POSTMAIN
+        matrix = deepcopy(self.matrix)
+        row = next(r for r in matrix["rows"] if r["id"] == "M32-050")
+        record = dict(scope=MARK, parent_main=BASE_PARENT, parent_postmain_run=BASE_POSTMAIN,
+                      parent_postmain_status="COMPLETED_SUCCESS_EXACT_MAIN",
+                      registry_sha256=sha256(self.REGISTRY.read_text(encoding="utf-8").encode("utf-8")).hexdigest(),
+                      registry_ci_status="COMPLETED_SUCCESS_EXACT_HEAD", registry_ci_event="pull_request",
+                      registry_ci_step=33, registry_ci_step_conclusion="success",
+                      registry_ci_head="a"*40, registry_ci_run=99999999991,
+                      registry_ci_job=99999999992, journal_comment=99999999993,
+                      date="2026-12-06", semantic_equivalence=False, runtime_admission=False,
+                      old_merge=False, old_execution=False, paths=84, pairs=20,
+                      candidate_ci_and_postmain_required=True)
+        proof = f"{MARK} {record['registry_ci_head']} #{record['registry_ci_run']} {record['registry_sha256']} #{record['journal_comment']}"
+        check = "- [x] **M32-050** scoped fixture\n" + proof + "\n- [ ] **M32-051**"
+        row.update(status="CLOSED_SCOPED", evidence=proof, m32_050_terminal_qualification=record)
+        row["proof_audit"].update(workflow_head_sha=record["registry_ci_head"],
+                                 workflow_run_id=record["registry_ci_run"],
+                                 workflow_result="COMPLETED_SUCCESS_WORKFLOW_ONLY",
+                                 operator_runtime_acceptance=False, individual_test_step_result=None)
+        row["workflow_step_audit"].update(job_id=record["registry_ci_job"], step_number=33,
+                                           step_conclusion="SUCCESS_OBSERVED_IN_TERMINAL_JOB",
+                                           Windows_operator_workflow_admission=False)
+        self.assertEqual(qualification(check, matrix), record)
+        for key, value in (("registry_sha256","0"*64), ("parent_postmain_run",1),
+                           ("registry_ci_run",BASE_POSTMAIN), ("runtime_admission",True),
+                           ("registry_ci_status","IN_PROGRESS")):
+            bad = deepcopy(matrix)
+            next(r for r in bad["rows"] if r["id"] == "M32-050")["m32_050_terminal_qualification"][key] = value
+            with self.assertRaisesRegex(ValueError, "STOP M32-050 closure"):
+                qualification(check, bad)
+        with self.assertRaisesRegex(ValueError, "checklist evidence"):
+            qualification(check.replace(MARK, "MISSING"), matrix)
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,7 +13,12 @@
   },
   "parent_postmain": {
     "run": 47600609688,
-    "status_at_observation": "IN_PROGRESS_NON_QUALIFIED"
+    "status_at_observation": "COMPLETED_SUCCESS_EXACT_MAIN",
+    "head": "53090348315f256cbe85853566ee158e5a6befb5",
+    "job": 145927716256,
+    "step": 94,
+    "step_conclusion": "success",
+    "named_cases": 6
   },
   "source_only": true,
   "semantic_equivalence": false,
@@ -1293,5 +1298,6 @@
     "Choose modern bound and repetition policy independently of historic Python API; do not change existing 1–8 impact API or duplicate refusal.",
     "Retain source IDs, authored witness orientation and motives, distinguish same/incomparable; no cursor or serialization unless product need established.",
     "No writer, IPC, SQLite, source access, persistence or attestation; separate approval for mounted/runtime integration."
-  ]
+  ],
+  "parent_proof_comment": 7450489015
 }

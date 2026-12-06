@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=6b9a1d05ae0732c62ada46398aef8ba4431fc353 ; #475 MERGED CI #47575262957 PASS HEAD exact 752488a49d7c6f04d597df635bbacbddc7e9eb21 ; postmain #47584462979 PASS SHA exact main ; date=2026-12-06 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=53090348315f256cbe85853566ee158e5a6befb5 ; #476 MERGED CI #47587943140 PASS HEAD exact 6dcab82881eb2a359b5d5b89494689172f0d32c1 ; postmain #47600609688 PASS SHA exact main ; date=2026-12-06 ; M32-075 [x] scoped qualifiée ; 21/83 ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #475 postmain PASS ; 797 frontend, Chromium 119/119 x2 ; sept témoins longs qualifiés ; 117 dispositions 60T/56D/1P ; six tests candidats dernier P, 803 attendus ; #38 #7448363924 ; CI #47493335194/#47370711799 FAILURE conservées.
-2. M32-007/050/078 [ ] ; cible 61T/56D/0P après qualification ; Stage30/31/32 et garanties #215 ; quatre REVIEW non admises ; #35/#215 DRAFT NON ADMISES ; lots 5–15, appels séquentiels, arbre fragmenté ; aucun polling.
+1. #476 postmain PASS ; 803 frontend, Chromium 119/119 x2 ; 61T/56D/0P rapprochement moderne ; registre M32-050 84 chemins/20 paires et gardes candidats ; #38 #7450489015 ; CI #47493335194/#47370711799 FAILURE conservées.
+2. Priorité 22e M32-050 [ ] : même PR, premier HEAD registre/gardes CI exacte puis preuve observée/checkbox candidate/ledger 22/82, CI/postmain ; M32-007/078 [ ], Stage30/31/32 besoins distincts M32-067/099, quatre REVIEW #215 non admises ; #35/#215 DRAFT NON ADMISES ; appels séquentiels, aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
