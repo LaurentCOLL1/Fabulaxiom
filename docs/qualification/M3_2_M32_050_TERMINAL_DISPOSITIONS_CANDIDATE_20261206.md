@@ -1,3 +1,5 @@
+**06/12/2026 — qualification observée du registre, clôture candidate uniquement.** M32-050_TERMINAL_REGISTRY_CI_SCOPED ; CI #47602424953 HEAD 4b84baa53bc65fd7b9ca06bbe2f0a6b525859fc1, job #145933436543 étape 33 PASS ; SHA256 4e490e7202e2f8b93e15abab4e5cfea05329cb0d6d5a3ce7a21422b53a70e303 ; #38 #7451181992. JSON registre inchangé ; nouvelle CI exacte et postmain indépendante requises ; aucun rejeu, aucune fusion historique, aucune équivalence ou admission runtime.
+
 # M32-050 — dossier de décision de sortie candidat (06/12/2026)
 
 CANDIDATE_NOT_CLOSED ; SOURCE_ONLY_CANDIDATE_UNQUALIFIED ; NO_SEMANTIC_EQUIVALENCE ; NO_RUNTIME_ADMISSION.

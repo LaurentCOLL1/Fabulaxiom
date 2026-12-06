@@ -1,4 +1,61 @@
 {
+  "m32_20261206_050_scoped_closure_candidate": {
+    "date": "2026-12-06",
+    "parent_main": "53090348315f256cbe85853566ee158e5a6befb5",
+    "parent_pr": 476,
+    "source_ci_run": 47587943140,
+    "source_ci_head": "6dcab82881eb2a359b5d5b89494689172f0d32c1",
+    "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+    "parent_postmain_run": 47600609688,
+    "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+    "attested_postmain_sha": "53090348315f256cbe85853566ee158e5a6befb5",
+    "parent_windows_job": 145887319760,
+    "parent_postmain_job": 145927716256,
+    "issue38_comment": 7451181992,
+    "prior_failed_ci_runs": [
+      47493335194,
+      47370711799
+    ],
+    "frontend": 803,
+    "chromium_per_mode": 119,
+    "dispositions": {
+      "T": 61,
+      "D": 56,
+      "P": 0
+    },
+    "m32_050_registry_paths": 84,
+    "m32_050_registry_pairs": 20,
+    "candidate_status": "SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED",
+    "historical_execution": false,
+    "semantic_equivalence": false,
+    "runtime_admitted": false,
+    "requirement_acceptance": false,
+    "report": "M3_2_M32_050_TERMINAL_DISPOSITIONS_CANDIDATE_20261206.md",
+    "checklist_total": 104,
+    "closed": 22,
+    "open": 82,
+    "target_closed": 22,
+    "target_open": 82,
+    "gate": "IN_PROGRESS_NOT_ACCEPTED",
+    "strategy": "PRODUCT_FIRST_PARALLEL_SAFETY",
+    "pr215_review_paths": 4,
+    "pr215_admitted_paths": 0,
+    "current_phase": "SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED",
+    "candidate_ci_status": "NOT_RUN_UNQUALIFIED",
+    "writer_admitted": false,
+    "operator_accepted": false,
+    "old_pr35_admitted": false,
+    "old_pr215_admitted": false,
+    "registry_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
+    "registry_ci_run": 47602424953,
+    "registry_ci_head": "4b84baa53bc65fd7b9ca06bbe2f0a6b525859fc1",
+    "registry_ci_job": 145933436543,
+    "registry_ci_step": 33,
+    "registry_sha256": "4e490e7202e2f8b93e15abab4e5cfea05329cb0d6d5a3ce7a21422b53a70e303",
+    "main_closed": 21,
+    "main_open": 83,
+    "postmain_required": true
+  },
   "m32_20261206_050_terminal_registry_conditional_guards_candidate": {
     "date": "2026-12-06",
     "parent_main": "53090348315f256cbe85853566ee158e5a6befb5",
@@ -677,7 +734,7 @@
       "runtime_admitted": false
     }
   },
-"m32_20261203_stage24_anchor_history_display_candidate": {
+  "m32_20261203_stage24_anchor_history_display_candidate": {
     "date": "2026-12-03",
     "parent_main": "6c34ed3e4d2d4c4395c5cdc9464ca17fb769727b",
     "parent_pr": 463,
@@ -711,7 +768,7 @@
       "runtime_admitted": false
     }
   },
-"m32_20261203_stage24_anchor_history_candidate": {
+  "m32_20261203_stage24_anchor_history_candidate": {
     "date": "2026-12-03",
     "parent_main": "05435c33c7dfe83352282600c5085f68e3939c79",
     "parent_pr": 462,
