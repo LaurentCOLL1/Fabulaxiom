@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=905ea78af7b2003365741af7438646ac3cc1935c ; #479 MERGED CI #47648837383 PASS HEAD exact 4948d25b4f4c6cc7848f6e5aa03f00aedf0a8230 ; postmain #47656471081 PASS SHA exact main ; date=2026-12-06 ; M32-007/050/075 qualifiées ; M32-101 [x] scoped candidate ; 24/80 branche ; 23/81 main ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=d551c45e1962494ccc2c1a026fdd8fc0edd1e4d5 ; #480 MERGED CI #47658786155 PASS HEAD exact 43d7e671159cd1a7ba0df2d60e729acd774af10d ; postmain #47711088699 PASS SHA exact main ; date=2026-12-07 ; M32-007/050/075/101 qualifiées ; 25/79 branche ; 24/80 main ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #479 postmain PASS ; 813 frontend, Chromium 119/119 x2 ; #38 #7458643924 ; CI #47493335194/#47370711799/#47606480959/#47607699922 FAILURE conservées.
-2. M32-101 clôture candidate : audit 438/438 postmain exactes #37–#479, 3 tentatives initiales FAILURE, blob 2c6c4bf754910b20f9b4e9c2e77341c88043f2ea, #38 #7458421451/#7458643924 ; FUTURE_POSTMAIN_REQUIRED. Clôtures une par une, zéro test facultatif ; M32-078 ouverte ; #35/#215 DRAFT NON ADMISES ; aucun polling.
+1. #480 postmain PASS ; job #146276664556 ; #38 #7466615665 ; 97 SUCCESS / 1 SKIP ; échecs historiques conservés.
+2. M32-066 [x] scoped candidate ; CI #47871398312 PASS HEAD 5031292e9ea9c3db13af99dd71d21272e6581b40 ; blob f829633eb1a995511dd7d55c740b24ba73d885e1 ; #38 #7490537053 ; #47716476603 FAILURE conservée ; M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
