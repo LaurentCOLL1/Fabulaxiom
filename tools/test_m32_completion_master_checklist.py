@@ -227,6 +227,7 @@ def guard_dated_status(short, entry, leads, checklist):
                 or (closed, entry.get("main_closed"), entry.get("main_open")) != (24, 24, 80)
                 or observed != {"sha":"d551c45e1962494ccc2c1a026fdd8fc0edd1e4d5", "run":47711088699, "job":146276664556, "status":"COMPLETED_SUCCESS_EXACT_MAIN", "journal":7466615665}
                 or entry.get("m32_101_postmain_qualification") != proof
+                or entry.get("m32_007_qualified_postmain") != {"sha":"17e3278fe57f690836cdccfae279a79171fa9727", "run":47646285946, "job":146071876843, "status":"COMPLETED_SUCCESS_EXACT_MAIN", "journal":7457248051}
                 or "- [ ] **M32-066**" not in checklist or "- [ ] **M32-092**" not in checklist):
             raise ValueError("STOP M32-101 qualified phase promotion")
         for path, lead in leads.items():
