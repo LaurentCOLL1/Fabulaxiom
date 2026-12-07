@@ -6,11 +6,11 @@
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 24,
-  "open_not_accepted": 80,
+  "closed_scoped": 25,
+  "open_not_accepted": 79,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 6,
-    "DATA_AND_CHRONOLOGY": 15,
+    "DATA_AND_CHRONOLOGY": 14,
     "EVIDENCE_AND_TESTS": 16,
     "G2_TO_G6": 10,
     "GH_PROTOCOL": 1,
@@ -20,7 +20,7 @@
   },
   "gate_open_counts": {
     "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
-    "RUNTIME_NOT_ADMITTED": 34,
+    "RUNTIME_NOT_ADMITTED": 33,
     "SCOPED_EVIDENCE_REQUIRED": 7
   },
   "closed_ids": [
@@ -35,6 +35,7 @@
     "M32-049",
     "M32-050",
     "M32-051",
+    "M32-066",
     "M32-069",
     "M32-070",
     "M32-071",
@@ -699,18 +700,6 @@
       "accepted_operator_runtime": false
     },
     {
-      "id": "M32-066",
-      "track": "DATA_AND_CHRONOLOGY",
-      "gate": "RUNTIME_NOT_ADMITTED",
-      "verification_target": "tools/test_m32_parallel_documentary_audit.py",
-      "next_proof": "Sélection Universe/Novel/Scene, calendrier, ancre, lien et sauvegarde, avec identité NEW_ONLY séparée, Ollama désactivable.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
       "id": "M32-067",
       "track": "REACT_FICTIONAL",
       "gate": "RUNTIME_NOT_ADMITTED",
@@ -1011,5 +1000,5 @@
       "accepted_operator_runtime": false
     }
   ],
-  "reconciliation_date": "2026-12-06"
+  "reconciliation_date": "2026-12-07"
 }

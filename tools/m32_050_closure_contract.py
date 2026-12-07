@@ -75,6 +75,13 @@ def qualification(checklist, matrix=None):
     return rec
 
 def legacy_gate_valid(checklist, task, matrix=None):
+    if task == "M32-066":
+        from m32_066_closure_contract import qualification_066
+        try:
+            qualification_066(checklist, matrix)
+            return True
+        except (ValueError, KeyError, TypeError, StopIteration):
+            return False
     if task == "M32-007":
         from m32_007_closure_contract import qualification_007
         try:
