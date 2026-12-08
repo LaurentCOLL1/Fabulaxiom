@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=c746edcf6d1f38904567217458e7fcfdad573b2e ; #481 MERGED CI #47880733065 PASS HEAD exact 0b10e01fc67a9e93c264c6a9bef798d096db2328 ; postmain #47897103067 PASS SHA exact main ; date=2026-12-07 ; M32-007/050/075/101/066 qualifiées ; M32-065 [x] scoped candidate ; 26/78 branche ; 25/79 main ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=047d274524d49c72edee6732cc810640e468d3e6 ; #482 MERGED CI #47928676410 PASS HEAD exact 449378d22ad70223130d8bf19290dc61a3aaccf8 ; postmain #47971957612 PASS SHA exact main ; date=2026-12-08 ; M32-007/050/075/101/066/065 qualifiées ; M32-063 [x] scoped candidate ; 27/77 branche ; 26/78 main ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #481 postmain PASS ; job #146902551215 ; #38 #7497292537 ; M32-066 qualifiée ; échecs historiques conservés.
-2. M32-065 source/fixtures candidate ; 8 cas existants ok ; #47897103067 job #146902551215 ; blob 456e051030162155ec7884ac04f312f34960f037 ; #38 #7497329437 ; NO_OPERATOR_REATTESTATION ; M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
+1. #482 postmain PASS ; job #147159965833 ; #38 #7505974077 ; M32-065 qualifiée ; échecs historiques conservés.
+2. M32-063 source/fixtures candidate ; 9 cas existants ok ; #47971957612 job #147159965833 ; blob 444c87f07997b322e2284380dacac8cf81e299ae ; #38 #7506007360 ; refus doublons, pas de replay distribué ; M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
