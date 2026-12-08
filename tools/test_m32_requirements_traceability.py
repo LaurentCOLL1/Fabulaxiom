@@ -79,7 +79,15 @@ class TraceabilityAndScope(unittest.TestCase):
     def test_r1_r9_g2_and_later_release_not_falsely_closed(self):
         index={x["id"]:x for x in MATRIX["rows"]}
         for n in list(range(9,37))+list(range(38,49))+[52,63,64,88,89,90,93,97,98,99,100,102,103]:
-            self.assertEqual(index[f"M32-{n:03d}"]["status"],"OPEN_NOT_ACCEPTED")
+            with self.subTest(requirement=n):
+                if n == 63 and M32_063_PROOF is not None:
+                    self.assertEqual(index["M32-063"]["status"], "CLOSED_SCOPED")
+                    self.assertIs(M32_063_PROOF["source_fixture_only"], True)
+                    self.assertIs(M32_063_PROOF["duplicate_refusal_only"], True)
+                    for key in ("distributed_replay_proven", "native_writer_proven", "runtime_admission", "operator_acceptance"):
+                        self.assertIs(M32_063_PROOF[key], False)
+                else:
+                    self.assertEqual(index[f"M32-{n:03d}"]["status"],"OPEN_NOT_ACCEPTED")
         self.assertIn("PENDING_EXTERNAL_ATTESTATION(21/3/2)",CHECK)
         self.assertIn("OPEN_NOT_REMEDIATED",CHECK)
         self.assertEqual(index["M32-094"]["status"], "CLOSED_SCOPED")
