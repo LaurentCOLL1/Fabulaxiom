@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=047d274524d49c72edee6732cc810640e468d3e6 ; #482 MERGED CI #47928676410 PASS HEAD exact 449378d22ad70223130d8bf19290dc61a3aaccf8 ; postmain #47971957612 PASS SHA exact main ; date=2026-12-08 ; M32-007/050/075/101/066/065 qualifiées ; M32-063 [x] scoped candidate ; 27/77 branche ; 26/78 main ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=a833e2743d94cbce9e00b68b83dc1fc4440c7745 ; #483 MERGED CI #48105409913 PASS HEAD exact cdcf4f33bfece6f0c62657deb2298d579658fa0c ; postmain #48119051499 PASS SHA exact main ; date=2026-12-08 ; M32-007/050/075/101/066/065/063 qualifiées ; M32-055 [x] scoped candidate ; 28/76 branche ; 27/77 main ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #482 postmain PASS ; job #147159965833 ; #38 #7505974077 ; M32-065 qualifiée ; échecs historiques conservés.
-2. M32-063 source/fixtures candidate ; 9 cas existants ok ; #47971957612 job #147159965833 ; blob 444c87f07997b322e2284380dacac8cf81e299ae ; #38 #7506007360 ; refus doublons, pas de replay distribué ; M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
+1. #483 postmain PASS ; job #147664336829 ; #38 #7528871624 ; M32-063 qualifiée ; #47987720268 FAILURE conservée.
+2. M32-055 source/fixtures candidate ; 6 cas existants ok ; #48119051499 job #147664336829 ; blob 12e9e0e7d32b28cc9d2c9730c0b9fde70b28c0d3 ; #38 #7528909711 ; motif non vide source, historique conservé, pas UI/restart ; M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
