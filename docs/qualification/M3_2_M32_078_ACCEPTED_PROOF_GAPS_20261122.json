@@ -6,11 +6,11 @@
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 28,
-  "open_not_accepted": 76,
+  "closed_scoped": 29,
+  "open_not_accepted": 75,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 6,
-    "DATA_AND_CHRONOLOGY": 11,
+    "DATA_AND_CHRONOLOGY": 10,
     "EVIDENCE_AND_TESTS": 16,
     "G2_TO_G6": 10,
     "GH_PROTOCOL": 1,
@@ -20,7 +20,7 @@
   },
   "gate_open_counts": {
     "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
-    "RUNTIME_NOT_ADMITTED": 30,
+    "RUNTIME_NOT_ADMITTED": 29,
     "SCOPED_EVIDENCE_REQUIRED": 7
   },
   "closed_ids": [
@@ -36,6 +36,7 @@
     "M32-050",
     "M32-051",
     "M32-055",
+    "M32-057",
     "M32-063",
     "M32-065",
     "M32-066",
@@ -576,18 +577,6 @@
       "gate": "RUNTIME_NOT_ADMITTED",
       "verification_target": "tools/test_m32_parallel_documentary_audit.py",
       "next_proof": "IDs exacts de même Universe ; limites de portée, erreurs déterministes, pas d'ordre global inventé.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
-      "id": "M32-057",
-      "track": "DATA_AND_CHRONOLOGY",
-      "gate": "RUNTIME_NOT_ADMITTED",
-      "verification_target": "tools/test_m32_parallel_documentary_audit.py",
-      "next_proof": "Lien précédent conservé, révocation datée dans l'histoire, rollback et diff exacts ; pas de suppression en cascade.",
       "accepted_evidence": "NONE_ACCEPTED",
       "accepted_workflow_head_sha": null,
       "accepted_workflow_run_id": null,
