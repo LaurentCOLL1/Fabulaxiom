@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=e3534040b6a2bd6018ef9bd288d2ed20f0e9f0c9 ; #485 MERGED CI #48228572827 PASS HEAD exact 95681f2041b51b2c8c1fd67a0fada82c5fbbe02d ; postmain #48335847699 PASS SHA exact main ; date=2026-12-09 ; M32-007/050/075/101/066/065/063/055/057 qualifiées ; M32-056 [x] scoped candidate ; 30/74 branche ; 29/75 main ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=2b1d8ca6336350a19850d4823597683b69c3e5da ; #486 MERGED CI #48394403996 PASS HEAD exact 28d4e18367be2b601a262551c521b510597b1e4d ; postmain #48400769299 PASS SHA exact main ; date=2026-12-10 ; M32-007/050/075/101/066/065/063/055/057/056 qualifiées ; M32-062 [x] scoped candidate ; 31/73 branche ; 30/74 main ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #485 postmain PASS ; job #148416555430 ; #38 #7557429634 ; M32-057 qualifiée ; #48170461669/#48356352788 FAILURE conservées.
-2. M32-056 source/fixtures candidate ; 7 cas existants ok ; #48335847699 job #148416555430 ; blob 161c9bbdfd889ffdae9cc5e22dd22fe91795390f ; #38 #7557454936 ; IDs même Universe, erreurs SQL/Domain, ordre partiel ; M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102/058 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
+1. #486 postmain PASS ; job #148649535687 ; #38 #7571568525 ; M32-056 qualifiée ; #48356352788 FAILURE conservée.
+2. M32-062 source/fixtures candidate ; 5 Rust + 3 Vitest cas existants PASS ; #48400769299 job #148649535687 ; blob e1ab77c185ddbe84aed91a43bab93892e9bd08c5 ; #38 #7571602271 ; cross-novel même Universe, refus étranger, IDs répétés seulement projections ; M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102/058/059/061/082 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
