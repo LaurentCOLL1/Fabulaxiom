@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=2b1d8ca6336350a19850d4823597683b69c3e5da ; #486 MERGED CI #48394403996 PASS HEAD exact 28d4e18367be2b601a262551c521b510597b1e4d ; postmain #48400769299 PASS SHA exact main ; date=2026-12-10 ; M32-007/050/075/101/066/065/063/055/057/056 qualifiées ; M32-062 [x] scoped candidate ; 31/73 branche ; 30/74 main ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=aac28e38cfef709e5b3b74c7d0b145df53597904 ; #487 MERGED CI #48448294913 PASS HEAD exact 6b6c066ac23e3efba8674e0b237698064a3fe1ec ; postmain #48471695702 PASS SHA exact main ; date=2026-12-10 ; M32-007/050/075/101/066/065/063/055/057/056/062 qualifiées ; M32-080 [x] scoped candidate ; 32/72 branche ; 31/73 main ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #486 postmain PASS ; job #148649535687 ; #38 #7571568525 ; M32-056 qualifiée ; #48356352788 FAILURE conservée.
-2. M32-062 source/fixtures candidate ; 5 Rust + 3 Vitest cas existants PASS ; #48400769299 job #148649535687 ; blob e1ab77c185ddbe84aed91a43bab93892e9bd08c5 ; #38 #7571602271 ; cross-novel même Universe, refus étranger, IDs répétés seulement projections ; M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102/058/059/061/082 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
+1. #487 postmain PASS ; job #148897245790 ; #38 #7588487410 ; M32-062 qualifiée ; #48356352788/#48564364009 FAILURE conservées.
+2. M32-080 source/fixtures candidate ; 5 Rust + 5 Vitest cas existants PASS ; #48471695702 job #148897245790 ; blob cd21910fb478df7984f6ba8d88ff11a43436bfb8 ; #38 #7588523843 ; cycles/doublons/rollback, témoin synthétique borné ; M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102/058/059/061/082 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
