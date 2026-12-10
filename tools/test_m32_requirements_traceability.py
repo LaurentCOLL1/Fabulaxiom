@@ -620,6 +620,9 @@ class TraceabilityAndScope(unittest.TestCase):
                     self.assertEqual(row["workflow_step_audit"]["job_id"], 140135439282)
                 elif row["id"] == "M32-075":
                     self.assertEqual(row["workflow_step_audit"]["job_id"], 140911580319)
+                elif row["id"] == "M32-081" and M32_081_PROOF is not None:
+                    self.assertEqual(row["workflow_step_audit"]["job_id"], M32_081_PROOF["postmain_job"])
+                    self.assertEqual(row["workflow_step_audit"]["step_number"], M32_081_PROOF["step"])
                 elif row["id"] != "M32-070":
                     self.assertIsNone(row["workflow_step_audit"]["job_id"])
         self.assertIn("- [ ] **M32-078**", CHECK)
