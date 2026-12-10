@@ -8,7 +8,7 @@ Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #487 postmain PASS ; job #148897245790 ; #38 #7588487410 ; M32-062 qualifiée ; #48356352788 FAILURE conservée.
+1. #487 postmain PASS ; job #148897245790 ; #38 #7588487410 ; M32-062 qualifiée ; #48356352788/#48564364009 FAILURE conservées.
 2. M32-080 source/fixtures candidate ; 5 Rust + 5 Vitest cas existants PASS ; #48471695702 job #148897245790 ; blob cd21910fb478df7984f6ba8d88ff11a43436bfb8 ; #38 #7588523843 ; cycles/doublons/rollback, témoin synthétique borné ; M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102/058/059/061/082 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
