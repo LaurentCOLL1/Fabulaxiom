@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=1046a77907dfc38895dbb83b8aa5cb6ddafe192c ; #489 MERGED CI #48604041684 PASS HEAD exact d9d21521cf04233a01d180cf6e2c7f01db5dca70 ; postmain #48630703795 PASS SHA exact main ; date=2026-12-10 ; M32-007/050/075/101/066/065/063/055/057/056/062/080/082 qualifiées ; M32-081 [x] scoped candidate ; 34/70 branche ; 33/71 main ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=1364531c793fcf9d0061308f37119405018e878a ; #490 MERGED CI #48665728389 PASS HEAD exact ada726afee6ce9601df65e6008923dfedf90b9e5 ; postmain #48670685670 PASS SHA exact main ; date=2026-12-11 ; M32-007/050/075/101/066/065/063/055/057/056/062/080/082/081 qualifiées ; M32-059 [x] scoped candidate ; 35/69 branche ; 34/70 main ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #489 postmain PASS ; job #149453546853 ; #38 #7601039657 ; M32-082 qualifiée ; #48356352788/#48564364009 FAILURE conservées.
-2. M32-081 source/fixtures candidate ; 7 Rust cas existants PASS ; #48630703795 job #149453546853 ; blob c3b42c4ed9af2d55d4b947bc447e3b008b1c1246 ; #38 #7601075706 ; révocations/corrections/HEAD préservé et lecture facts distincte ; M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102/058/059/061/064/079/083 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
+1. #490 postmain PASS ; job #149595594602 ; #38 #7609764969 ; M32-081 qualifiée ; #48356352788/#48564364009/#48652793934 FAILURE conservées.
+2. M32-059 source/fixtures candidate ; 3 Rust + 1 Vitest cas existants PASS ; #48670685670 job #149595594602 ; blob 51fa120829c77b5ba2f0ad7cc731f148ed47b0b4 ; #38 #7609792360 ; quatre modes, fenêtre ouverte, pas de conversion ni ordre inféré ; M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102/058/060/061/064/079/083 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
