@@ -83,6 +83,7 @@ impl CorrectionPreview {
 }
 
 pub(crate) struct FixtureSnapshot {
+    pub calendars: Vec<chronology::ManualCalendar>,
     pub anchors: Vec<chronology::ManualAnchor>,
     pub precedences: Vec<chronology::ManualPrecedence>,
     pub current_anchor_ids: Vec<String>,
@@ -365,6 +366,7 @@ impl<'a> FixtureChronologyService<'a> {
 
     pub fn snapshot(&self, universe: &str) -> Result<FixtureSnapshot, FixtureError> {
         Ok(FixtureSnapshot {
+            calendars: chronology::list_calendars(&*self.db, universe)?,
             anchors: chronology::list_anchors(&*self.db, universe)?,
             precedences: chronology::list_precedences(&*self.db, universe)?,
             current_anchor_ids: chronology::list_current_anchor_ids(&*self.db, universe)?,
@@ -430,18 +432,40 @@ mod tests {
         let mut db = invented_connection();
         {
             let mut service = FixtureChronologyService::from_already_opened_disposable_v7(&mut db).unwrap();
+            service.create_calendar("cal2", "u1", "Marées", "Deux lunes par marée").unwrap();
             service.create_calendar("cal1", "u1", "Fictional cycles", "No Gregorian conversion").unwrap();
-            service.create_anchor_with_optional_relation(draft("a1", "u1"), None).unwrap();
+            assert!(service.snapshot("u2").unwrap().calendars.is_empty());
+            service.create_calendar("cal3", "u2", "Marées", "Sept lunes par marée").unwrap();
+            let mut first = draft("a1", "u1");
+            first.time_kind = "exact";
+            first.exact_label = Some("Marée XII, seconde lune");
+            first.calendar_id = Some("cal3");
+            assert!(service.create_anchor_with_optional_relation(first, None).is_err());
+            first.calendar_id = Some("cal2");
+            service.create_anchor_with_optional_relation(first, None).unwrap();
             service.create_anchor_with_optional_relation(
                 draft("a2", "u1"), Some(relation("edge12", "a1", "a2")),
             ).unwrap();
             let own = service.snapshot("u1").unwrap();
+            assert_eq!(own.calendars.len(), 2);
+            assert_eq!(own.calendars[0].id, "cal1");
+            assert_eq!(own.calendars[1], chronology::ManualCalendar {
+                id: "cal2".into(), universe_id: "u1".into(),
+                name: "Marées".into(), definition_text: "Deux lunes par marée".into(),
+            });
+            assert_eq!(own.anchors[0].calendar_id.as_deref(), Some(own.calendars[1].id.as_str()));
+            assert_eq!(own.anchors[0].exact_label.as_deref(), Some("Marée XII, seconde lune"));
             assert_eq!(own.current_anchor_ids, vec!["a1", "a2"]);
             assert_eq!(own.precedences.len(), 1);
             assert_eq!(own.precedences[0].before_anchor_id, "a1");
             assert_eq!(own.precedences[0].after_anchor_id, "a2");
             assert!(own.anchors.iter().all(|a| a.source_revision_id.as_deref() == Some("r2")));
-            assert!(service.snapshot("u2").unwrap().anchors.is_empty());
+            let other = service.snapshot("u2").unwrap();
+            assert!(other.anchors.is_empty());
+            assert_eq!(other.calendars, vec![chronology::ManualCalendar {
+                id: "cal3".into(), universe_id: "u2".into(),
+                name: "Marées".into(), definition_text: "Sept lunes par marée".into(),
+            }]);
         }
         let head: String = db.query_row(
             "SELECT revision_id FROM scene_revision_heads WHERE scene_id='s2'",

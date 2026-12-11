@@ -7,6 +7,14 @@
 use rusqlite::{params, Connection, Result};
 
 #[derive(Debug, PartialEq, Eq)]
+pub struct ManualCalendar {
+    pub id: String,
+    pub universe_id: String,
+    pub name: String,
+    pub definition_text: String,
+}
+
+#[derive(Debug, PartialEq, Eq)]
 pub struct ManualAnchor {
     pub id: String,
     pub universe_id: String,
@@ -58,6 +66,23 @@ pub fn create_calendar(
         params![id, universe_id, name, definition_text],
     )?;
     Ok(())
+}
+
+/// Keep author text verbatim. ID order is for display, never time conversion.
+pub fn list_calendars(db: &Connection, universe_id: &str) -> Result<Vec<ManualCalendar>> {
+    let mut stmt = db.prepare(
+        "SELECT id, universe_id, name, definition_text
+         FROM fictional_calendars WHERE universe_id = ?1 ORDER BY id",
+    )?;
+    let rows = stmt.query_map([universe_id], |row| {
+        Ok(ManualCalendar {
+            id: row.get(0)?,
+            universe_id: row.get(1)?,
+            name: row.get(2)?,
+            definition_text: row.get(3)?,
+        })
+    })?;
+    rows.collect()
 }
 
 pub fn create_anchor(db: &Connection, draft: AnchorDraft<'_>) -> Result<()> {
