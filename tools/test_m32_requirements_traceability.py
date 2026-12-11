@@ -16,6 +16,7 @@ from m32_062_closure_contract import qualification_062
 from m32_080_closure_contract import qualification_080
 from m32_082_closure_contract import qualification_082
 from m32_081_closure_contract import qualification_081
+from m32_059_closure_contract import qualification_059
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = (ROOT / "docs/continuity/M3_2_COMPLETION_MASTER_CHECKLIST_20261109.md").read_text(encoding="utf-8")
@@ -68,6 +69,9 @@ if M32_082_PROOF is not None:
 M32_081_PROOF = qualification_081(CHECK, MATRIX)
 if M32_081_PROOF is not None:
     SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-081"}
+M32_059_PROOF = qualification_059(CHECK, MATRIX)
+if M32_059_PROOF is not None:
+    SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-059"}
 EXPECTED_COUNTS = (104, len(SCOPED_CLOSED_IDS), 104-len(SCOPED_CLOSED_IDS))
 
 class TraceabilityAndScope(unittest.TestCase):
@@ -210,6 +214,9 @@ class TraceabilityAndScope(unittest.TestCase):
         if M32_081_PROOF is not None:
             p = M32_081_PROOF
             expected["M32-081"] = (p["postmain_run"], p["postmain_sha"], p["date"], "push")
+        if M32_059_PROOF is not None:
+            p = M32_059_PROOF
+            expected["M32-059"] = (p["postmain_run"], p["postmain_sha"], p["date"], "push")
         self.assertEqual(MATRIX["provenance_review_date"], "2026-11-12")
         self.assertEqual(set(expected), {x["id"] for x in MATRIX["rows"] if x["status"]=="CLOSED_SCOPED"})
         for row in MATRIX["rows"]:
@@ -220,6 +227,7 @@ class TraceabilityAndScope(unittest.TestCase):
                                  M32_056_PROOF["date"] if row["id"] == "M32-056" and M32_056_PROOF is not None else
                                  M32_082_PROOF["date"] if row["id"] == "M32-082" and M32_082_PROOF is not None else
                                  M32_081_PROOF["date"] if row["id"] == "M32-081" and M32_081_PROOF is not None else
+                                 M32_059_PROOF["date"] if row["id"] == "M32-059" and M32_059_PROOF is not None else
                                  M32_080_PROOF["date"] if row["id"] == "M32-080" and M32_080_PROOF is not None else
                                  M32_062_PROOF["date"] if row["id"] == "M32-062" and M32_062_PROOF is not None else
                                  M32_055_PROOF["date"] if row["id"] == "M32-055" and M32_055_PROOF is not None else
@@ -320,6 +328,8 @@ class TraceabilityAndScope(unittest.TestCase):
             expected["M32-082"] = (M32_082_PROOF["postmain_job"], 55, "Rust tests from lockfile")
         if M32_081_PROOF is not None:
             expected["M32-081"] = (M32_081_PROOF["postmain_job"], 55, "Rust tests from lockfile")
+        if M32_059_PROOF is not None:
+            expected["M32-059"] = (M32_059_PROOF["postmain_job"], 55, "Rust tests from lockfile")
         self.assertEqual(MATRIX["workflow_step_review_date"], "2026-11-12")
         for row in MATRIX["rows"]:
             stage = row["workflow_step_audit"]
@@ -329,6 +339,7 @@ class TraceabilityAndScope(unittest.TestCase):
                                  M32_056_PROOF["date"] if row["id"] == "M32-056" and M32_056_PROOF is not None else
                                  M32_082_PROOF["date"] if row["id"] == "M32-082" and M32_082_PROOF is not None else
                                  M32_081_PROOF["date"] if row["id"] == "M32-081" and M32_081_PROOF is not None else
+                                 M32_059_PROOF["date"] if row["id"] == "M32-059" and M32_059_PROOF is not None else
                                  M32_080_PROOF["date"] if row["id"] == "M32-080" and M32_080_PROOF is not None else
                                  M32_062_PROOF["date"] if row["id"] == "M32-062" and M32_062_PROOF is not None else
                                  M32_055_PROOF["date"] if row["id"] == "M32-055" and M32_055_PROOF is not None else
