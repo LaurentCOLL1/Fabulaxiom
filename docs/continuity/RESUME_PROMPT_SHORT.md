@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=80f500097bb7c7acd145fa0477901916d832b547 ; #492 MERGED CI #48863905463 PASS HEAD exact c6699d499ee7bb9e9f7ee27648feb6cfcb79b326 ; postmain #48866465845 PASS SHA exact main ; date=2026-12-11 ; M32-007/050/075/101/066/065/063/055/057/056/062/080/082/081/059/061 qualifiées ; 36/68 main et branche ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=d21cc871eb5facdc9a88ec7d2e2e1f0da5a65ed3 ; #493 MERGED CI #48875989906 PASS HEAD exact 3c2db5c637a2c38bd11f290841e7b60f5aad067d ; postmain #48878765002 PASS SHA exact main ; date=2026-12-12 ; M32-007/050/075/101/066/065/063/055/057/056/062/080/082/081/059/061 qualifiées ; M32-053 [x] scoped candidate ; 37/67 branche ; 36/68 main ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #492 postmain PASS ; job #150271011468 ; #38 #7634895217 ; M32-061 qualifiée ; #48356352788/#48564364009/#48652793934 FAILURE conservées.
-2. M32-053 ouverte, lecture des calendriers par univers sur fixture RAM. Vérifier étape 55 p2_preopened_fixture_service_preserves_historical_source_and_partial_order, homonymes et référence étrangère. M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102/058/060/064/068/079/083 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
+1. #493 postmain PASS ; job #150314420072 ; #38 #7639811106 ; #48356352788/#48564364009/#48652793934 FAILURE conservées.
+2. M32-053 source/fixtures candidate ; 4 Rust PASS étape 55 ; blob 8f53cc31bad02e6d36bad8668ebba1c535cff723 ; calendriers par univers, refus interunivers, aucune conversion ; M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102/058/060/064/068/079/083 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
