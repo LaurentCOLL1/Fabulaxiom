@@ -6,7 +6,7 @@ import {
 } from "./M32ChronologyPreview";
 
 /**
- * M3.2 synthetic-only, unmouted world-time pair inspection.
+ * M3.2 synthetic-only, unmounted world-time pair inspection.
  * No Tauri command, live DB, user identity, filesystem, network or write.
  * A human-authored active precedence graph is NOT a global time axis.
  */
@@ -86,17 +86,26 @@ export function compareM32WorldOrder(
   leftAnchorId: string,
   rightAnchorId: string,
 ): M32WorldComparison {
+  const graph = activeGraph(snapshot, expectedUniverseId, [leftAnchorId, rightAnchorId]);
+  return compareInGraph(graph, leftAnchorId, rightAnchorId);
+}
+
+type ActiveGraph = ReadonlyMap<string, readonly M32PrecedenceProjection[]>;
+
+function activeGraph(
+  snapshot: M32ChronologyProjection,
+  expectedUniverseId: string,
+  selection: readonly string[],
+): ActiveGraph {
   const checked = decodeM32ChronologyProjection(snapshot, expectedUniverseId);
   // Match the historical Stage 25 selection contract on toy data.
   // This is only a bound on selected IDs, never a permission to inspect
   // live source records or infer a chronology from identifier text.
-  if (!validSelectedId(leftAnchorId) || !validSelectedId(rightAnchorId)) {
-    return refused("deux identifiants explicites de 256 caractères maximum sont requis");
+  if (!selection.every(validSelectedId)) {
+    return refused("identifiants explicites de 256 caractères maximum requis");
   }
   const byId = new Map(checked.anchors.map(anchor => [anchor.id, anchor]));
-  const left = byId.get(leftAnchorId);
-  const right = byId.get(rightAnchorId);
-  if (!left || !right || left.status !== "current" || right.status !== "current") {
+  if (selection.some(id => byId.get(id)?.status !== "current")) {
     return refused("identifiant étranger, absent ou historique");
   }
 
@@ -141,6 +150,14 @@ export function compareM32WorldOrder(
   }
   if (traversed !== degrees.size) return refused("cycle de précédence active");
 
+  return adjacency;
+}
+
+function compareInGraph(
+  adjacency: ActiveGraph,
+  leftAnchorId: string,
+  rightAnchorId: string,
+): M32WorldComparison {
   if (leftAnchorId === rightAnchorId) {
     return {
       left_anchor_id: leftAnchorId, right_anchor_id: rightAnchorId,
@@ -161,6 +178,70 @@ export function compareM32WorldOrder(
     data_origin: "synthetic_in_memory_only",
     edit_controls_available: false,
   };
+}
+
+/** Only explicit active anchors constrain this strict interval. Free text is opaque. */
+export function inspectM32StrictWindow(
+  snapshot: M32ChronologyProjection,
+  expectedUniverseId: string,
+  lowerAnchorId: string,
+  eventAnchorId: string,
+  upperAnchorId: string,
+) {
+  const graph = activeGraph(snapshot, expectedUniverseId,
+    [lowerAnchorId, eventAnchorId, upperAnchorId]);
+  const start = compareInGraph(graph, lowerAnchorId, eventAnchorId);
+  const end = compareInGraph(graph, eventAnchorId, upperAnchorId);
+  if (start.relation === "before" && end.relation === "before") {
+    return { status: "confirmed" } as const;
+  }
+  // The bounds themselves may be reversed even when the event is disconnected.
+  const bounds = compareInGraph(graph, lowerAnchorId, upperAnchorId);
+  const conflict = [start, end, bounds]
+    .filter(pair => pair.relation === "same" || pair.relation === "after")
+    .sort((a, b) => a.witness.length - b.witness.length)[0];
+  return conflict
+    ? { status: "impossible", conflict } as const
+    : { status: "indeterminate" } as const;
+}
+
+function WitnessList({ steps }: { steps: readonly M32WitnessStep[] }): ReactElement {
+  return <ol>{steps.map(step => <li key={step.precedence_id}>
+    <code>{step.before_anchor_id}</code> avant <code>{step.after_anchor_id}</code>
+    {" — "}<code>{step.precedence_id}</code>
+    {" — motif : "}{step.human_reason}
+  </li>)}</ol>;
+}
+
+export function M32StrictWindowPreview({
+  snapshot, expectedUniverseId, lowerAnchorId, eventAnchorId, upperAnchorId,
+}: {
+  snapshot: M32ChronologyProjection;
+  expectedUniverseId: string;
+  lowerAnchorId: string;
+  eventAnchorId: string;
+  upperAnchorId: string;
+}): ReactElement {
+  let result: ReturnType<typeof inspectM32StrictWindow>;
+  try {
+    result = inspectM32StrictWindow(
+      snapshot, expectedUniverseId, lowerAnchorId, eventAnchorId, upperAnchorId,
+    );
+  } catch {
+    return <p role="alert">Vérification refusée. Vérifiez l’univers, les ancres et les relations actives.</p>;
+  }
+  return <section aria-label="Intervalle fictif en lecture seule">
+    <h2>Intervalle strict demandé</h2>
+    <p><code>{lowerAnchorId}</code> avant <code>{eventAnchorId}</code> avant <code>{upperAnchorId}</code></p>
+    {result.status === "impossible" ? <>
+      <p role="status">Intervalle strict impossible</p>
+      {result.conflict.relation === "same"
+        ? <p>La même ancre <code>{result.conflict.left_anchor_id}</code> occupe deux positions.</p>
+        : <WitnessList steps={result.conflict.witness} />}
+    </> : <p role="status">{result.status === "confirmed"
+      ? "Intervalle confirmé par les relations actives."
+      : "Ordre indéterminé. Les relations actives ne suffisent pas."}</p>}
+  </section>;
 }
 
 const descriptions: Record<M32WorldRelation, string> = {
@@ -207,11 +288,7 @@ export default function M32WorldOrderComparison({
       Ce témoin est illustratif et non une chronologie totale.</p>
     {value.witness.length ? <section aria-label="Justification des précédences">
       <h3>Relations humaines justificatives</h3>
-      <ol>{value.witness.map(step => <li key={step.precedence_id}>
-        <code>{step.before_anchor_id}</code> avant <code>{step.after_anchor_id}</code>
-        {" — "}<code>{step.precedence_id}</code>
-        {" — motif : "}{step.human_reason}
-      </li>)}</ol>
+      <WitnessList steps={value.witness} />
     </section> : <p>Aucune chaîne de précédences n’est inventée.</p>}
     <p>La liste n’établit aucun ordre total ni calendrier grégorien.</p>
     <p>Les anciennes assertions sont consultables ailleurs mais ne servent pas

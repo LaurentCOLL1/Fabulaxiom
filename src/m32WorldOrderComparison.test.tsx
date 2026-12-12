@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import M32WorldOrderComparison, {
-  compareM32WorldOrder,
+  compareM32WorldOrder, M32StrictWindowPreview,
 } from "./M32WorldOrderComparison";
 import type { M32ChronologyProjection } from "./M32ChronologyPreview";
 
@@ -39,6 +39,12 @@ function view(snapshot: M32ChronologyProjection | null = original, left="A",
     leftAnchorId: left, rightAnchorId: right,
   }));
 }
+function windowView(lowerAnchorId: string, eventAnchorId: string, upperAnchorId: string,
+  snapshot: M32ChronologyProjection = original): string {
+  return renderToStaticMarkup(createElement(M32StrictWindowPreview, {
+    expectedUniverseId: "world-a", snapshot, lowerAnchorId, eventAnchorId, upperAnchorId,
+  }));
+}
 const addedEdge = (before: string, after: string, id: string) => ({
   id, universe_id: "world-a", before_anchor_id: before, after_anchor_id: after,
   status: "current" as const, reason: "Motif inventé",
@@ -49,12 +55,26 @@ describe("M3.2 invented world-order comparison, no production source", () => {
     const v = read(original, "A", "B");
     expect(v.relation).toBe("before");
     expect(v.witness.map(x => x.precedence_id)).toEqual(["human-1"]);
+    for (const [html, edge] of [
+      [windowView("B", "A", "C"), "human-1"],
+      [windowView("A", "C", "B"), "human-2"],
+    ]) {
+      expect(html).toContain("Intervalle strict impossible");
+      expect(html).toContain(edge);
+    }
   });
   it("proves transitive before with a human edge-by-edge witness", () => {
     const v = read();
     expect(v.relation).toBe("before");
     expect(v.witness.map(x => x.precedence_id)).toEqual(["human-1", "human-2"]);
     expect(v.witness.map(x => x.human_reason)).toEqual(["Raison 1", "Raison 2"]);
+    const bytes = JSON.stringify(original);
+    expect(windowView("A", "B", "C")).toContain("Intervalle confirmé");
+    const html = windowView("C", "D", "A");
+    expect(html).toContain("Intervalle strict impossible");
+    expect(html).toMatch(/human-1.*Raison 1.*human-2.*Raison 2/);
+    expect(html).not.toContain("<button");
+    expect(JSON.stringify(original)).toBe(bytes);
   });
   it("returns after with the witness still oriented before to after", () => {
     const v = read(original, "C", "A");
@@ -64,6 +84,9 @@ describe("M3.2 invented world-order comparison, no production source", () => {
   });
   it("identical current ID returns same without invented precedence", () => {
     expect(read(original, "B", "B")).toMatchObject({ relation: "same", witness: [] });
+    const html = windowView("A", "A", "C");
+    expect(html).toContain("La même ancre");
+    expect(html).not.toContain("<ol>");
   });
   it("declares disconnected events incomparable, never false calendar order", () => {
     expect(read(original, "C", "E")).toMatchObject({
@@ -72,10 +95,18 @@ describe("M3.2 invented world-order comparison, no production source", () => {
   });
   it("never promotes a revoked old edge into the current graph", () => {
     expect(read(original, "A", "D").relation).toBe("incomparable");
+    const html = windowView("A", "D", "C");
+    expect(html).toContain("Ordre indéterminé");
+    expect(html).not.toContain("Ancienne raison");
   });
   it("never compares a revoked source ID, including with itself", () => {
     expect(() => read(original, "past", "past")).toThrow();
     expect(() => read(original, "A", "past")).toThrow();
+    for (const id of ["past", "absent"]) {
+      const html = windowView("C", id, "A");
+      expect(html).toContain("Vérification refusée");
+      expect(html).not.toContain("Raison 1");
+    }
   });
   it("refuses a relation labeled current that points at historical source", () => {
     const bad = { ...original, precedences: [...original.precedences,
@@ -94,6 +125,7 @@ describe("M3.2 invented world-order comparison, no production source", () => {
       addedEdge("D", "E", "de"), addedEdge("E", "D", "ed")],
     };
     expect(() => read(bad)).toThrow(/cycle/);
+    expect(windowView("A", "B", "C", bad)).toContain("Vérification refusée");
   });
   it("refuses duplicated active endpoint pairs with different edge IDs", () => {
     const bad = { ...original, precedences: [...original.precedences,
