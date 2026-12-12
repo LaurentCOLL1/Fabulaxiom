@@ -17,6 +17,7 @@ from m32_082_closure_contract import qualification_082
 from m32_081_closure_contract import qualification_081
 from m32_059_closure_contract import qualification_059
 from m32_061_closure_contract import qualification_061
+from m32_053_closure_contract import qualification_053
 
 ROOT = Path(__file__).resolve().parents[1]
 MASTER = ROOT / "docs/continuity/M3_2_COMPLETION_MASTER_CHECKLIST_20261109.md"
@@ -52,7 +53,7 @@ class M32MasterChecklistContract(unittest.TestCase):
             with self.subTest(task=m.group(2)):
                 self.assertIn("**Preuve de clôture :**", entry)
                 self.assertIn("**Acquis", entry)
-                self.assertRegex(entry, r"2026-12-\d{2}" if m.group(2) in ("M32-050", "M32-007", "M32-101", "M32-066", "M32-065", "M32-063", "M32-055", "M32-057", "M32-056", "M32-062", "M32-080", "M32-082", "M32-081", "M32-059", "M32-061") else r"2026-11-\d{2}")
+                self.assertRegex(entry, r"2026-12-\d{2}" if m.group(2) in ("M32-050", "M32-007", "M32-101", "M32-066", "M32-065", "M32-063", "M32-055", "M32-057", "M32-056", "M32-062", "M32-080", "M32-082", "M32-081", "M32-059", "M32-061", "M32-053") else r"2026-11-\d{2}")
                 self.assertRegex(entry, r"[0-9a-f]{40}")
                 self.assertRegex(entry, r"#[0-9]{7,}")
 
@@ -228,25 +229,44 @@ def guard_dated_status(short, entry, leads, checklist):
             if not all(token in lead for token in (proof["audit_blob"], f"#{proof['journal_final']}", "FUTURE_POSTMAIN_REQUIRED")):
                 raise ValueError("STOP M32-101 candidate lead drift " + path)
     elif phase in ("M32_061_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED",
-                   "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_061"):
+                   "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_061",
+                   "M32_053_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"):
         qualified = phase == "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_061"
-        if qualified:
+        calendar_candidate = phase == "M32_053_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
+        if qualified or calendar_candidate:
             terminal = {
                 "sha": "80f500097bb7c7acd145fa0477901916d832b547",
                 "run": 48866465845, "job": 150271011468,
                 "status": "COMPLETED_SUCCESS_EXACT_MAIN", "journal": 7634895217,
             }
-            if (entry.get("m32_061_qualified_postmain") != terminal
-                    or entry.get("parent_main") != terminal["sha"]
+            if entry.get("m32_061_qualified_postmain") != terminal:
+                raise ValueError("STOP M32-061 qualified phase promotion")
+            if qualified and (
+                    entry.get("parent_main") != terminal["sha"]
                     or entry.get("parent_postmain_run") != terminal["run"]
                     or entry.get("parent_postmain_job") != terminal["job"]
                     or entry.get("issue38_comment") != terminal["journal"]
                     or entry.get("m32_053_status") != "OPEN_NOT_ACCEPTED"
                     or "- [ ] **M32-053**" not in checklist):
                 raise ValueError("STOP M32-061 qualified phase promotion")
+            if calendar_candidate:
+                calendar = qualification_053(checklist)
+                if (calendar is None or entry.get("m32_053_calendar_qualification") != calendar
+                        or entry.get("m32_053_status") != "CLOSED_SCOPED_CANDIDATE"
+                        or entry.get("m32_053_native_writer_proven") is not False
+                        or entry.get("parent_main") != calendar["postmain_sha"]
+                        or entry.get("parent_postmain_run") != calendar["postmain_run"]
+                        or entry.get("parent_postmain_job") != calendar["postmain_job"]
+                        or entry.get("issue38_comment") != calendar["journal_comment"]):
+                    raise ValueError("STOP M32-053 candidate phase promotion")
             for path, lead in leads.items():
+                if calendar_candidate and not all(token in lead for token in (
+                        calendar["scope"], calendar["report_blob"], f"#{calendar['journal_comment']}",
+                        f"#{calendar['postmain_job']}", "M32-053 [x] scoped candidate")):
+                    raise ValueError("STOP M32-053 candidate lead drift " + path)
                 if not all(token in lead for token in ("M32-061 [x] scoped qualifiée",
-                        "#7634895217", "#150271011468", "M32-053 reste ouverte")):
+                        "#7634895217", "#150271011468",
+                        "M32-053 reste ouverte" if qualified else "NO_CALENDAR_MAPPING")):
                     raise ValueError("STOP M32-061 qualified lead drift " + path)
         elif "m32_061_qualified_postmain" in entry:
             raise ValueError("STOP M32-061 candidate phase promotion")
@@ -259,7 +279,7 @@ def guard_dated_status(short, entry, leads, checklist):
                 or entry.get("postmain_required") is not True
                 or any(entry.get(k) is not False for k in ("historical_execution", "semantic_equivalence", "runtime_admitted", "old_pr35_admitted", "old_pr215_admitted", "m32_066_accepted", "m32_092_scanner_verified"))
                 or (closed, entry.get("main_closed"), entry.get("main_open")) != (
-                    (36, 36, 68) if qualified else (36, 35, 69))
+                    (37, 36, 68) if calendar_candidate else (36, 36, 68) if qualified else (36, 35, 69))
                 or observed != {"sha":"d551c45e1962494ccc2c1a026fdd8fc0edd1e4d5", "run":47711088699, "job":146276664556, "status":"COMPLETED_SUCCESS_EXACT_MAIN", "journal":7466615665}
                 or entry.get("m32_101_postmain_qualification") != proof
                 or entry.get("m32_007_qualified_postmain") != {"sha":"17e3278fe57f690836cdccfae279a79171fa9727", "run":47646285946, "job":146071876843, "status":"COMPLETED_SUCCESS_EXACT_MAIN", "journal":7457248051}
@@ -815,7 +835,7 @@ class M32DatedStatusTruth(unittest.TestCase):
         sha,run,closed=guard_dated_status(self.short,self.entry,self.leads,self.checklist)
         self.assertRegex(sha,r"^[0-9a-f]{40}$")
         self.assertGreater(run,0)
-        self.assertEqual(closed,21 + int(qualification(self.checklist) is not None) + int(qualification_007(self.checklist) is not None) + int(qualification_101(self.checklist) is not None) + int(qualification_066(self.checklist) is not None) + int(qualification_065(self.checklist) is not None) + int(qualification_063(self.checklist) is not None) + int(qualification_055(self.checklist) is not None) + int(qualification_057(self.checklist) is not None) + int(qualification_056(self.checklist) is not None) + int(qualification_062(self.checklist) is not None) + int(qualification_080(self.checklist) is not None) + int(qualification_082(self.checklist) is not None) + int(qualification_081(self.checklist) is not None) + int(qualification_059(self.checklist) is not None) + int(qualification_061(self.checklist) is not None))
+        self.assertEqual(closed,21 + int(qualification(self.checklist) is not None) + int(qualification_007(self.checklist) is not None) + int(qualification_101(self.checklist) is not None) + int(qualification_066(self.checklist) is not None) + int(qualification_065(self.checklist) is not None) + int(qualification_063(self.checklist) is not None) + int(qualification_055(self.checklist) is not None) + int(qualification_057(self.checklist) is not None) + int(qualification_056(self.checklist) is not None) + int(qualification_062(self.checklist) is not None) + int(qualification_080(self.checklist) is not None) + int(qualification_082(self.checklist) is not None) + int(qualification_081(self.checklist) is not None) + int(qualification_059(self.checklist) is not None) + int(qualification_061(self.checklist) is not None) + int(qualification_053(self.checklist) is not None))
 
     def test_23_scoped_candidate_phase_requires_exact_proof_and_pending_final_ci(self):
         scoped = "SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
@@ -845,7 +865,7 @@ class M32DatedStatusTruth(unittest.TestCase):
     def test_24_m32_007_candidate_requires_proof_and_final_ci(self):
         phase = "M32_007_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
         if self.entry.get("current_phase") != phase:
-            self.assertIn(self.entry.get("current_phase"), ("SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_007", "M32_101_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_101", "M32_066_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_065_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_063_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_055_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_057_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_056_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_062_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_080_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_082_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_081_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_059_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_061_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_061"))
+            self.assertIn(self.entry.get("current_phase"), ("SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_007", "M32_101_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_101", "M32_066_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_065_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_063_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_055_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_057_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_056_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_062_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_080_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_082_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_081_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_059_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_061_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_061", "M32_053_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"))
             guard_dated_status(self.short, self.entry, self.leads, self.checklist)
             for patch in ({"m32_007_qualified_postmain": None}, {"main_closed": 22}, {"runtime_admitted": True},
                           {"current_phase": phase}, {"requirement_acceptance": True}):
