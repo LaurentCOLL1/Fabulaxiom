@@ -6,11 +6,11 @@
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 39,
-  "open_not_accepted": 65,
+  "closed_scoped": 38,
+  "open_not_accepted": 66,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 6,
-    "DATA_AND_CHRONOLOGY": 4,
+    "DATA_AND_CHRONOLOGY": 5,
     "EVIDENCE_AND_TESTS": 12,
     "G2_TO_G6": 10,
     "GH_PROTOCOL": 1,
@@ -20,7 +20,7 @@
   },
   "gate_open_counts": {
     "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
-    "RUNTIME_NOT_ADMITTED": 19,
+    "RUNTIME_NOT_ADMITTED": 20,
     "SCOPED_EVIDENCE_REQUIRED": 7
   },
   "closed_ids": [
@@ -40,7 +40,6 @@
     "M32-056",
     "M32-057",
     "M32-059",
-    "M32-060",
     "M32-061",
     "M32-062",
     "M32-063",
@@ -575,6 +574,18 @@
       "gate": "RUNTIME_NOT_ADMITTED",
       "verification_target": "src/m32WorldOrderComparison.test.tsx",
       "next_proof": "Détecter cycles, auto-lien, duplicata, contradictions, bornes impossibles ; afficher témoins directs sans réécriture de la chronologie.",
+      "accepted_evidence": "NONE_ACCEPTED",
+      "accepted_workflow_head_sha": null,
+      "accepted_workflow_run_id": null,
+      "accepted_job_id": null,
+      "accepted_operator_runtime": false
+    },
+    {
+      "id": "M32-060",
+      "track": "DATA_AND_CHRONOLOGY",
+      "gate": "RUNTIME_NOT_ADMITTED",
+      "verification_target": "tools/test_m32_parallel_documentary_audit.py",
+      "next_proof": "Mapping créé explicitement par auteur ; sans mapping = INDETERMINATE, jamais conversion automatique.",
       "accepted_evidence": "NONE_ACCEPTED",
       "accepted_workflow_head_sha": null,
       "accepted_workflow_run_id": null,

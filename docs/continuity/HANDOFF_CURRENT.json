@@ -1,17 +1,17 @@
 {
-  "m32_20261212_060_scoped_candidate_after_pr497": {
+  "m32_20261212_060_candidate_pending_postmain_after_pr498": {
     "date": "2026-12-12",
-    "parent_main": "e8a94850080886ed8c2b21ffba0e95868051cfd4",
-    "parent_pr": 497,
-    "source_ci_run": 48967332684,
-    "source_ci_head": "4c2aad409b90d026e62a445af732896c33f4354c",
+    "parent_main": "e5159bfecd9e7ac2b3947fdefd0bf3fcf02d8a8f",
+    "parent_pr": 498,
+    "source_ci_run": 48969260580,
+    "source_ci_head": "67bc4f8d3f9217dec103864ae278014c06e2d1d7",
     "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
-    "parent_postmain_run": 48968837468,
+    "parent_postmain_run": 48970724969,
     "parent_postmain_status": "PENDING_UNQUALIFIED",
     "attested_postmain_sha": null,
-    "parent_windows_job": 150609998000,
-    "parent_postmain_job": 150614770410,
-    "issue38_comment": 7650765638,
+    "parent_windows_job": 150616071583,
+    "parent_postmain_job": 150620690264,
+    "issue38_comment": 7651284476,
     "prior_failed_ci_runs": [
       47493335194,
       47370711799,
@@ -40,13 +40,13 @@
     "requirement_acceptance": false,
     "report": "M3_2_M32_101_POSTMAIN_COVERAGE_AUDIT_20261206.json",
     "checklist_total": 104,
-    "closed": 39,
-    "open": 65,
+    "closed": 38,
+    "open": 66,
     "gate": "IN_PROGRESS_NOT_ACCEPTED",
     "strategy": "PRODUCT_FIRST_PARALLEL_SAFETY",
-    "current_phase": "M32_060_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED",
-    "candidate_status": "M32_060_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED",
-    "candidate_ci_status": "NOT_RUN_UNQUALIFIED",
+    "current_phase": "M32_060_CANDIDATE_MERGED_POSTMAIN_PENDING",
+    "candidate_status": "M32_060_CANDIDATE_MERGED_POSTMAIN_PENDING",
+    "candidate_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
     "writer_admitted": false,
     "operator_accepted": false,
     "old_pr35_admitted": false,
@@ -545,9 +545,7 @@
     "qualified_closed": 38,
     "qualified_open": 66,
     "m32_079_status": "QUALIFIED_SCOPED",
-    "m32_060_status": "CLOSED_SCOPED_CANDIDATE",
-    "m32_060_scope": "RAM_ONLY_DIRECT_EXACT_DATE_PAIRS",
-    "m32_060_fixture_case": "m32_p2_fixture_chronology_service::tests::p2_preopened_fixture_service_preserves_historical_source_and_partial_order",
+    "m32_060_status": "MERGED_PENDING_POSTMAIN",
     "m32_079_qualified_postmain": {
       "sha": "be64a681125986a7491d73d6a06d2d34192140c7",
       "run": 48960001716,
@@ -557,7 +555,8 @@
     },
     "m32_058_status": "OPEN_NOT_ACCEPTED",
     "m32_058_scope": "SYNTHETIC_STRICT_ANCHOR_BOUNDS_ONLY",
-    "m32_060_mapping_qualification": {
+    "m32_060_native_writer_proven": false,
+    "m32_060_candidate": {
       "scope": "M32-060_DIRECT_CALENDAR_MAP_FIXTURE_SCOPED",
       "date": "2026-12-12",
       "workflow_date": "2026-12-12",
@@ -579,8 +578,7 @@
       "runtime_admission": false,
       "operator_acceptance": false,
       "candidate_ci_and_postmain_required": true
-    },
-    "m32_060_native_writer_proven": false
+    }
   },
   "m32_20261212_058_strict_window_after_pr496": {
     "date": "2026-12-12",
