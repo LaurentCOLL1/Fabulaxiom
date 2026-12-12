@@ -7,6 +7,7 @@
 
 use crate::{database, m32_manual_chronology as chronology};
 use rusqlite::{Connection, TransactionBehavior};
+use std::{cmp::Ordering, collections::HashMap};
 
 #[derive(Debug)]
 pub(crate) enum FixtureError {
@@ -88,6 +89,72 @@ pub(crate) struct FixtureSnapshot {
     pub precedences: Vec<chronology::ManualPrecedence>,
     pub current_anchor_ids: Vec<String>,
     pub current_precedence_ids: Vec<String>,
+}
+
+/// Direct, author-declared relations between exact dates in one immutable
+/// fixture view. Calendar names, label spelling and event edges imply no order.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum CalendarComparison {
+    Indeterminate,
+    Declared(Ordering),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct ExactDate<'a> {
+    universe: &'a str,
+    calendar: &'a str,
+    label: &'a str,
+}
+
+pub(crate) struct AuthorCalendarMap<'a> {
+    view: &'a FixtureSnapshot,
+    relations: HashMap<(ExactDate<'a>, ExactDate<'a>), Ordering>,
+}
+
+impl<'a> AuthorCalendarMap<'a> {
+    pub fn new(view: &'a FixtureSnapshot) -> Self {
+        Self { view, relations: HashMap::new() }
+    }
+
+    fn date(&self, id: &str) -> Option<ExactDate<'a>> {
+        let view = self.view;
+        if !view.current_anchor_ids.iter().any(|current| current == id) {
+            return None;
+        }
+        let anchor = view.anchors.iter().find(|a| a.id == id && a.time_kind == "exact")?;
+        let calendar = anchor.calendar_id.as_deref()?;
+        let label = anchor.exact_label.as_deref()?;
+        if label.trim().is_empty() || !view.calendars.iter().any(|c| {
+            c.id == calendar && c.universe_id == anchor.universe_id
+        }) {
+            return None;
+        }
+        Some(ExactDate { universe: &anchor.universe_id, calendar, label })
+    }
+
+    pub fn declare(&mut self, left: &str, right: &str, order: Ordering) -> Result<(), FixtureError> {
+        let (Some(a), Some(b)) = (self.date(left), self.date(right)) else {
+            return Err(FixtureError::Stop("two current exact dates required"));
+        };
+        if a.universe != b.universe || a.calendar == b.calendar {
+            return Err(FixtureError::Stop("distinct calendars in one universe required"));
+        }
+        if self.relations.contains_key(&(a, b)) || self.relations.contains_key(&(b, a)) {
+            return Err(FixtureError::Stop("calendar pair already declared for these dates"));
+        }
+        self.relations.insert((a, b), order);
+        Ok(())
+    }
+
+    pub fn compare(&self, left: &str, right: &str) -> CalendarComparison {
+        let (Some(a), Some(b)) = (self.date(left), self.date(right)) else {
+            return CalendarComparison::Indeterminate;
+        };
+        // Reverse only the explicit relation. Never interpolate other dates.
+        self.relations.get(&(a, b)).copied()
+            .or_else(|| self.relations.get(&(b, a)).map(|order| order.reverse()))
+            .map_or(CalendarComparison::Indeterminate, CalendarComparison::Declared)
+    }
 }
 
 pub(crate) struct FixtureChronologyService<'a> {
@@ -466,6 +533,35 @@ mod tests {
                 id: "cal3".into(), universe_id: "u2".into(),
                 name: "Marées".into(), definition_text: "Sept lunes par marée".into(),
             }]);
+
+            // The same label in another calendar carries no implied equivalence.
+            let mut third = first;
+            third.id = "a3";
+            third.calendar_id = Some("cal1");
+            service.create_anchor_with_optional_relation(third, None).unwrap();
+            let mut fourth = third;
+            fourth.id = "a4";
+            fourth.exact_label = Some("Un autre jour");
+            service.create_anchor_with_optional_relation(fourth, None).unwrap();
+            let dates = service.snapshot("u1").unwrap();
+            let mut mapping = AuthorCalendarMap::new(&dates);
+            use super::CalendarComparison::{Declared, Indeterminate};
+            assert_eq!(mapping.compare("a1", "a3"), Indeterminate);
+            assert!(mapping.declare("a1", "a2", Ordering::Equal).is_err());
+            assert!(mapping.declare("a3", "a4", Ordering::Less).is_err());
+            mapping.declare("a1", "a3", Ordering::Greater).unwrap();
+            assert_eq!(mapping.compare("a3", "a1"), Declared(Ordering::Less));
+            assert!(mapping.declare("a3", "a1", Ordering::Equal).is_err());
+            assert_eq!(mapping.compare("a1", "a3"), Declared(Ordering::Greater));
+            assert_eq!(mapping.compare("a1", "a4"), Indeterminate);
+            assert_eq!(mapping.compare("a1", "a2"), Indeterminate);
+            let mut foreign = AuthorCalendarMap::new(&other);
+            assert!(foreign.declare("a1", "a3", Ordering::Equal).is_err());
+            assert_eq!(foreign.compare("a1", "a3"), Indeterminate);
+            let after = service.snapshot("u1").unwrap();
+            assert_eq!(after.anchors, dates.anchors);
+            assert_eq!(after.precedences, dates.precedences);
+            assert_eq!(AuthorCalendarMap::new(&after).compare("a1", "a3"), Indeterminate);
         }
         let head: String = db.query_row(
             "SELECT revision_id FROM scene_revision_heads WHERE scene_id='s2'",
