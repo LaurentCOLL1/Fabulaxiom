@@ -236,14 +236,15 @@ def guard_dated_status(short, entry, leads, checklist):
                    "M32_079_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED",
                    "M32_060_CALENDAR_MAP_FIXTURE_HEAD_CI_REQUIRED",
                    "M32_058_STRICT_WINDOW_FIXTURE_HEAD_CI_REQUIRED",
-                   "M32_060_CANDIDATE_MERGED_POSTMAIN_PENDING"):
+                   "M32_060_CANDIDATE_MERGED_POSTMAIN_PENDING", "M32_060_CANDIDATE_AFTER_PARENT_POSTMAIN_NEW_HEAD_CI_REQUIRED"):
         qualified = phase == "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_061"
         calendar_candidate = phase == "M32_053_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
         temporal_candidate = phase == "M32_079_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
         mapping_candidate = phase == "M32_060_CALENDAR_MAP_FIXTURE_HEAD_CI_REQUIRED"
         mapping_closure = phase == "M32_060_CANDIDATE_MERGED_POSTMAIN_PENDING"
+        mapping_ready = phase == "M32_060_CANDIDATE_AFTER_PARENT_POSTMAIN_NEW_HEAD_CI_REQUIRED"
         window_candidate = phase == "M32_058_STRICT_WINDOW_FIXTURE_HEAD_CI_REQUIRED"
-        if qualified or calendar_candidate or temporal_candidate or mapping_candidate or window_candidate or mapping_closure:
+        if qualified or calendar_candidate or temporal_candidate or mapping_candidate or window_candidate or mapping_closure or mapping_ready:
             terminal = {
                 "sha": "80f500097bb7c7acd145fa0477901916d832b547",
                 "run": 48866465845, "job": 150271011468,
@@ -269,7 +270,7 @@ def guard_dated_status(short, entry, leads, checklist):
                         or entry.get("parent_postmain_job") != calendar["postmain_job"]
                         or entry.get("issue38_comment") != calendar["journal_comment"]):
                     raise ValueError("STOP M32-053 candidate phase promotion")
-            if temporal_candidate or mapping_candidate or window_candidate or mapping_closure:
+            if temporal_candidate or mapping_candidate or window_candidate or mapping_closure or mapping_ready:
                 calendar = qualification_053(checklist)
                 temporal = qualification_079(checklist)
                 postmain = {
@@ -313,6 +314,26 @@ def guard_dated_status(short, entry, leads, checklist):
                             or "- [ ] **M32-058**" not in checklist
                             or (entry.get("qualified_closed"), entry.get("qualified_open")) != (38, 66)):
                         raise ValueError("STOP M32-060 candidate qualified-count drift")
+                elif mapping_ready:
+                    parent = {"sha": "e5159bfecd9e7ac2b3947fdefd0bf3fcf02d8a8f", "run": 48970724969,
+                              "job": 150620690264, "status": "COMPLETED_SUCCESS_EXACT_MAIN", "journal": 7651402576}
+                    qualified_079 = {
+                        "sha": "be64a681125986a7491d73d6a06d2d34192140c7", "run": 48960001716,
+                        "job": 150586760113, "status": "COMPLETED_SUCCESS_EXACT_MAIN", "journal": 7650431272,
+                    }
+                    mapping = qualification_060(checklist)
+                    if (mapping is None or entry.get("m32_060_mapping_qualification") != mapping
+                            or entry.get("m32_060_status") != "CLOSED_SCOPED_CANDIDATE"
+                            or entry.get("m32_060_native_writer_proven") is not False
+                            or "m32_060_qualified_postmain" in entry
+                            or entry.get("candidate_ci_status") != "NOT_RUN_UNQUALIFIED"):
+                        raise ValueError("STOP M32-060 ready candidate drift")
+                    if (entry.get("m32_079_qualified_postmain") != qualified_079
+                            or entry.get("m32_079_status") != "QUALIFIED_SCOPED"
+                            or entry.get("m32_058_status") != "OPEN_NOT_ACCEPTED"
+                            or "- [ ] **M32-058**" not in checklist
+                            or (entry.get("qualified_closed"), entry.get("qualified_open")) != (38, 66)):
+                        raise ValueError("STOP M32-060 ready candidate count drift")
                 elif window_candidate:
                     parent = {
                         "sha": "e5159bfecd9e7ac2b3947fdefd0bf3fcf02d8a8f", "run": 48970724969,
@@ -355,6 +376,12 @@ def guard_dated_status(short, entry, leads, checklist):
                         "M32-060 ouverte", "M32-079 en attente de qualification",
                         f"#{parent['journal']}", f"#{parent['job']}", "PENDING_UNQUALIFIED")):
                     raise ValueError("STOP M32-060 candidate lead drift " + path)
+                if mapping_ready and not all(token in lead for token in (
+                        "M32-060 [x] scoped candidate", "M32-060_DIRECT_CALENDAR_MAP_FIXTURE_SCOPED",
+                        "64225c7ac227c10b4ab00c4ab4488bad3a570979", "839aa525573a99194103c077c60c7d87ac2b8dda",
+                        "#48966665451", "#150607879633", "#48970724969", "#150620690264", "#7651402576",
+                        "postmain #48970724969 PASS", "UNMAPPED_INDETERMINATE", "NO_IMPLICIT_CONVERSION")):
+                    raise ValueError("STOP M32-060 ready candidate lead drift " + path)
                 if mapping_closure and not all(token in lead for token in (
                         "M32-060 reste ouverte", mapping["scope"], mapping["source_blob"], mapping["report_blob"],
                         f"#{mapping['postmain_run']}", f"#{mapping['postmain_job']}",
@@ -392,7 +419,7 @@ def guard_dated_status(short, entry, leads, checklist):
                 or entry.get("postmain_required") is not True
                 or any(entry.get(k) is not False for k in ("historical_execution", "semantic_equivalence", "runtime_admitted", "old_pr35_admitted", "old_pr215_admitted", "m32_066_accepted", "m32_092_scanner_verified"))
                 or (closed, entry.get("main_closed"), entry.get("main_open")) != (
-                    (38, 38, 66) if (mapping_closure or mapping_candidate or window_candidate) else (38, 37, 67) if temporal_candidate
+                    (39, 38, 66) if mapping_ready else (38, 38, 66) if (mapping_closure or mapping_candidate or window_candidate) else (38, 37, 67) if temporal_candidate
                     else (37, 36, 68) if calendar_candidate
                     else (36, 36, 68) if qualified else (36, 35, 69))
                 or observed != {"sha":"d551c45e1962494ccc2c1a026fdd8fc0edd1e4d5", "run":47711088699, "job":146276664556, "status":"COMPLETED_SUCCESS_EXACT_MAIN", "journal":7466615665}

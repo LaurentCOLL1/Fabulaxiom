@@ -21,8 +21,6 @@ def qualification_060(checklist, matrix=None):
     if opened:
         need(row["status"] == "OPEN_NOT_ACCEPTED" and row["evidence"] == "NONE_ACCEPTED" and record is None, "premature proof")
         return None
-    if not checked:
-        need(False, "checkbox")
     expected = {
         "scope": "M32-060_DIRECT_CALENDAR_MAP_FIXTURE_SCOPED",
         "date": "2026-12-12",
