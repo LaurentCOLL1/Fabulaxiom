@@ -1,6 +1,6 @@
 import { compareM32WorldOrder } from "./M32WorldOrderComparison";
 import { decodeM32ChronologyProjection, type M32AnchorProjection,
-  type M32ChronologyProjection, type M32TimeKind } from "./M32ChronologyPreview";
+  type M32ChronologyProjection, type M32SceneNarration, type M32TimeKind } from "./M32ChronologyPreview";
 
 /** Fiction-only draft reducer. NEVER persisted, no original DB or Tauri IPC. */
 export type FictionalTimeInput = Readonly<{
@@ -315,6 +315,57 @@ export function revokeFictionalPrecedence(
   });
 }
 
+/** An explicit reader disclosure in an invented novel, separate from the event's scene. */
+export type FictionalReaderDisclosure = Readonly<{
+  universe_id: string;
+  subject_scene_id: string;
+  reveal_scene_id: string;
+}>;
+type ReaderOrder = "not_authored" | "indeterminate" | "blocked" | "before" | "after" | "same_scene";
+
+function manuscriptPosition(first: M32SceneNarration, second: M32SceneNarration): number {
+  return first.chapter_order === second.chapter_order
+    ? first.scene_order - second.scene_order : first.chapter_order - second.chapter_order;
+}
+
+const unassignedReveal = {
+  reader: "not_authored" as const,
+  reader_reason: "Révélation au lecteur : non renseignée (lecture seule).",
+};
+
+function compareReaderDisclosures(
+  snapshot: M32ChronologyProjection, first: M32SceneNarration, second: M32SceneNarration,
+  disclosures: readonly FictionalReaderDisclosure[],
+): Pick<FictionalThreeOrdersPreview, "reader" | "reader_reason"> {
+  const blocked = { reader: "blocked" as const,
+    reader_reason: "Révélation refusée : déclarations de scène invalides, étrangères ou dupliquées." };
+  if (!Array.isArray(disclosures) || disclosures.length > snapshot.narration.length) return blocked;
+  if (!disclosures.length) return unassignedReveal;
+  const scenes = new Map(snapshot.narration.map(scene => [scene.scene_id, scene]));
+  const locations = new Map<string, M32SceneNarration>();
+  for (const disclosure of disclosures) {
+    if (!disclosure || disclosure.universe_id !== snapshot.universe_id) return blocked;
+    const subject = scenes.get(disclosure.subject_scene_id);
+    const location = scenes.get(disclosure.reveal_scene_id);
+    if (!subject || !location || subject.novel_id !== location.novel_id ||
+        locations.has(subject.scene_id)) return blocked;
+    locations.set(subject.scene_id, location);
+  }
+  const a = locations.get(first.scene_id);
+  const b = locations.get(second.scene_id);
+  if (!a || !b) return { reader: "indeterminate",
+    reader_reason: "Révélation indéterminée : une déclaration explicite est requise pour chaque scène." };
+  if (a.novel_id !== b.novel_id) return { reader: "indeterminate",
+    reader_reason: "Révélation indéterminée entre romans distincts." };
+  if (a.scene_id === b.scene_id) return { reader: "same_scene",
+    reader_reason: `Les deux révélations sont déclarées dans la scène « ${a.scene_title} » (${a.scene_id}).` };
+  const order = manuscriptPosition(a, b);
+  if (order === 0) return { reader: "indeterminate",
+    reader_reason: "Révélation indéterminée : les deux scènes de révélation occupent la même position." };
+  return { reader: order < 0 ? "before" : "after",
+    reader_reason: `La première révélation (« ${a.scene_title} ») survient ${order < 0 ? "avant" : "après"} la seconde (« ${b.scene_title} »), selon les scènes déclarées.` };
+}
+
 /** Read-only explanation of three independent coordinates in an invented manuscript.
  * Chapter/scene position is comparable only within the SAME novel.
  * It never proves an event's world time, calendar conversion or reader reveal.
@@ -325,26 +376,29 @@ export type FictionalThreeOrdersPreview = Readonly<{
     "separate_novels" | "indeterminate";
   narration_reason: string;
   world_reason: string;
+  reader: ReaderOrder;
   reader_reason: string;
 }>;
 export function previewFictionalThreeOrders(
   d: FictionalDraft, firstId: string, secondId: string,
+  disclosures: readonly FictionalReaderDisclosure[] = [],
 ): FictionalThreeOrdersPreview {
   inspectFictionalDraft(d);
-  const common = {
+  const base = {
     world_reason: "Chronologie du monde : indéterminée par ces positions de manuscrit.",
-    reader_reason: "Révélation au lecteur : non renseignée (lecture seule).",
+    ...unassignedReveal,
   };
   if (!firstId || !secondId) return {
-    ...common, verdict: "unselected", narration: "unselected",
+    ...base, verdict: "unselected", narration: "unselected",
     narration_reason: "Choisir deux scènes fictives.",
   };
   const first = d.snapshot.narration.find(s => s.scene_id === firstId);
   const second = d.snapshot.narration.find(s => s.scene_id === secondId);
   if (!first || !second) return {
-    ...common, verdict: "blocked", narration: "indeterminate",
+    ...base, verdict: "blocked", narration: "indeterminate",
     narration_reason: "Scène inconnue ou étrangère : comparaison refusée.",
   };
+  const common = { ...base, ...compareReaderDisclosures(d.snapshot, first, second, disclosures) };
   if (first.scene_id === second.scene_id) return {
     ...common, verdict: "allowed", narration: "same_scene",
     narration_reason: "Même scène du manuscrit, aucun événement différent déduit.",
@@ -353,9 +407,7 @@ export function previewFictionalThreeOrders(
     ...common, verdict: "allowed", narration: "separate_novels",
     narration_reason: "Ordre de narration indéterminé entre romans distincts.",
   };
-  const a = [first.chapter_order, first.scene_order];
-  const b = [second.chapter_order, second.scene_order];
-  const comparison = a[0] === b[0] ? a[1] - b[1] : a[0] - b[0];
+  const comparison = manuscriptPosition(first, second);
   return comparison === 0 ? {
     ...common, verdict: "allowed", narration: "indeterminate",
     narration_reason: "Même position déclarée pour deux scènes distinctes : ordre indéterminé.",

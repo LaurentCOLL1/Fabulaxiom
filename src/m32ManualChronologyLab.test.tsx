@@ -327,6 +327,31 @@ describe("M3.2 manually authored fictional-only chronology laboratory", () => {
     expect(reverse.narration).toBe("after");
     expect(forward.world_reason).toContain("indéterminée");
     expect(forward.reader_reason).toContain("non renseignée");
+
+    const reveal = { ...added, scene_id: "s-reveal", scene_title: "Révélation tardive", scene_order: 4 };
+    const revision = { ...history[0], scene_id: added.scene_id, revision_id: "fiction-revision-flashback" };
+    const withScenes = startDraft({ ...invented,
+      narration: [...invented.narration, added, reveal] }, [...history, revision]);
+    const anchored = createFictionalAnchor(withScenes, {
+      ...unknown, source_scene_id: added.scene_id, source_revision_id: revision.revision_id,
+    });
+    const flashback = createFictionalPrecedence(anchored, "fiction-draft-0001", "A", "Flashback explicite");
+    const declarations = [first, added].map(scene => ({
+      universe_id: invented.universe_id, subject_scene_id: scene.scene_id, reveal_scene_id: reveal.scene_id,
+    }));
+    const before = JSON.stringify({ flashback, declarations });
+    const world = previewFictionalSceneRevisionWorldOrder(flashback, first.scene_id,
+      history[0].revision_id, added.scene_id, revision.revision_id);
+    expect(world.relation).toBe("after");
+    const result = previewFictionalThreeOrders(flashback, first.scene_id, added.scene_id, declarations);
+    expect(result.narration).toBe("before");
+    expect(result.reader).toBe("same_scene");
+    expect(result.reader_reason).toContain("Révélation tardive");
+    expect(previewFictionalThreeOrders(flashback, first.scene_id, added.scene_id,
+      [declarations[0], { ...declarations[1], reveal_scene_id: added.scene_id }]).reader).toBe("after");
+    expect(previewFictionalThreeOrders(flashback, first.scene_id, added.scene_id,
+      [declarations[0]]).reader).toBe("indeterminate");
+    expect(JSON.stringify({ flashback, declarations })).toBe(before);
   });
   it("38 rejects inferred global manuscript order between fictional novels", () => {
     const d = startFictionalDraft(invented);
@@ -344,6 +369,14 @@ describe("M3.2 manually authored fictional-only chronology laboratory", () => {
     const d = startFictionalDraft(invented);
     expect(previewFictionalThreeOrders(d, "", "s-one").verdict).toBe("unselected");
     expect(previewFictionalThreeOrders(d, "missing", "s-one").verdict).toBe("blocked");
+    const local = { universe_id: "fiction-one", subject_scene_id: "s-one", reveal_scene_id: "s-one" };
+    for (const disclosures of [[local, local], [{ ...local, universe_id: "foreign-world" }],
+      [{ ...local, reveal_scene_id: "missing" }], [{ ...local, reveal_scene_id: "s-two" }]]) {
+      const result = previewFictionalThreeOrders(d, "s-one", "s-two", disclosures);
+      expect(result.reader).toBe("blocked");
+      expect(result.reader_reason).not.toContain("foreign-world");
+      expect(result.narration).toBe("separate_novels");
+    }
     expect(d.audit).toHaveLength(0);
   });
   it("41 does not invent ordering for same-position scenes in one novel", () => {
