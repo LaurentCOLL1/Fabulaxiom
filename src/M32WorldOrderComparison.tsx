@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import {
   decodeM32ChronologyProjection, compareM32IdentityScalars,
+  M32ActivePrecedenceConflict,
   type M32ChronologyProjection,
   type M32PrecedenceProjection,
 } from "./M32ChronologyPreview";
@@ -213,6 +214,21 @@ function WitnessList({ steps }: { steps: readonly M32WitnessStep[] }): ReactElem
   </li>)}</ol>;
 }
 
+function GraphConflictDetails({ conflict }: { conflict: M32ActivePrecedenceConflict }): ReactElement {
+  const reason = {
+    self_link: "Une relation active relie une ancre à elle-même.",
+    duplicate_pair: "Deux relations actives relient les mêmes ancres dans le même sens.",
+    cycle: "Les relations actives suivantes forment un cycle.",
+  }[conflict.kind];
+  return <>
+    <p>{reason}</p>
+    <ol aria-label="Relations actives en conflit">{conflict.relations.map(edge => <li key={edge.id}>
+      <code>{edge.before_anchor_id}</code> avant <code>{edge.after_anchor_id}</code>
+      {" — "}<code>{edge.id}</code>
+    </li>)}</ol>
+  </>;
+}
+
 export function M32StrictWindowPreview({
   snapshot, expectedUniverseId, lowerAnchorId, eventAnchorId, upperAnchorId,
 }: {
@@ -227,7 +243,13 @@ export function M32StrictWindowPreview({
     result = inspectM32StrictWindow(
       snapshot, expectedUniverseId, lowerAnchorId, eventAnchorId, upperAnchorId,
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof M32ActivePrecedenceConflict) {
+      return <section role="alert" aria-label="Vérification d’intervalle refusée">
+        <h2>Vérification refusée</h2>
+        <GraphConflictDetails conflict={error} />
+      </section>;
+    }
     return <p role="alert">Vérification refusée. Vérifiez l’univers, les ancres et les relations actives.</p>;
   }
   return <section aria-label="Intervalle fictif en lecture seule">
@@ -270,10 +292,12 @@ export default function M32WorldOrderComparison({
     value = compareM32WorldOrder(
       snapshot, expectedUniverseId, leftAnchorId, rightAnchorId,
     );
-  } catch {
+  } catch (error) {
     return <section role="alert" aria-label="Comparaison M3.2 refusée">
       <h2>Comparaison refusée</h2>
-      <p>Univers, sources ou précédences non qualifiés. Aucune conclusion affichée.</p>
+      {error instanceof M32ActivePrecedenceConflict
+        ? <GraphConflictDetails conflict={error} />
+        : <p>Univers, sources ou précédences non qualifiés. Aucune conclusion affichée.</p>}
     </section>;
   }
   return <section aria-label="Comparaison M3.2 isolée">

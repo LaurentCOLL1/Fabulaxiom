@@ -122,16 +122,35 @@ describe("M3.2 invented world-order comparison, no production source", () => {
   });
   it("refuses an unrelated active cycle, rather than exposing partial proof", () => {
     const bad = { ...original, precedences: [...original.precedences,
-      addedEdge("D", "E", "de"), addedEdge("E", "D", "ed")],
+      addedEdge("D", "E", "de"), addedEdge("E", "D", "ed"),
+      addedEdge("E", "A", "tail-not-in-cycle")],
     };
     expect(() => read(bad)).toThrow(/cycle/);
     expect(windowView("A", "B", "C", bad)).toContain("Vérification refusée");
+    for (const html of [view(bad), windowView("A", "B", "C", bad)]) {
+      expect(html).toContain("Relations actives en conflit");
+      expect(html).toContain("<code>de</code>");
+      expect(html).toContain("<code>ed</code>");
+      expect(html).not.toContain("tail-not-in-cycle");
+      expect(html).not.toContain("human-1");
+      expect(html).not.toContain("history-only");
+      expect(html).not.toContain('role="status"');
+    }
   });
   it("refuses duplicated active endpoint pairs with different edge IDs", () => {
     const bad = { ...original, precedences: [...original.precedences,
       addedEdge("A", "B", "another-id")],
     };
     expect(() => read(bad)).toThrow(/doublonnée/);
+    const html = view(bad);
+    expect(html).toContain("<code>human-1</code>");
+    expect(html).toContain("<code>another-id</code>");
+    expect(html).not.toContain("<code>human-2</code>");
+    const mixed = { ...bad, precedences: [...bad.precedences,
+      { ...addedEdge("A", "B", "foreign-edge"), universe_id: "world-b" }] };
+    expect(view(mixed)).toContain("Comparaison refusée");
+    expect(view(mixed)).not.toContain("Relations actives en conflit");
+    expect(view(mixed)).not.toContain("another-id");
   });
   it("refuses dangling, foreign Universe and self edges through base decoder", () => {
     for (const edge of [
@@ -141,6 +160,9 @@ describe("M3.2 invented world-order comparison, no production source", () => {
     ]) {
       expect(() => read({ ...original, precedences: [edge] })).toThrow();
     }
+    const self = { ...original, precedences: [addedEdge("A", "A", "self-link")] };
+    expect(view(self)).toContain("<code>A</code> avant <code>A</code>");
+    expect(view(self)).toContain("<code>self-link</code>");
   });
   it("refuses a selection not present, blank, or from another Universe", () => {
     expect(() => read(original, "absent", "B")).toThrow();

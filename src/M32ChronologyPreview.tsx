@@ -119,6 +119,53 @@ function isStatus(value: unknown): value is M32AssertionStatus {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(statuses, value);
 }
 
+type ActiveConflictKind = "self_link" | "duplicate_pair" | "cycle";
+type ConflictRelation = Readonly<Pick<M32PrecedenceProjection,
+  "id" | "before_anchor_id" | "after_anchor_id">>;
+
+export class M32ActivePrecedenceConflict extends Error {
+  readonly relations: readonly ConflictRelation[];
+
+  constructor(readonly kind: ActiveConflictKind, edges: readonly M32PrecedenceProjection[]) {
+    const message = {
+      self_link: "relation invalide : auto-lien actif",
+      duplicate_pair: "précédence active doublonnée",
+      cycle: "cycle actif de précédences humaines",
+    }[kind];
+    super("Projection M3.2 : " + message);
+    this.relations = edges.map(({ id, before_anchor_id, after_anchor_id }) =>
+      ({ id, before_anchor_id, after_anchor_id }));
+  }
+}
+
+function activeCycleWitness(
+  edges: readonly M32PrecedenceProjection[],
+  remaining: ReadonlyMap<string, number>,
+): readonly M32PrecedenceProjection[] {
+  const predecessors = new Map<string, M32PrecedenceProjection>();
+  for (const edge of edges) {
+    if (edge.status !== "current" || !remaining.get(edge.before_anchor_id) ||
+        !remaining.get(edge.after_anchor_id)) continue;
+    const previous = predecessors.get(edge.after_anchor_id);
+    if (!previous || compareM32IdentityScalars(edge.id, previous.id) < 0) {
+      predecessors.set(edge.after_anchor_id, edge);
+    }
+  }
+  // Every remaining node has an incoming edge from the remaining graph.
+  // Walk backwards to a repeat and discard any tail outside the cycle.
+  const path: M32PrecedenceProjection[] = [];
+  const seen = new Map<string, number>();
+  let node = [...predecessors.keys()].sort(compareM32IdentityScalars)[0];
+  while (!seen.has(node)) {
+    const edge = predecessors.get(node);
+    if (!edge) return [];
+    seen.set(node, path.length);
+    path.push(edge);
+    node = edge.before_anchor_id;
+  }
+  return path.slice(seen.get(node)).reverse();
+}
+
 // Validate boundaries even for candidate read-only data. Never reveal an
 // unverified mixed-Universe projection or silently promote old assertions.
 export function decodeM32ChronologyProjection(
@@ -170,12 +217,13 @@ export function decodeM32ChronologyProjection(
     anchorStatuses.set(a.id, a.status);
   }
   const edgeIds = new Set<string>();
-  const activePairs = new Map<string, Set<string>>();
+  const activePairs = new Map<string, Map<string, M32PrecedenceProjection>>();
+  let conflict: M32ActivePrecedenceConflict | undefined;
   for (const edge of input.precedences) {
     if (edge.universe_id !== expectedUniverseId ||
         !validNonblank(edge.id) || edgeIds.has(edge.id) ||
         !ids.has(edge.before_anchor_id) || !ids.has(edge.after_anchor_id) ||
-        edge.before_anchor_id === edge.after_anchor_id ||
+        (edge.before_anchor_id === edge.after_anchor_id && edge.status !== "current") ||
         !isStatus(edge.status) || !validNonblank(edge.reason)) {
       throw new Error("Projection M3.2 : relation invalide ou étrangère");
     }
@@ -187,11 +235,14 @@ export function decodeM32ChronologyProjection(
         throw new Error("Projection M3.2 : précédence active sur ancre historique");
       }
       // Different assertion IDs must not disguise the same live relationship.
-      const targets = activePairs.get(edge.before_anchor_id) ?? new Set<string>();
-      if (targets.has(edge.after_anchor_id)) {
-        throw new Error("Projection M3.2 : précédence active doublonnée");
+      const targets = activePairs.get(edge.before_anchor_id) ?? new Map<string, M32PrecedenceProjection>();
+      const previous = targets.get(edge.after_anchor_id);
+      if (edge.before_anchor_id === edge.after_anchor_id) {
+        conflict ??= new M32ActivePrecedenceConflict("self_link", [edge]);
+      } else if (previous) {
+        conflict ??= new M32ActivePrecedenceConflict("duplicate_pair", [previous, edge]);
       }
-      targets.add(edge.after_anchor_id);
+      if (!previous) targets.set(edge.after_anchor_id, edge);
       activePairs.set(edge.before_anchor_id, targets);
     }
   }
@@ -220,7 +271,7 @@ export function decodeM32ChronologyProjection(
     }
   }
   if (visited !== ids.size) {
-    throw new Error("Projection M3.2 : cycle actif de précédences humaines");
+    conflict ??= new M32ActivePrecedenceConflict("cycle", activeCycleWitness(input.precedences, incoming));
   }
   const scenes = new Set<string>();
   for (const scene of input.narration) {
@@ -235,6 +286,8 @@ export function decodeM32ChronologyProjection(
     }
     scenes.add(scene.scene_id);
   }
+  // Report only after ruling out malformed or mixed-Universe data.
+  if (conflict) throw conflict;
   return input;
 }
 
