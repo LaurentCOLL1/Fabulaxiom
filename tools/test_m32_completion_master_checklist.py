@@ -238,7 +238,8 @@ def guard_dated_status(short, entry, leads, checklist):
                    "M32_058_STRICT_WINDOW_FIXTURE_HEAD_CI_REQUIRED",
                    "M32_060_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED",
                    "M32_060_CANDIDATE_AFTER_PARENT_POSTMAIN_NEW_HEAD_CI_REQUIRED",
-                   "SOURCE_ONLY_AFTER_QUALIFIED_M32_060"):
+                   "SOURCE_ONLY_AFTER_QUALIFIED_M32_060",
+                   "M32_058_ACTIVE_CONFLICT_WITNESS_HEAD_CI_REQUIRED"):
         qualified = phase == "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_061"
         calendar_candidate = phase == "M32_053_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
         temporal_candidate = phase == "M32_079_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
@@ -246,7 +247,8 @@ def guard_dated_status(short, entry, leads, checklist):
         mapping_closure = phase == "M32_060_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
         window_candidate = phase == "M32_058_STRICT_WINDOW_FIXTURE_HEAD_CI_REQUIRED" or mapping_closure
         mapping_ready = phase == "M32_060_CANDIDATE_AFTER_PARENT_POSTMAIN_NEW_HEAD_CI_REQUIRED"
-        mapping_qualified = phase == "SOURCE_ONLY_AFTER_QUALIFIED_M32_060"
+        conflict_candidate = phase == "M32_058_ACTIVE_CONFLICT_WITNESS_HEAD_CI_REQUIRED"
+        mapping_qualified = phase == "SOURCE_ONLY_AFTER_QUALIFIED_M32_060" or conflict_candidate
         if qualified or calendar_candidate or temporal_candidate or mapping_candidate or window_candidate or mapping_ready or mapping_qualified:
             terminal = {
                 "sha": "80f500097bb7c7acd145fa0477901916d832b547",
@@ -315,13 +317,33 @@ def guard_dated_status(short, entry, leads, checklist):
                             or (entry.get("qualified_closed"), entry.get("qualified_open")) != (38, 66)):
                         raise ValueError("STOP M32-060 ready candidate count drift")
                 elif mapping_qualified:
-                    parent = {
+                    qualified_060 = {
                         "sha": "51936bfc624e563f7bf423793855ad749b6c161f", "run": 49020125795, "job": 150779494006,
                         "status": "COMPLETED_SUCCESS_EXACT_MAIN", "journal": 7660096955,
                     }
+                    parent = qualified_060
+                    if conflict_candidate:
+                        parent = {
+                            "sha": "f2bb76e7d177618bb7ba353283aa4c8520a8b75a", "run": 49071553987, "job": 150946074530,
+                            "status": "COMPLETED_SUCCESS_EXACT_MAIN", "journal": 7668494060,
+                        }
+                        expected_conflict = {
+                            "scope": "SYNTHETIC_ACTIVE_CONFLICT_WITNESS_ONLY",
+                            "code_commit": "10ed36b16a90f78c3cc8949d006f8e8aed8194ef",
+                            "source_blobs": {
+                                "src/M32ChronologyPreview.tsx": "1a986d870a860d6358f000192a11f5ab8e1c4087",
+                                "src/M32WorldOrderComparison.tsx": "96533437e116b764301fbc9cbb88c07d0a3451db",
+                                "src/m32WorldOrderComparison.test.tsx": "4a22d56ab0fbb3d00eda8f6dfbac3d0b9a1ba196",
+                            },
+                            "comparison_cases": 44, "projection_cases": 21,
+                            "requirement_acceptance": False,
+                        }
+                        if (entry.get("m32_058_candidate") != expected_conflict
+                                or entry.get("m32_058_scope") != expected_conflict["scope"]):
+                            raise ValueError("STOP M32-058 conflict witness candidate drift")
                     mapping = qualification_060(checklist)
                     if (mapping is None or entry.get("m32_060_mapping_qualification") != mapping
-                            or entry.get("m32_060_qualified_postmain") != parent
+                            or entry.get("m32_060_qualified_postmain") != qualified_060
                             or entry.get("m32_060_status") != "QUALIFIED_SCOPED"
                             or entry.get("m32_060_native_writer_proven") is not False
                             or entry.get("m32_079_qualified_postmain") != {
@@ -384,6 +406,10 @@ def guard_dated_status(short, entry, leads, checklist):
                         "M32-060 ouverte", "M32-079 en attente de qualification",
                         f"#{parent['journal']}", f"#{parent['job']}", "PENDING_UNQUALIFIED")):
                     raise ValueError("STOP M32-060 candidate lead drift " + path)
+                if conflict_candidate and not all(token in lead for token in (
+                        "SYNTHETIC_ACTIVE_CONFLICT_WITNESS_ONLY", "10ed36b16a90f78c3cc8949d006f8e8aed8194ef",
+                        "#49020125795", "#150779494006", "#7660096955")):
+                    raise ValueError("STOP M32-058 conflict witness lead drift " + path)
                 if mapping_qualified and not all(token in lead for token in (
                         "M32-060 [x] scoped qualifiée", "M32-058 reste ouverte",
                         f"postmain #{parent['run']} PASS", f"#{parent['job']}",
@@ -1027,7 +1053,7 @@ class M32DatedStatusTruth(unittest.TestCase):
     def test_24_m32_007_candidate_requires_proof_and_final_ci(self):
         phase = "M32_007_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
         if self.entry.get("current_phase") != phase:
-            self.assertIn(self.entry.get("current_phase"), ("SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_007", "M32_101_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_101", "M32_066_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_065_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_063_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_055_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_057_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_056_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_062_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_080_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_082_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_081_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_059_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_061_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_061", "M32_053_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_079_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_060_CALENDAR_MAP_FIXTURE_HEAD_CI_REQUIRED", "M32_058_STRICT_WINDOW_FIXTURE_HEAD_CI_REQUIRED", "M32_060_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_060_CANDIDATE_AFTER_PARENT_POSTMAIN_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_AFTER_QUALIFIED_M32_060"))
+            self.assertIn(self.entry.get("current_phase"), ("SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_007", "M32_101_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_101", "M32_066_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_065_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_063_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_055_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_057_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_056_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_062_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_080_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_082_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_081_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_059_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_061_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_061", "M32_053_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_079_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_060_CALENDAR_MAP_FIXTURE_HEAD_CI_REQUIRED", "M32_058_STRICT_WINDOW_FIXTURE_HEAD_CI_REQUIRED", "M32_060_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_060_CANDIDATE_AFTER_PARENT_POSTMAIN_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_AFTER_QUALIFIED_M32_060", "M32_058_ACTIVE_CONFLICT_WITNESS_HEAD_CI_REQUIRED"))
             guard_dated_status(self.short, self.entry, self.leads, self.checklist)
             for patch in ({"m32_007_qualified_postmain": None}, {"main_closed": 22}, {"runtime_admitted": True},
                           {"current_phase": phase}, {"requirement_acceptance": True}):
