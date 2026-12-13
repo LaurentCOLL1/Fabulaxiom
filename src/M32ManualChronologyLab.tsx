@@ -13,6 +13,7 @@ import {
   previewFictionalPrecedence, previewFictionalCorrection, previewFictionalThreeOrders,
   previewFictionalSceneRevisionWorldOrder,
   type FictionalDraft, type FictionalTimeInput, type FictionalRevision,
+  type FictionalReaderDisclosure,
 } from "./m32FictionalManualChronology";
 
 const fictionalSourceTransitionText: Record<FictionalSourceTransition,string> = {
@@ -50,9 +51,10 @@ export function selectFictionalCalendar(catalogue: readonly FictionalCalendarEnt
 }
 
 /** Isolated browser-only fictional UX lab. No App.tsx, Tauri invoke, storage or network. */
-function Lab({ initial, revisions }: {
+function Lab({ initial, revisions, readerDisclosures }: {
   initial: M32ChronologyProjection;
   revisions: readonly FictionalRevision[];
+  readerDisclosures: readonly FictionalReaderDisclosure[];
 }): ReactElement {
   const id = useId();
   const [draft, setDraft] = useState<FictionalDraft>(() => startFictionalDraft(initial, revisions));
@@ -113,7 +115,7 @@ function Lab({ initial, revisions }: {
   const correctionPreview = previewFictionalCorrection(draft, replace);
   const predecessor = fictionalAnchorPredecessor(draft, replace);
   const revocationImpact = previewFictionalRevocationImpact(draft, revoke);
-  const threeOrders = previewFictionalThreeOrders(draft, firstScene, secondScene);
+  const threeOrders = previewFictionalThreeOrders(draft, firstScene, secondScene, readerDisclosures);
   const sceneWorld = previewFictionalSceneRevisionWorldOrder(
     draft, firstScene, firstWorldRevision, secondScene, secondWorldRevision);
   const scenes = draft.revisions.filter((r, index, all) =>
@@ -459,7 +461,9 @@ function Lab({ initial, revisions }: {
           <section aria-label="Révélation au lecteur fictive" style={{border:"1px solid currentColor",padding:"0.75rem",borderRadius:"0.5rem"}}>
             <h4>Révélation au lecteur — lecture seule</h4>
             <p>{threeOrders.reader_reason}</p>
-            <p>Aucun ordre de révélation calculé ni renseigné par cette comparaison.</p>
+            <p>{readerDisclosures?.length
+              ? "Les scènes de révélation viennent de déclarations explicites de la fixture."
+              : "Aucun ordre de révélation calculé ni renseigné par cette comparaison."}</p>
           </section>
         </div>
         <p>Aucune conversion silencieuse entre temps du monde, narration et révélation.</p>
@@ -535,18 +539,23 @@ function Lab({ initial, revisions }: {
     <M32ChronologyPreview
       expectedUniverseId={draft.snapshot.universe_id}
       snapshot={draft.snapshot} />
-    <p>Ordre de narration indépendant, ordre de révélation non renseigné.
-      Aucune chronologie totale inventée.</p>
+    <p>{readerDisclosures?.length
+      ? "Les ordres du monde, de la narration et des révélations restent indépendants."
+      : "Ordre de narration indépendant, ordre de révélation non renseigné."} Aucune chronologie totale inventée.</p>
   </section>;
 }
 export default function M32ManualChronologyLab({
-  initial, revisions = [],
-}: { initial: M32ChronologyProjection; revisions?: readonly FictionalRevision[] }): ReactElement {
+  initial, revisions = [], readerDisclosures = [],
+}: {
+  initial: M32ChronologyProjection;
+  revisions?: readonly FictionalRevision[];
+  readerDisclosures?: readonly FictionalReaderDisclosure[];
+}): ReactElement {
   try {
     startFictionalDraft(initial, revisions);
   } catch {
     return <section role="alert"><h2>Atelier fictif refusé</h2>
       <p>Univers ou graphe initial incohérent. Aucune saisie autorisée.</p></section>;
   }
-  return <Lab initial={initial} revisions={revisions} />;
+  return <Lab initial={initial} revisions={revisions} readerDisclosures={readerDisclosures} />;
 }
