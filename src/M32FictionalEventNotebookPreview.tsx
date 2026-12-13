@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import {
   auditedFictionalEventHistory, compareFictionalEventVersions,
-  currentFictionalEvents, inspectFictionalEventNotebook,
+  currentFictionalEvents, inspectFictionalEventNotebook, fictionalEventFieldLabels,
   type FictionalEventNotebook,
 } from "./m32FictionalEventNotebook";
 
@@ -37,8 +37,7 @@ export default function M32FictionalEventNotebookPreview({ notebook, selection }
       {selected.field_differences.length === 0
         ? <p>Aucun écart de contenu entre ces deux versions fictives.</p>
         : <ul>{selected.field_differences.map(diff => <li key={diff.field}>
-          {({ title: "titre", note: "note", anchor_id: "ancre",
-            source_revision_id: "révision" }[diff.field])}
+          {fictionalEventFieldLabels[diff.field]}
           {" : avant = " + (diff.before === null ? "(non lié)" :
             diff.before === "" ? "(vide)" : diff.before)}
           {" ; après = " + (diff.after === null ? "(non lié)" :
@@ -47,6 +46,8 @@ export default function M32FictionalEventNotebookPreview({ notebook, selection }
     </section>}
     <ul>{current.map(event => <li key={event.event_id}>
       {event.title} — version {event.version}
+      {event.event_type && " · " + event.event_type}
+      {event.fictional_hour && " · " + event.fictional_hour}
       {event.anchor_id === null ? " (date non liée)" :
         " (ancre explicite : " + event.anchor_id + ")"}
     </li>)}</ul>
@@ -68,12 +69,11 @@ export default function M32FictionalEventNotebookPreview({ notebook, selection }
               Version {event.version} — {audit.action} — {event.status}
               {" ; justification : " + audit.explanation}
               {" ; modifications de contenu : " + (changed_fields.length
-                ? changed_fields.map(field => ({
-                  title: "titre", note: "note", anchor_id: "ancre",
-                  source_revision_id: "révision",
-                }[field])).join(", ")
+                ? changed_fields.map(field => fictionalEventFieldLabels[field]).join(", ")
                 : "aucune")}
               {" ; titre : " + event.title}
+              {event.event_type && " · type " + event.event_type}
+              {event.fictional_hour && " · heure fictive " + event.fictional_hour}
               {event.note ? " ; note : " + event.note : ""}
               {event.anchor_id === null ? " ; sans date liée" :
                 " ; ancre explicite : " + event.anchor_id}
@@ -81,10 +81,7 @@ export default function M32FictionalEventNotebookPreview({ notebook, selection }
                 " ; révision source exacte : " + event.source_revision_id}
               {field_differences.length > 0 && <ul aria-label="Valeurs avant et après fictives">
                 {field_differences.map(diff => <li key={diff.field}>
-                  {({
-                    title: "titre", note: "note", anchor_id: "ancre",
-                    source_revision_id: "révision",
-                  }[diff.field])}
+                  {fictionalEventFieldLabels[diff.field]}
                   {" : avant = " + (diff.before === null ? "(non lié)" :
                     diff.before === "" ? "(vide)" : diff.before)}
                   {" ; après = " + (diff.after === null ? "(non lié)" :
@@ -99,8 +96,7 @@ export default function M32FictionalEventNotebookPreview({ notebook, selection }
               {cumulative.field_differences.length === 0
                 ? <p>Aucune modification cumulée de contenu fictif.</p>
                 : <ul>{cumulative.field_differences.map(diff => <li key={diff.field}>
-                  {({ title: "titre", note: "note", anchor_id: "ancre",
-                    source_revision_id: "révision" }[diff.field])}
+                  {fictionalEventFieldLabels[diff.field]}
                   {" : avant = " + (diff.before === null ? "(non lié)" :
                     diff.before === "" ? "(vide)" : diff.before)}
                   {" ; après = " + (diff.after === null ? "(non lié)" :

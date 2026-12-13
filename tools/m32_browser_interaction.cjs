@@ -2082,7 +2082,7 @@ async function run() {
         name:"Filtrer par champ modifié entre versions historiques fictives",
       });
       assert.deepEqual(await fieldChange.locator("option").evaluateAll(options=>
-        options.map(option=>option.value)),["","title","note","anchor_id","source_revision_id"]);
+        options.map(option=>option.value)),["","title","note","anchor_id","source_revision_id","event_type","fictional_hour"]);
       await fieldChange.selectOption("note");
       assert.equal(await picker.inputValue(),"");
       assert.equal(await list.count(),0);

@@ -3,15 +3,16 @@ import { inspectFictionalDraft, type FictionalDraft } from "./m32FictionalManual
 /** Manual event CRUD rehearsal, on INVENTED browser-memory data only.
  * Does not create a SQLite table, Tauri IPC, canonical event or reader reveal.
  */
-export type FictionalEventVersion = Readonly<{
-  event_id: string; universe_id: string; version: number;
-  title: string; note: string;
-  anchor_id: string | null; source_revision_id: string | null;
-  status: "current" | "superseded" | "withdrawn";
-}>;
 export type FictionalEventInput = Readonly<{
   title: string; note: string;
+  /** Author labels only. No clock, inferred date or calendar conversion. */
+  event_type?: string;
+  fictional_hour?: string;
   anchor_id: string | null; source_revision_id: string | null;
+}>;
+export type FictionalEventVersion = FictionalEventInput & Readonly<{
+  event_id: string; universe_id: string; version: number;
+  status: "current" | "superseded" | "withdrawn";
 }>;
 export type FictionalEventAudit = Readonly<{
   action: "created" | "amended" | "withdrawn";
@@ -52,7 +53,11 @@ function checkInput(draft: FictionalDraft, data: FictionalEventInput): Fictional
       r.revision_id === revisionId && r.universe_id === draft.snapshot.universe_id))
       return stop("révision historique inventée inconnue");
   }
-  return { title, note: data.note.trim(), anchor_id: anchorId, source_revision_id: revisionId };
+  return {
+    title, note: data.note.trim(), anchor_id: anchorId, source_revision_id: revisionId,
+    event_type: data.event_type === undefined ? undefined : nonblank(data.event_type, 80),
+    fictional_hour: data.fictional_hour === undefined ? undefined : nonblank(data.fictional_hour, 80),
+  };
 }
 export function inspectFictionalEventNotebook(book: FictionalEventNotebook): FictionalEventNotebook {
   if (!book || typeof book !== "object" || Array.isArray(book) ||
@@ -88,16 +93,14 @@ export function inspectFictionalEventNotebook(book: FictionalEventNotebook): Fic
     }
   }
   // A human withdrawal must follow an earlier version, and its tombstone cannot
-  // rewrite the title, note, anchor, or exact source revision of that version.
+  // rewrite any author-supplied field of that version.
   // This is a structural check of invented in-memory data, NOT real provenance.
   for (const versions of grouped.values()) {
     const last = versions[versions.length - 1];
     if (last.status === "withdrawn") {
       if (versions.length < 2) return stop("retrait sans version précédente");
       const previous = versions[versions.length - 2];
-      if (last.title !== previous.title || last.note !== previous.note ||
-          last.anchor_id !== previous.anchor_id ||
-          last.source_revision_id !== previous.source_revision_id)
+      if (contentFields.some(field => last[field] !== previous[field]))
         return stop("pierre tombale modifiant la version précédente");
     }
   }
@@ -131,8 +134,12 @@ export function inspectFictionalEventNotebook(book: FictionalEventNotebook): Fic
 /** Verified, detached, read-only display history of an invented event.
  * Alignment is structural only; it cannot authenticate an external audit.
  */
-export type FictionalEventContentField =
-  "title" | "note" | "anchor_id" | "source_revision_id";
+export type FictionalEventContentField = keyof FictionalEventInput;
+export const fictionalEventFieldLabels: Readonly<Record<FictionalEventContentField, string>> = Object.freeze({
+  title: "titre", note: "note", anchor_id: "ancre", source_revision_id: "révision",
+  event_type: "type d’événement", fictional_hour: "heure fictive",
+});
+const contentFields = Object.keys(fictionalEventFieldLabels) as FictionalEventContentField[];
 export type FictionalEventFieldDifference = Readonly<{
   field: FictionalEventContentField;
   before: string | null;
@@ -146,7 +153,6 @@ export type FictionalEventHistoryEntry = Readonly<{
   /** Exact before/after values from two already-validated fictional versions. */
   field_differences: readonly FictionalEventFieldDifference[];
 }>;
-const contentFields = ["title", "note", "anchor_id", "source_revision_id"] as const;
 export function auditedFictionalEventHistory(
   book: FictionalEventNotebook, eventId: string,
 ): readonly FictionalEventHistoryEntry[] {
@@ -161,7 +167,7 @@ export function auditedFictionalEventHistory(
     const changedFields = previous === null ? [] : contentFields.filter(field =>
       event[field] !== previous[field]);
     const fieldDifferences = changedFields.map(field => Object.freeze({
-      field, before: previous![field], after: event[field],
+      field, before: previous![field] ?? null, after: event[field] ?? null,
     }));
     return Object.freeze({
       event: Object.freeze({ ...event }),
@@ -195,7 +201,7 @@ export function compareFictionalEventVersions(
   const to = history.find(entry => entry.event.version === toVersion);
   if (!from || !to) return stop("version fictive absente ou étrangère");
   const differences = contentFields.flatMap(field => {
-    const before = from.event[field], after = to.event[field];
+    const before = from.event[field] ?? null, after = to.event[field] ?? null;
     return before === after ? [] : [
       Object.freeze({ field, before, after }),
     ];
@@ -224,6 +230,7 @@ export function prepareFictionalEventHistoricalDraft(
     return stop("version antérieure fictive absente ou étrangère");
   return Object.freeze({
     title: entry.event.title, note: entry.event.note,
+    event_type: entry.event.event_type, fictional_hour: entry.event.fictional_hour,
     anchor_id: entry.event.anchor_id,
     source_revision_id: entry.event.source_revision_id,
   });
@@ -238,7 +245,10 @@ export function startFictionalEventNotebook(draft: FictionalDraft): FictionalEve
 }
 export function currentFictionalEvents(book: FictionalEventNotebook): readonly FictionalEventVersion[] {
   inspectFictionalEventNotebook(book);
-  return book.events.filter(e => e.status === "current");
+  // IDs carry a validated, zero-padded creation sequence within one universe.
+  // An amendment appends a version but never moves the event to the last page.
+  return book.events.filter(e => e.status === "current")
+    .sort((a, b) => a.event_id < b.event_id ? -1 : a.event_id > b.event_id ? 1 : 0);
 }
 export function createFictionalEvent(
   book: FictionalEventNotebook, input: FictionalEventInput,

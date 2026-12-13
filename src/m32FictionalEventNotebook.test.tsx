@@ -43,6 +43,8 @@ describe("M3.2 invented-only manual event CRUD and immutable revision history", 
     expect(currentFictionalEvents(a)).toHaveLength(1);
     expect(currentFictionalEvents(a)[0].anchor_id).toBeNull();
     expect(currentFictionalEvents(a)[0].source_revision_id).toBeNull();
+    expect(a.events[0].event_type).toBeUndefined();
+    expect(a.events[0].fictional_hour).toBeUndefined();
     expect(a.real_g3_authorized).toBe(false);
   });
   it("02 binds a manual event to an exact historical revision", () => {
@@ -85,6 +87,15 @@ describe("M3.2 invented-only manual event CRUD and immutable revision history", 
     expect(changed.events.map(e => e.version)).toEqual([1, 2]);
     expect(changed.events[0].title).toBe("Première rencontre");
     expect(changed.audit[1].explanation).toBe("Correction explicite");
+    const declared = { ...linked, event_type: "Rencontre", fictional_hour: "Troisième veille" };
+    const dated = amendFictionalEvent(changed, id, declared, "Heure du récit");
+    const cleared = amendFictionalEvent(dated, id, linked, "Heure et type inconnus");
+    expect(prepareFictionalEventHistoricalDraft(cleared, id, 3)).toEqual(declared);
+    expect(compareFictionalEventVersions(cleared, id, 3, 4).field_differences).toEqual([
+      { field: "event_type", before: "Rencontre", after: null },
+      { field: "fictional_hour", before: "Troisième veille", after: null },
+    ]);
+    expect(cleared.draft).toBe(first.draft);
   });
   it("07 withdrawal retains tombstone without deleting M2 sources", () => {
     const first = createFictionalEvent(fixture("fiction-alpha"), linked);
@@ -135,6 +146,8 @@ describe("M3.2 invented-only manual event CRUD and immutable revision history", 
     const a = fixture("fiction-alpha");
     expect(() => createFictionalEvent(a, { ...plain, title: " " })).toThrow();
     expect(() => createFictionalEvent(a, { ...plain, note: "X".repeat(401) })).toThrow();
+    expect(() => createFictionalEvent(a, { ...plain, event_type: "X".repeat(81) })).toThrow();
+    expect(() => createFictionalEvent(a, { ...plain, fictional_hour: " " })).toThrow();
     const b = createFictionalEvent(a, plain);
     expect(() => amendFictionalEvent(b, b.events[0].event_id, plain, " ")).toThrow();
   });
@@ -255,6 +268,11 @@ describe("M3.2 fictional event withdrawal tombstone integrity negative cases", (
     expect(() => inspectFictionalEventNotebook({
       ...b, events: [b.events[0], { ...b.events[1], title: "Titre clandestin" }],
     })).toThrow("pierre tombale modifiant la version précédente");
+    for (const edit of [{ fictional_hour: "Minuit" }, { event_type: "Voyage" }]) {
+      expect(() => inspectFictionalEventNotebook({
+        ...b, events: [b.events[0], { ...b.events[1], ...edit }],
+      })).toThrow("pierre tombale modifiant la version précédente");
+    }
   });
   it("30 rejects rewriting the note inside a withdrawal tombstone", () => {
     const a = createFictionalEvent(fixture("fiction-alpha"), plain);

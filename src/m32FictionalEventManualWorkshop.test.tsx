@@ -373,6 +373,14 @@ describe("M3.2 manual fictional event workshop source-only", () => {
     const before = JSON.stringify(book);
     const ids = matchingFictionalEventHistoryIds(book, "", "all");
     expect(ids).toHaveLength(12);
+    const corrected = change(book, ids[1]);
+    expect(currentFictionalEvents(corrected).map(e => e.event_id)).toEqual(ids.slice(1));
+    const markup = renderToStaticMarkup(createElement(M32FictionalEventManualWorkshop,
+      { initial: corrected }));
+    expect(markup).toContain("Événements suivants");
+    expect(markup).toContain("Corriger ou retirer " + ids[1]);
+    expect(markup).not.toContain("Corriger ou retirer " + ids[11]);
+    expect(markup).not.toContain("Corriger ou retirer " + withdrawnId);
     expect(pageFictionalEventHistoryIds(ids, 0).ids).toEqual(ids.slice(0, 10));
     expect(pageFictionalEventHistoryIds(ids, 1).ids).toEqual(ids.slice(10));
     expect(pageFictionalEventHistoryIds(ids, 30).index).toBe(1);
@@ -989,17 +997,18 @@ describe("M3.2 manual fictional event workshop source-only", () => {
     book=applyFictionalWorkshopAction(book,{
       kind:"amend",eventId:id,reason:"Révision 3 fictive",
       input:{...input,title:"Titre modifié",note:"Note modifiée",
+        event_type:"Voyage",fictional_hour:"Seconde lune",
         anchor_id:"B",source_revision_id:null}});
     const other=applyFictionalWorkshopAction(book,{kind:"create",input});
     book=applyFictionalWorkshopAction(other,{
       kind:"withdraw",eventId:other.events[other.events.length-1].event_id,
       reason:"Retrait seul sans changement de contenu"});
     const before=JSON.stringify(book);
-    const filter=(field:""|"title"|"note"|"anchor_id"|"source_revision_id",
+    const filter=(field:""|keyof FictionalEventInput,
       anchor="",source="",status:"all"|"withdrawn"="all")=>
       matchingFictionalEventHistoryIds(book,"",status,source,"","",anchor,
         "","","","","",field);
-    for(const field of ["title","note","anchor_id","source_revision_id"] as const)
+    for(const field of ["title","note","anchor_id","source_revision_id","event_type","fictional_hour"] as const)
       expect(filter(field)).toEqual([id]);
     expect(filter("title","B")).toEqual([id]);
     expect(filter("title","A")).toEqual([]);
