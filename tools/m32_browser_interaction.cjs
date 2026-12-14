@@ -2268,7 +2268,62 @@ async function run() {
       assert.equal(await other.getByRole("list",{name:"Versions historiques fictives"}).count(),0);
       assert.ok(!(await other.innerText()).includes("fiction-world-one-event-0001"));
     });
-    await caseRun("112-m32070-manual-calendar-dated-event-correction", async () => {
+    // M32-086: only inspect named processes on the disposable Windows runner.
+    // No service request, process launch of Ollama, shutdown or operator probe.
+    const hostedWindows = process.platform === "win32" && process.env.GITHUB_ACTIONS === "true"
+      && process.env.RUNNER_ENVIRONMENT === "github-hosted";
+    function checkOllamaAbsent() {
+      if (!hostedWindows) return;
+      const observed = spawnSync("pwsh.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command",
+        "$ErrorActionPreference = 'Stop'; " +
+        "foreach ($name in 'ollama','ollama app','ollama_llama_server') { " +
+        "if ([System.Diagnostics.Process]::GetProcessesByName($name).Length -ne 0) { exit 1 } }; " +
+        "Write-Output 'ABSENT'"],
+        { windowsHide: true, shell: false, timeout: 10000, encoding: "utf8" });
+      assert.equal(observed.status, 0, "STOP M32-086: Ollama running or observation unavailable");
+      assert.equal(observed.stdout.trim(), "ABSENT", "STOP M32-086: missing process evidence");
+    }
+
+    // The test shell is already loaded. Disconnect before opening the workshop.
+    async function offlineManualJourney(action) {
+      const context = page.context();
+      const traffic = { requests: 0, sockets: 0 };
+      const request = () => { traffic.requests++; };
+      const socket = () => { traffic.sockets++; };
+      checkOllamaAbsent();
+      const connections = await page.evaluateHandle(() => {
+        let blocked = 0;
+        const note = event => { if (event.effectiveDirective === "connect-src") blocked++; };
+        document.addEventListener("securitypolicyviolation", note);
+        return {
+          count: () => blocked,
+          detach: () => document.removeEventListener("securitypolicyviolation", note),
+        };
+      });
+      context.on("request", request);
+      page.on("websocket", socket);
+      try {
+        await context.setOffline(true);
+        assert.equal(await page.evaluate(() => navigator.onLine), false);
+        await action();
+        assert.equal(await page.evaluate(() => navigator.onLine), false);
+        assert.equal(await connections.evaluate(probe => probe.count()), 0,
+          "STOP M32-086: blocked connection attempted in the manual journey");
+        assert.deepEqual(traffic, { requests: 0, sockets: 0 }, "STOP M32-086: manual journey used network");
+        checkOllamaAbsent();
+      } finally {
+        context.off("request", request);
+        page.off("websocket", socket);
+        await context.setOffline(false);
+        await connections.evaluate(probe => probe.detach());
+        await connections.dispose();
+      }
+      if (hostedWindows) {
+        console.log("M32_086_OFFLINE_MANUAL_JOURNEY_PASS: " + (staticMode ? "precompiled" : "vite") +
+          " loaded fixture, no HTTP/WebSocket or connect-src rejection, Ollama absent before and after");
+      }
+    }
+    await caseRun("112-m32070-manual-calendar-dated-event-correction", () => offlineManualJourney(async () => {
       await openEventForm();
       const region = eventRegion(), form = eventForm();
       const preparation = region.getByRole("button",{name:"Préparer un calendrier et une ancre fictifs"});
@@ -2328,7 +2383,7 @@ async function run() {
       const other = eventRegion();
       assert.ok((await other.innerText()).includes("Événements courants (0)"));
       assert.equal(await other.getByRole("button",{name:"Préparer un calendrier et une ancre fictifs"}).getAttribute("aria-expanded"),"false");
-    });
+    }));
     await caseRun("113-m32073-compensate-confirmed-anchor-with-history", async () => {
       await page.getByRole("button", { name: "Ouvrir l'atelier manuel fictif" }).click();
       const lab = page.getByRole("region", { name: "Atelier manuel M3.2 exclusivement fictif" });
