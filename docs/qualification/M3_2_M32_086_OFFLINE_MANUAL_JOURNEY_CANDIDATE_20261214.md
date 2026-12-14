@@ -1,3 +1,7 @@
+# Qualification M32-086 sur #505
+
+Le cas Chromium 112 exerce le carnet fictif déjà chargé, hors ligne, en modes Vite et précompilé. Les contrôles Windows constatent l’absence des processus Ollama au début et à la fin de chaque parcours. SYNTHETIC_OFFLINE_MANUAL_JOURNEY_ONLY · 2026-12-14 SHA=4cb1b6045c39832f7541f187b8126e025d48b721 RUN=#49213271663 JOB=#151397724704 · STEP=44 SUCCESS (119/119 × 2) · #38 #7702717878 · SOURCE_AND_FIXTURE_ONLY · NO_RUNTIME_ADMISSION. [Journal Windows](https://github.com/LaurentCOLL1/Fabulaxiom/actions/runs/49213271663/job/151397724704#step:44:1) · [Décision #38](https://github.com/LaurentCOLL1/Fabulaxiom/issues/38#issuecomment-7702717878)
+
 # M32-086 — Parcours manuel hors ligne dans l’atelier fictif
 
 La [CI indépendante de #504](https://github.com/LaurentCOLL1/Fabulaxiom/actions/runs/49197119773/job/151345652019) a réussi sur le SHA exact du parent. M32-054 est qualifiée sur sources et données fictives. [Qualification dans le journal #38](https://github.com/LaurentCOLL1/Fabulaxiom/issues/38#issuecomment-7687216433).
