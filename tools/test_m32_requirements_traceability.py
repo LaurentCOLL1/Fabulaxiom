@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import re
 import unittest
-from m32_050_closure_contract import qualification, legacy_gate_valid
+from m32_050_closure_contract import qualification, legacy_gate_valid, forged_checked
 from m32_007_closure_contract import qualification_007
 from m32_101_closure_contract import qualification_101
 from m32_066_closure_contract import qualification_066
@@ -25,6 +25,7 @@ from m32_058_closure_contract import qualification_058
 from m32_083_closure_contract import qualification_083
 from m32_054_closure_contract import qualification_054
 from m32_086_closure_contract import qualification_086
+from m32_078_closure_contract import qualification_078
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = (ROOT / "docs/continuity/M3_2_COMPLETION_MASTER_CHECKLIST_20261109.md").read_text(encoding="utf-8")
@@ -104,6 +105,9 @@ if M32_054_PROOF is not None:
 M32_086_PROOF = qualification_086(CHECK, MATRIX)
 if M32_086_PROOF is not None:
     SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-086"}
+M32_078_PROOF = qualification_078(CHECK, MATRIX)
+if M32_078_PROOF is not None:
+    SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-078"}
 EXPECTED_COUNTS = (104, len(SCOPED_CLOSED_IDS), 104-len(SCOPED_CLOSED_IDS))
 
 class TraceabilityAndScope(unittest.TestCase):
@@ -162,8 +166,7 @@ class TraceabilityAndScope(unittest.TestCase):
             self.assertIn(term,SCOPE)
         for term in ("M3.3","M3.6","M4","M5","M6","M7","M8","M9"):
             self.assertIn(term,ROADMAP)
-        for n in ("078",):
-            self.assertIn(f"- [ ] **M32-{n}**",CHECK)
+        self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
         self.assertIn("- [x] **M32-104**",CHECK)
         self.assertIn("PRODUCT_FIRST_PARALLEL_SAFETY",SCOPE)
 
@@ -273,6 +276,9 @@ class TraceabilityAndScope(unittest.TestCase):
         if M32_086_PROOF is not None:
             p = M32_086_PROOF
             expected["M32-086"] = (p["postmain_run"], p["postmain_sha"], p["workflow_date"], "push")
+        if M32_078_PROOF is not None:
+            p = M32_078_PROOF
+            expected["M32-078"] = (p["postmain_run"], p["postmain_sha"], p["workflow_date"], "push")
         self.assertEqual(MATRIX["provenance_review_date"], "2026-11-12")
         self.assertEqual(set(expected), {x["id"] for x in MATRIX["rows"] if x["status"]=="CLOSED_SCOPED"})
         for row in MATRIX["rows"]:
@@ -292,6 +298,7 @@ class TraceabilityAndScope(unittest.TestCase):
                                  M32_083_PROOF["date"] if row["id"] == "M32-083" and M32_083_PROOF is not None else
                                  M32_054_PROOF["date"] if row["id"] == "M32-054" and M32_054_PROOF is not None else
                                  M32_086_PROOF["date"] if row["id"] == "M32-086" and M32_086_PROOF is not None else
+                                 M32_078_PROOF["date"] if row["id"] == "M32-078" and M32_078_PROOF is not None else
                                  M32_080_PROOF["date"] if row["id"] == "M32-080" and M32_080_PROOF is not None else
                                  M32_062_PROOF["date"] if row["id"] == "M32-062" and M32_062_PROOF is not None else
                                  M32_055_PROOF["date"] if row["id"] == "M32-055" and M32_055_PROOF is not None else
@@ -337,7 +344,7 @@ class TraceabilityAndScope(unittest.TestCase):
                     self.assertEqual(proof["workflow_result"], "NO_ACCEPTED_WORKFLOW")
                     self.assertEqual(row["evidence"], "NONE_ACCEPTED")
         self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),(104,len(SCOPED_CLOSED_IDS),104-len(SCOPED_CLOSED_IDS)))
-        self.assertIn("- [ ] **M32-078**", CHECK)
+        self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
 
     def test_scoped_ci_job_steps_are_not_individual_test_or_operator_proofs(self):
         expected = {
@@ -410,6 +417,8 @@ class TraceabilityAndScope(unittest.TestCase):
             expected["M32-054"] = (M32_054_PROOF["postmain_job"], 35, "Frontend tests")
         if M32_086_PROOF is not None:
             expected["M32-086"] = (M32_086_PROOF["postmain_job"], 44, M32_086_PROOF["step_name"])
+        if M32_078_PROOF is not None:
+            expected["M32-078"] = (M32_078_PROOF["postmain_job"], 32, M32_078_PROOF["step_name"])
         self.assertEqual(MATRIX["workflow_step_review_date"], "2026-11-12")
         for row in MATRIX["rows"]:
             stage = row["workflow_step_audit"]
@@ -428,6 +437,7 @@ class TraceabilityAndScope(unittest.TestCase):
                                  M32_083_PROOF["date"] if row["id"] == "M32-083" and M32_083_PROOF is not None else
                                  M32_054_PROOF["date"] if row["id"] == "M32-054" and M32_054_PROOF is not None else
                                  M32_086_PROOF["date"] if row["id"] == "M32-086" and M32_086_PROOF is not None else
+                                 M32_078_PROOF["date"] if row["id"] == "M32-078" and M32_078_PROOF is not None else
                                  M32_080_PROOF["date"] if row["id"] == "M32-080" and M32_080_PROOF is not None else
                                  M32_062_PROOF["date"] if row["id"] == "M32-062" and M32_062_PROOF is not None else
                                  M32_055_PROOF["date"] if row["id"] == "M32-055" and M32_055_PROOF is not None else
@@ -469,7 +479,7 @@ class TraceabilityAndScope(unittest.TestCase):
                         self.assertIsNone(stage[key])
                     self.assertEqual(row["evidence"],"NONE_ACCEPTED")
         self.assertEqual((MATRIX["total"],MATRIX["closed"],MATRIX["open"]),(104,len(SCOPED_CLOSED_IDS),104-len(SCOPED_CLOSED_IDS)))
-        self.assertIn("- [ ] **M32-078**",CHECK)
+        self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
 
 
     def test_five_open_requirements_gain_scoped_vitest_suite_logs_not_acceptance(self):
@@ -487,8 +497,9 @@ class TraceabilityAndScope(unittest.TestCase):
                         131709174580, "src/m32WorldOrderBoundaries.test.tsx", 5),
         }
         self.assertEqual(MATRIX["suite_observation_review_date"], "2026-11-13")
-        self.assertEqual(MATRIX["status"],
+        self.assertEqual(MATRIX["historical_suite_observation_status"],
                          "CANDIDATE_TEST_SUITE_LOG_EVIDENCE_ONLY_M32_078_OPEN")
+        self.assertEqual(MATRIX["status"], "DOCUMENTARY_MATRIX_SCOPED_QUALIFIED")
         actual = {
             row["id"] for row in MATRIX["rows"]
             if "synthetic_suite_observation" in row
@@ -548,7 +559,7 @@ class TraceabilityAndScope(unittest.TestCase):
                 for flag in ("requirement_acceptance", "sqlite_writer_acceptance",
                              "windows_operator_acceptance"):
                     self.assertIs(obs[flag], False)
-        self.assertIn("- [ ] **M32-078**", CHECK)
+        self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
         self.assertEqual((MATRIX["total"], MATRIX["closed"], MATRIX["open"]),
                          (104,len(SCOPED_CLOSED_IDS),104-len(SCOPED_CLOSED_IDS)))
 
@@ -609,7 +620,7 @@ class TraceabilityAndScope(unittest.TestCase):
                 self.assertIsNone(row["workflow_step_audit"]["job_id"])
             self.assertIsNone(row["proof_audit"]["individual_test_step_result"])
         self.assertEqual((MATRIX["total"], MATRIX["closed"], MATRIX["open"]), (104,len(SCOPED_CLOSED_IDS),104-len(SCOPED_CLOSED_IDS)))
-        self.assertIn("- [ ] **M32-078**", CHECK)
+        self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
 
     def test_094_scoped_graph_proof_preserves_linux_risk_and_writer_stop(self):
         row = next(r for r in MATRIX["rows"] if r["id"] == "M32-094")
@@ -736,7 +747,7 @@ class TraceabilityAndScope(unittest.TestCase):
                     self.assertEqual(row["workflow_step_audit"]["step_number"], M32_081_PROOF["step"])
                 elif row["id"] != "M32-070":
                     self.assertIsNone(row["workflow_step_audit"]["job_id"])
-        self.assertIn("- [ ] **M32-078**", CHECK)
+        self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
         self.assertEqual((MATRIX["total"], MATRIX["closed"], MATRIX["open"]),
                          (104, len(SCOPED_CLOSED_IDS), 104-len(SCOPED_CLOSED_IDS)))
 
@@ -775,7 +786,7 @@ class TraceabilityAndScope(unittest.TestCase):
         self.assertIs(scope["requalify_on_live_integration"], True)
         self.assertIs(row["latest_named_chromium_observation"]["requirement_acceptance"], False)
         self.assertIn(scope["named_case"], (ROOT/"tools/m32_browser_interaction.cjs").read_text(encoding="utf-8"))
-        self.assertIn("- [ ] **M32-078**", CHECK)
+        self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
 
     def test_m32_004_scoped_handoff_closure_retains_negative_scope(self):
         row = next(x for x in MATRIX["rows"] if x["id"] == "M32-004")
@@ -788,7 +799,8 @@ class TraceabilityAndScope(unittest.TestCase):
         self.assertFalse(row["proof_audit"]["operator_runtime_acceptance"])
         self.assertFalse(row["workflow_step_audit"]["Windows_operator_workflow_admission"])
         self.assertEqual(MATRIX["gate"], "IN_PROGRESS_NOT_ACCEPTED")
-        for number in ("009","020","031","039","042","078"):
+        self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
+        for number in ("009","020","031","039","042"):
             self.assertIn(f"- [ ] **M32-{number}**", CHECK)
         history = next(x for x in MATRIX["rows"] if x["id"] == "M32-071")
         self.assertIn("- [x] **M32-071**", CHECK)
@@ -812,7 +824,7 @@ class TraceabilityAndScope(unittest.TestCase):
         self.assertTrue(legacy_gate_valid(CHECK, "M32-007", MATRIX))
         for id in ("M32-078","M32-081"):
             self.assertEqual(next(x for x in MATRIX["rows"] if x["id"] == id)["status"],
-                             "CLOSED_SCOPED" if id == "M32-081" and M32_081_PROOF is not None else "OPEN_NOT_ACCEPTED")
+                             "CLOSED_SCOPED" if id in SCOPED_CLOSED_IDS else "OPEN_NOT_ACCEPTED")
 
     def test_m32_006_scoped_audit_is_not_writer_or_deletion_proof(self):
         row = next(x for x in MATRIX["rows"] if x["id"] == "M32-006")
@@ -1005,7 +1017,7 @@ class TraceabilityAndScope(unittest.TestCase):
         self.assertFalse(audit["operator_acceptance"])
         self.assertFalse(audit["requirement_acceptance"])
         self.assertIn("NOT_RUN",audit["source_ci_status"])
-        self.assertIn("- [ ] **M32-078**",CHECK)
+        self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
         self.assertEqual(MATRIX["gate"],"IN_PROGRESS_NOT_ACCEPTED")
 
     def test_m32_003_protocol_scope_requires_fresh_future_pr_reviews(self):
@@ -1031,7 +1043,7 @@ class TraceabilityAndScope(unittest.TestCase):
                        "STOP Writer/R1–R9 NOT_PROVEN"):
             self.assertIn(marker,report)
         self.assertIn("- [x] **M32-003**",CHECK)
-        self.assertIn("- [ ] **M32-078**",CHECK)
+        self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
 
     def test_metadata_does_not_grant_writer_admission(self):
         self.assertEqual(MATRIX["gate"],"IN_PROGRESS_NOT_ACCEPTED")
@@ -1077,7 +1089,7 @@ class M32078CurrentLedgerDatedContract(unittest.TestCase):
                 "accepted_workflow_run_id","accepted_job_id")
             ) or a["accepted_operator_runtime"] is not False:
                 raise ValueError("STOP false acceptance")
-        if "- [x] **M32-003**" not in checklist or "- [ ] **M32-078**" not in checklist:
+        if "- [x] **M32-003**" not in checklist or not legacy_gate_valid(checklist, "M32-078", matrix):
             raise ValueError("STOP false M32-078 closure")
         if matrix["gate"]!="IN_PROGRESS_NOT_ACCEPTED":
             raise ValueError("STOP gate promotion")
@@ -1106,8 +1118,7 @@ class M32078CurrentLedgerDatedContract(unittest.TestCase):
         old=self.OLD.read_text(encoding="utf-8")
         data=json.loads(self.LEDGER.read_text(encoding="utf-8"))
         with self.assertRaisesRegex(ValueError,"false M32-078 closure"):
-            self.guard(report,old,data,MATRIX,CHECK.replace(
-                "- [ ] **M32-078**","- [x] **M32-078**"))
+            self.guard(report,old,data,MATRIX,forged_checked(CHECK, "M32-078"))
         false=json.loads(json.dumps(data))
         false["open_rows"].pop()
         with self.assertRaisesRegex(ValueError,"ID drift"):
@@ -1212,7 +1223,7 @@ class M32076NoFalsePersistenceSourceContract(unittest.TestCase):
             self.assertIs(scope[key],False)
         self.assertIn("- [x] **M32-076**",CHECK)
         self.assertIn("- [ ] **M32-077**",CHECK)
-        self.assertIn("- [ ] **M32-078**",CHECK)
+        self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
         self.assertEqual(MATRIX["gate"],"IN_PROGRESS_NOT_ACCEPTED")
 
 
@@ -1266,7 +1277,7 @@ class M32073CompensationScopedContract(unittest.TestCase):
         self.assertTrue(p["new_head_ci_and_postmain_required"])
         self.assertTrue(p["requalify_on_live_integration"])
         self.assertIn("- [x] **M32-073**",CHECK)
-        self.assertIn("- [ ] **M32-078**",CHECK)
+        self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
         self.assertEqual(MATRIX["gate"],"IN_PROGRESS_NOT_ACCEPTED")
 
 class M32071HistoryConsultationScopedContract(unittest.TestCase):
@@ -1315,7 +1326,7 @@ class M32075ScopedAccessContract(unittest.TestCase):
             self.assertIs(proof[flag],False)
         self.assertTrue(proof["new_head_ci_and_postmain_required"])
         self.assertTrue(proof["requalify_on_live_integration"])
-        self.assertIn("- [ ] **M32-078**",CHECK)
+        self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
         self.assertEqual(MATRIX["gate"],"IN_PROGRESS_NOT_ACCEPTED")
 
 if __name__=="__main__":

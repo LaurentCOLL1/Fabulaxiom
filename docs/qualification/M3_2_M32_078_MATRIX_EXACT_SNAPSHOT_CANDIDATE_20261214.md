@@ -1,3 +1,7 @@
+# Qualification documentaire M32-078 sur #506
+
+DOCUMENTARY_MATRIX_SNAPSHOT_ONLY · 2026-12-14 SHA=ff74ca32b8e558c83687a3aace94396fb25fc5c9 RUN=#49327830486 JOB=#151788445912 · STEP=31 SUCCESS (24 contrôles) · STEP=32 SUCCESS (42 contrôles) · #38 #7707178900 · NO_RUNTIME_ADMISSION. Les 104 critères, leurs cibles et les écarts concordent sur l’instantané de #506 (43/61). Les preuves de chaque exigence gardent leur provenance propre. Les contrôles Windows ont validé deux fois le même arbre, sur le HEAD de la PR puis sur le push indépendant. La présente décision porte le décompte des qualifications à 44 sur 104. Les 60 autres lignes gardent leur écart ouvert. [CI de la PR](https://github.com/LaurentCOLL1/Fabulaxiom/actions/runs/49312278756/job/151732749082#step:32:1) · [CI indépendante](https://github.com/LaurentCOLL1/Fabulaxiom/actions/runs/49327830486/job/151788445912#step:32:1) · [Journal #38](https://github.com/LaurentCOLL1/Fabulaxiom/issues/38#issuecomment-7707178900)
+
 # M32-078 — Matrice après la qualification de M32-086
 
 **14 décembre 2026 · Candidat documentaire · OPEN_NOT_ACCEPTED**
