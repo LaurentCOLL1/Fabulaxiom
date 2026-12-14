@@ -1,5 +1,9 @@
 # M32-086 — Parcours manuel hors ligne dans l’atelier fictif
 
+La [CI indépendante de #504](https://github.com/LaurentCOLL1/Fabulaxiom/actions/runs/49197119773/job/151345652019) a réussi sur le SHA exact du parent. M32-054 est qualifiée sur sources et données fictives. [Qualification dans le journal #38](https://github.com/LaurentCOLL1/Fabulaxiom/issues/38#issuecomment-7687216433).
+
+M32-086 reste ouverte. Son contrôle Windows doit confirmer le cas 112 et le marqueur `M32_086_OFFLINE_MANUAL_JOURNEY_PASS` en modes Vite et précompilé. La qualification requiert ensuite une CI indépendante du push sur main.
+
 **14 décembre 2026 · Candidat sur branche · OPEN_NOT_ACCEPTED**
 
 La préparation précédente a été reportée sur le parent [#504](https://github.com/LaurentCOLL1/Fabulaxiom/pull/504), SHA `bb0e331a080897d9fcf912bee414348bf69733fa`. Le pilote `9281d7196d4f61d270dcecc09b213ba7dcfa5451` reprend le parcours hors ligne du cas 112 ainsi que le filtre des champs introduit par #504. Les 119 cas existants sont conservés.

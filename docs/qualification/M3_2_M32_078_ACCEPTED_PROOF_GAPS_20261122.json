@@ -6,11 +6,11 @@
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 41,
-  "open_not_accepted": 63,
+  "closed_scoped": 42,
+  "open_not_accepted": 62,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 6,
-    "DATA_AND_CHRONOLOGY": 3,
+    "DATA_AND_CHRONOLOGY": 2,
     "EVIDENCE_AND_TESTS": 11,
     "G2_TO_G6": 10,
     "GH_PROTOCOL": 1,
@@ -20,7 +20,7 @@
   },
   "gate_open_counts": {
     "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
-    "RUNTIME_NOT_ADMITTED": 17,
+    "RUNTIME_NOT_ADMITTED": 16,
     "SCOPED_EVIDENCE_REQUIRED": 7
   },
   "closed_ids": [
@@ -36,6 +36,7 @@
     "M32-050",
     "M32-051",
     "M32-053",
+    "M32-054",
     "M32-055",
     "M32-056",
     "M32-057",
@@ -553,18 +554,6 @@
       "gate": "RUNTIME_NOT_ADMITTED",
       "verification_target": "tools/test_m32_parallel_documentary_audit.py",
       "next_proof": "API typée pour calendrier, événements, ancres, liens, listes ; refus tant que session gate NON ADMITTED.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
-      "id": "M32-054",
-      "track": "DATA_AND_CHRONOLOGY",
-      "gate": "RUNTIME_NOT_ADMITTED",
-      "verification_target": "tools/test_m32_parallel_documentary_audit.py",
-      "next_proof": "Nom/type, contexte, heure fictive, sources, champs inconnus, pagination/tri déterministe et absence d'horodatage fabriqué.",
       "accepted_evidence": "NONE_ACCEPTED",
       "accepted_workflow_head_sha": null,
       "accepted_workflow_run_id": null,
