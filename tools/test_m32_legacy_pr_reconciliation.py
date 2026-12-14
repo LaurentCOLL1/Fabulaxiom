@@ -27,6 +27,7 @@ from m32_060_closure_contract import qualification_060
 from m32_058_closure_contract import qualification_058
 from m32_083_closure_contract import qualification_083
 from m32_054_closure_contract import qualification_054
+from m32_086_closure_contract import qualification_086
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "docs/qualification/M3_2_LEGACY_PR35_PR215_RECONCILIATION_20261110.md"
@@ -134,6 +135,8 @@ class LegacyPRReconciliationTests(unittest.TestCase):
             expected_closed.add("M32-083")
         if qualification_054(self.checklist) is not None:
             expected_closed.add("M32-054")
+        if qualification_086(self.checklist) is not None:
+            expected_closed.add("M32-086")
         self.assertEqual(actual_closed, expected_closed)
         with self.assertRaisesRegex(ValueError, "STOP M32-050 closure"):
             qualification(forged_checked(self.checklist, "M32-050"))

@@ -6,12 +6,12 @@
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 42,
-  "open_not_accepted": 62,
+  "closed_scoped": 43,
+  "open_not_accepted": 61,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 6,
     "DATA_AND_CHRONOLOGY": 2,
-    "EVIDENCE_AND_TESTS": 11,
+    "EVIDENCE_AND_TESTS": 10,
     "G2_TO_G6": 10,
     "GH_PROTOCOL": 1,
     "HISTORICAL_ATTESTATION": 6,
@@ -20,7 +20,7 @@
   },
   "gate_open_counts": {
     "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
-    "RUNTIME_NOT_ADMITTED": 16,
+    "RUNTIME_NOT_ADMITTED": 15,
     "SCOPED_EVIDENCE_REQUIRED": 7
   },
   "closed_ids": [
@@ -61,6 +61,7 @@
     "M32-081",
     "M32-082",
     "M32-083",
+    "M32-086",
     "M32-094",
     "M32-095",
     "M32-096",
@@ -638,18 +639,6 @@
       "gate": "RUNTIME_NOT_ADMITTED",
       "verification_target": "tools/test_m32_completion_master_checklist.py",
       "next_proof": "Digests avant/après, manifests, WAL cohérent, copie jetable restaurée, aucune suppression d'originaux.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
-      "id": "M32-086",
-      "track": "EVIDENCE_AND_TESTS",
-      "gate": "RUNTIME_NOT_ADMITTED",
-      "verification_target": "tools/test_m32_completion_master_checklist.py",
-      "next_proof": "Aucune dépendance sur moteur LLM, cloud, FTS/embedding, M4–M7 ; UI chrono manuelle fonctionnelle.",
       "accepted_evidence": "NONE_ACCEPTED",
       "accepted_workflow_head_sha": null,
       "accepted_workflow_run_id": null,

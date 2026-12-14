@@ -1,4 +1,14 @@
-# M32-078 — Audit de la matrice des preuves sur #505
+# M32-078 — Matrice après la qualification de M32-086
+
+**14 décembre 2026 · Candidat documentaire · OPEN_NOT_ACCEPTED**
+
+La postmain indépendante de #505 a validé les étapes 31 et 32 sur la checklist publiée à 42/62. L’étape 44 a établi la preuve M32-086. La présente branche reporte cette seule clôture. [CI Windows](https://github.com/LaurentCOLL1/Fabulaxiom/actions/runs/49213271663/job/151397724704#step:44:1) · [Journal #38](https://github.com/LaurentCOLL1/Fabulaxiom/issues/38#issuecomment-7702717878)
+
+La checklist, la matrice et le registre de la branche concordent sur 104 identifiants, 43 qualifications et 61 écarts. Les lignes qualifiées renvoient à 20 observations principales de type push et à 23 de type pull request. Les écarts comprennent 7 preuves de portée limitée à produire, 39 exigences liées aux preuves R1/G2 et 15 dont l’exécution réelle reste à autoriser. La CI du HEAD de cette branche et la postmain sur le futur commit fusionné restent requises pour M32-078.
+
+Les 67 contrôles existants de checklist, de traçabilité et de rapprochement ciblé ont réussi localement. Les 19 fichiers cibles existent dans l’arbre. Les blobs de cette réconciliation sont `66b1b77f4b46a7727e6cc97fddd944edf8053c08` (checklist), `4fe0452ba15a2cdbbcab7c13de909b9e196ecdfd` (matrice) et `ad27a3b26575fb9f2b89a51685103f1195bac699` (registre).
+
+## Relevé historique sur #505
 
 **14 décembre 2026 · Candidat documentaire · OPEN_NOT_ACCEPTED**
 
