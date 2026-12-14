@@ -6,12 +6,12 @@
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 40,
-  "open_not_accepted": 64,
+  "closed_scoped": 41,
+  "open_not_accepted": 63,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 6,
     "DATA_AND_CHRONOLOGY": 3,
-    "EVIDENCE_AND_TESTS": 12,
+    "EVIDENCE_AND_TESTS": 11,
     "G2_TO_G6": 10,
     "GH_PROTOCOL": 1,
     "HISTORICAL_ATTESTATION": 6,
@@ -20,7 +20,7 @@
   },
   "gate_open_counts": {
     "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
-    "RUNTIME_NOT_ADMITTED": 18,
+    "RUNTIME_NOT_ADMITTED": 17,
     "SCOPED_EVIDENCE_REQUIRED": 7
   },
   "closed_ids": [
@@ -59,6 +59,7 @@
     "M32-080",
     "M32-081",
     "M32-082",
+    "M32-083",
     "M32-094",
     "M32-095",
     "M32-096",
@@ -631,18 +632,6 @@
       "accepted_operator_runtime": false
     },
     {
-      "id": "M32-083",
-      "track": "EVIDENCE_AND_TESTS",
-      "gate": "RUNTIME_NOT_ADMITTED",
-      "verification_target": "tools/test_m32_completion_master_checklist.py",
-      "next_proof": "Flashbacks et divulgations différées sans conversion ni ordre total inféré.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
       "id": "M32-084",
       "track": "EVIDENCE_AND_TESTS",
       "gate": "RUNTIME_NOT_ADMITTED",
@@ -835,5 +824,5 @@
       "accepted_operator_runtime": false
     }
   ],
-  "reconciliation_date": "2026-12-13"
+  "reconciliation_date": "2026-12-14"
 }

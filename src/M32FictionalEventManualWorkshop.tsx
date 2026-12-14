@@ -4,6 +4,7 @@ import {
   amendFictionalEvent, createFictionalEvent, currentFictionalEvents,
   inspectFictionalEventNotebook, prepareFictionalEventHistoricalDraft,
   auditedFictionalEventHistory, withdrawFictionalEvent,
+  fictionalEventFieldLabels, type FictionalEventContentField,
   type FictionalEventInput, type FictionalEventNotebook,
 } from "./m32FictionalEventNotebook";
 import M32FictionalEventVersionPairLab from "./M32FictionalEventVersionPairLab";
@@ -87,7 +88,7 @@ export function matchingFictionalEventHistoryIds(
   exactTimeKind: "" | "exact" | "approximate" | "relative" | "unknown" = "",
   anchorLink: "" | "linked" | "unlinked" = "",
   sourceLink: "" | "linked" | "unlinked" = "",
-  changedField: "" | "title" | "note" | "anchor_id" | "source_revision_id" = "",
+  changedField: "" | FictionalEventContentField = "",
   exactVersion = 0,
   historicalAction: "" | "created" | "amended" | "withdrawn" = "",
   exactCharacterId = "",
@@ -114,7 +115,8 @@ export function matchingFictionalEventHistoryIds(
     throw Error("Lien d'ancre fictive invalide");
   if (!["", "linked", "unlinked"].includes(sourceLink))
     throw Error("Lien de révision source fictive invalide");
-  if (!["", "title", "note", "anchor_id", "source_revision_id"].includes(changedField))
+  if (typeof changedField !== "string" ||
+      (changedField !== "" && !Object.prototype.hasOwnProperty.call(fictionalEventFieldLabels, changedField)))
     throw Error("Champ historique fictif invalide");
   const anchorById = new Map(notebook.draft.snapshot.anchors.map(a => [a.id, a]));
   const sourceRevisionById = new Map(
@@ -239,6 +241,9 @@ export default function M32FictionalEventManualWorkshop({ initial }: {
   const [selectedId, setSelectedId] = useState("");
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
+  const [eventType, setEventType] = useState("");
+  const [fictionalHour, setFictionalHour] = useState("");
+  const [currentPage, setCurrentPage] = useState(0);
   const [anchor, setAnchor] = useState("");
   const [revision, setRevision] = useState("");
   const [reason, setReason] = useState("");
@@ -262,7 +267,7 @@ export default function M32FictionalEventManualWorkshop({ initial }: {
   const [historySourceLink, setHistorySourceLink] =
     useState<"" | "linked" | "unlinked">("");
   const [historyChangedField, setHistoryChangedField] =
-    useState<"" | "title" | "note" | "anchor_id" | "source_revision_id">("");
+    useState<"" | FictionalEventContentField>("");
   const [historyExactVersion, setHistoryExactVersion] = useState(0);
   const [historyAction, setHistoryAction] =
     useState<"" | "created" | "amended" | "withdrawn">("");
@@ -275,6 +280,8 @@ export default function M32FictionalEventManualWorkshop({ initial }: {
   const activeAnchors = book.draft.snapshot.anchors.filter(a => a.status === "current");
   const eligibleRevisions = eligibleFictionalEventRevisions(book, anchor);
   const currentEvents = currentFictionalEvents(book);
+  const currentView = pageFictionalEventHistoryIds(currentEvents.map(e => e.event_id), currentPage);
+  const visibleEvents = currentEvents.filter(e => currentView.ids.includes(e.event_id));
   // Creation IDs remain available after a withdrawal; a tombstone is history,
   // not permission to restore a past event or change the current manuscript.
   const sourceNovelIds = [...new Set(book.draft.revisions.map(r => r.novel_id))];
@@ -305,12 +312,16 @@ export default function M32FictionalEventManualWorkshop({ initial }: {
     : [];
   function clearSelection() {
     setSelectedId(""); setTitle(""); setNote("");
+    setEventType(""); setFictionalHour("");
     setAnchor(""); setRevision(""); setReason(""); setHistoricalVersion("");
   }
   function apply(action: FictionalWorkshopAction) {
     try {
       const updated = applyFictionalWorkshopAction(book, action);
       setBook(updated);
+      if (action.kind === "create") {
+        setCurrentPage(Math.floor(currentEvents.length / FICTIONAL_HISTORY_PAGE_SIZE));
+      }
       clearSelection();
       setIsError(false);
       setFeedback("Modification fictive en mémoire uniquement. Aucune sauvegarde.");
@@ -323,6 +334,7 @@ export default function M32FictionalEventManualWorkshop({ initial }: {
     event.preventDefault();
     const input: FictionalEventInput = {
       title, note, anchor_id: anchor || null,
+      event_type: eventType.trim() || undefined, fictional_hour: fictionalHour.trim() || undefined,
       source_revision_id: revision || null,
     };
     if (selectedId) {
@@ -349,6 +361,8 @@ export default function M32FictionalEventManualWorkshop({ initial }: {
     setSelectedId(selected.event_id);
     setTitle(selected.title);
     setNote(selected.note);
+    setEventType(selected.event_type ?? "");
+    setFictionalHour(selected.fictional_hour ?? "");
     setAnchor(selected.anchor_id ?? "");
     setRevision(selected.source_revision_id ?? "");
     setReason("");
@@ -360,6 +374,7 @@ export default function M32FictionalEventManualWorkshop({ initial }: {
       const data = prepareFictionalEventHistoricalDraft(book, selectedId,
         Number(historicalVersion));
       setTitle(data.title); setNote(data.note);
+      setEventType(data.event_type ?? ""); setFictionalHour(data.fictional_hour ?? "");
       setAnchor(data.anchor_id ?? ""); setRevision(data.source_revision_id ?? "");
       setReason("");
       setIsError(false);
@@ -412,37 +427,58 @@ export default function M32FictionalEventManualWorkshop({ initial }: {
       {dateFeedback && <p role={dateError ? "alert" : "status"}>{dateFeedback}</p>}
     </fieldset>}
     <form onSubmit={submit} aria-label="Formulaire d'événement fictif">
-      <h3>{selectedId ? "Corriger un événement" : "Créer un événement"}</h3>
-      <label>Titre de l'événement (obligatoire)
-        <input value={title} onChange={e => setTitle(e.target.value)}
-          maxLength={120} required />
-      </label>
-      <label>Note facultative
-        <textarea value={note} onChange={e => setNote(e.target.value)}
-          maxLength={400} />
-      </label>
-      <label>Ancre temporelle explicitement choisie
-        <select value={anchor} onChange={e => { setAnchor(e.target.value); setRevision(""); }}>
-          <option value="">Sans ancre (temps inconnu)</option>
-          {activeAnchors.map(a => <option key={a.id} value={a.id}>{a.id}</option>)}
-        </select>
-      </label>
-      <label>Révision historique explicitement choisie
-        <select value={revision} disabled={eligibleRevisions.length === 0}
-          onChange={e => setRevision(e.target.value)}>
-          <option value="">Aucune révision</option>
-          {eligibleRevisions.map(r =>
-            <option key={r.revision_id} value={r.revision_id}>
-              {r.revision_label} ({r.revision_id})
-            </option>)}
-        </select>
-      </label>
+      <h3>{selectedId ? "Corriger un événement — " + selectedId : "Créer un événement"}</h3>
+      <div>
+        <button type="submit">{selectedId ? "Créer une nouvelle version fictive en mémoire" :
+          "Créer en mémoire"}</button>
+        {selectedId && <button type="button" onClick={() =>
+          apply({ kind: "withdraw", eventId: selectedId, reason })}>
+          Retirer en conservant l'historique
+        </button>}
+        <button type="button" onClick={clearSelection}>Effacer la sélection</button>
+      </div>
+      <div style={{display: "grid", gap: "0 1rem",
+        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))"}}>
+        <label>Titre de l'événement (obligatoire)
+          <input value={title} onChange={e => setTitle(e.target.value)}
+            maxLength={120} required />
+        </label>
+        <label>Type d’événement
+          <input value={eventType} maxLength={80} placeholder="Ex. rencontre"
+            onChange={e => setEventType(e.target.value)} />
+        </label>
+        <label>Heure fictive
+          <input value={fictionalHour} maxLength={80} placeholder="Ex. troisième veille"
+            onChange={e => setFictionalHour(e.target.value)} />
+        </label>
+        <label>Note facultative
+          <textarea style={{width: "100%", minHeight: 44, font: "inherit"}} value={note} onChange={e => setNote(e.target.value)}
+            placeholder="Contexte de l’événement" maxLength={400} />
+        </label>
+        <label>Ancre temporelle explicitement choisie
+          <select value={anchor} onChange={e => { setAnchor(e.target.value); setRevision(""); }}>
+            <option value="">Sans ancre (temps inconnu)</option>
+            {activeAnchors.map(a => <option key={a.id} value={a.id}>{a.id}</option>)}
+          </select>
+        </label>
+        <label>Révision historique explicitement choisie
+          <select value={revision} disabled={eligibleRevisions.length === 0}
+            onChange={e => setRevision(e.target.value)}>
+            <option value="">Aucune révision</option>
+            {eligibleRevisions.map(r =>
+              <option key={r.revision_id} value={r.revision_id}>
+                {r.revision_label} ({r.revision_id})
+              </option>)}
+          </select>
+        </label>
+        <label>Justification de correction ou de retrait
+          <input value={reason} onChange={e => setReason(e.target.value)}
+            maxLength={240} required={Boolean(selectedId)} />
+        </label>
+      </div>
+      <small>Le type et l’heure sont facultatifs. Une heure vide reste inconnue.</small>{" "}
       <small role="note">Seule la révision associée à l’ancre active est proposée.
         Aucune source historique n’est sélectionnée automatiquement.</small>
-      <label>Justification de correction ou de retrait
-        <input value={reason} onChange={e => setReason(e.target.value)}
-          maxLength={240} required={Boolean(selectedId)} />
-      </label>
       {selectedId && olderVersions.length > 0 && <fieldset>
         <legend>Reprendre manuellement le texte d'une version historique fictive</legend>
         <label>Version passée à reprendre
@@ -463,18 +499,19 @@ export default function M32FictionalEventManualWorkshop({ initial }: {
           aucune modification enregistrée avant justification et validation.
           Aucun événement retiré ne peut être réactivé ainsi.</p>
       </fieldset>}
-      <button type="submit">{selectedId ? "Créer une nouvelle version fictive en mémoire" :
-        "Créer en mémoire"}</button>
-      {selectedId && <button type="button" onClick={() =>
-        apply({ kind: "withdraw", eventId: selectedId, reason })}>
-        Retirer en conservant l'historique
-      </button>}
-      <button type="button" onClick={clearSelection}>Effacer la sélection</button>
     </form>
     {feedback && <p role={isError ? "alert" : "status"}>{feedback}</p>}
     <h3>Événements courants ({currentEvents.length})</h3>
-    <ul>{currentEvents.map(e => <li key={e.event_id}>
+    {currentView.pages > 1 && <nav aria-label="Pages des événements courants">
+      <button type="button" disabled={currentView.index === 0}
+        onClick={() => setCurrentPage(currentView.index - 1)}>Événements précédents</button>
+      <span aria-live="polite"> {currentView.index + 1} sur {currentView.pages} · ordre de création </span>
+      <button type="button" disabled={currentView.index + 1 >= currentView.pages}
+        onClick={() => setCurrentPage(currentView.index + 1)}>Événements suivants</button>
+    </nav>}
+    <ul>{visibleEvents.map(e => <li key={e.event_id} style={{overflowWrap: "anywhere"}}>
       {e.title} — version {e.version}
+      <div>{e.event_type ?? "Type non précisé"} · {e.fictional_hour ?? "Heure inconnue"}</div>
       <button type="button" onClick={() => chooseEvent(e.event_id)}>
         Corriger ou retirer {e.event_id}
       </button>
@@ -625,6 +662,8 @@ export default function M32FictionalEventManualWorkshop({ initial }: {
           <option value="note">Note modifiée</option>
           <option value="anchor_id">Ancre modifiée</option>
           <option value="source_revision_id">Révision source modifiée</option>
+          <option value="event_type">Type d’événement modifié</option>
+          <option value="fictional_hour">Heure fictive modifiée</option>
         </select>
       </label>
       <small role="note">Seules les versions corrigées sont prises en compte,
@@ -687,6 +726,8 @@ export default function M32FictionalEventManualWorkshop({ initial }: {
         {inspectedHistory.map(entry => <li key={entry.event.version}>
           <strong>Version {entry.event.version} — {entry.event.status}</strong>
           <p>Titre historique : {entry.event.title}</p>
+          <p>Type d’événement — {entry.event.event_type ?? "non précisé"}</p>
+          <p>Heure fictive — {entry.event.fictional_hour ?? "inconnue"}</p>
           <p>Note historique : {entry.event.note || "aucune"}</p>
           <p>Ancre historique : {entry.event.anchor_id ?? "aucune"}</p>
           <p>Révision source historique : {entry.event.source_revision_id ?? "aucune"}</p>

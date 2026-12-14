@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=98b4a6ce42f8a36620ec7e61b45c6ee72d80bba5 ; #502 MERGED CI #49093042791 PASS HEAD exact d143ba4fffd49283dfda1e9184798a22cafb2249 ; postmain #49109080589 PASS SHA exact main ; date=2026-12-13 ; M32-058/060 qualifiées, M32-083 candidate ouverte ; 40/64 main et branche ; M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=79d9854840a3278d9db93a83db8440d0c038e50c ; #503 MERGED CI #49150534425 PASS HEAD exact 6b3798090fa1d8dfa8e44a35e03275721ab45498 · postmain #49170606512 PASS SHA exact main · date=2026-12-14 · M32-083/058/060 qualifiées, M32-054 candidate ouverte · 41/63 preuves et branche, 40/64 checklist main #503 · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #502 postmain #49109080589 PASS job #151064425151 ; #38 #7678324540. M32-058 qualifiée via #501 #49089442414, #38 #7669746179. M32-060 qualifiée via #499 #49020125795, #38 #7660096955. CI #48356352788/#48564364009/#48652793934/#48995551495/#49008986889 FAILURE conservées.
-2. M32-083 ouverte : 0afc0eac9fd7c94884e52b0f184534bd7ead52f9, flashback et révélations déclarées en fixture, comparées séparément des événements. 72 cas existants PASS local. M32-092 scanner inaccessible #160 #7466629417 ; M32-078/067/099/102/064/068/083 ouvertes ; #35/#215 DRAFT NON ADMISES ; FUTURE_POSTMAIN_REQUIRED ; zéro test facultatif ; aucun polling.
+1. #503 postmain #49170606512 PASS job #151260287167, #38 #7683597302. M32-083 qualifiée sur données fictives, étape 35, suite de 72 cas. M32-058 #7669746179, M32-060 #7660096955. CI #48356352788/#48564364009/#48652793934/#48995551495/#49008986889 FAILURE conservées.
+2. M32-054 ouverte. fa678282ab2b28d7fd4e97e26be8e8a033bb2c8b · type et heure fictive, historique, liste courante paginée. 163 cas existants PASS local. M32-092 scanner inaccessible #160 #7466629417. M32-078/067/099/102/064/068 ouvertes. #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
