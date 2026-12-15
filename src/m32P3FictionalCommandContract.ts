@@ -76,10 +76,11 @@ export function readP3FictionalSnapshot(
 }
 function checkRelation(relation: P3Relation): void {
   if (!relation || typeof relation.before_anchor_id !== "string" ||
-      typeof relation.after_anchor_id !== "string" ||
-      typeof relation.reason !== "string" ||
+      typeof relation.after_anchor_id !== "string")
+    refuse("Choisissez les deux ancres de la relation.");
+  if (typeof relation.reason !== "string" ||
       relation.reason.trim() === "" || relation.reason.length > 160)
-    refuse("raison et identifiants explicites obligatoires");
+    refuse("Saisissez une justification du lien de 1 à 160 caractères.");
 }
 /** One immutable transaction-like transition: if an edge fails, the new
  * anchor exists only in a discarded intermediate JS object.

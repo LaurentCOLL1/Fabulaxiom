@@ -1404,18 +1404,54 @@ async function run() {
         name: "P3a atelier de commandes de chronologie fictive",
       });
       const form = page.getByRole("form", { name: "Commande temporelle fictive" });
-      await form.getByRole("combobox", { name: /Lien temporel facultatif/ })
-        .selectOption("new_before_existing");
-      await form.getByRole("combobox", { name: /Ancre existante explicitement choisie/ })
-        .selectOption("A");
-      await form.getByRole("button", { name: "Exécuter la commande fictive en mémoire" })
-        .click();
-      assert.equal(await workshop.getByRole("alert").count(), 1);
-      assert.ok((await workshop.getByRole("region", {
-        name: "Résultat des commandes fictives",
-      }).innerText()).includes("0 commande(s)"));
-      await form.getByRole("button", { name: "Réinitialiser les données fictives" }).click();
-      assert.ok((await workshop.getByRole("status").innerText()).includes("réinitialisées"));
+      const timeKind = form.getByRole("combobox", { name: "Nature du temps dans le monde" });
+      const calendar = form.getByRole("textbox", { name: "Calendrier inventé" });
+      const label = form.getByRole("textbox", { name: "Étiquette du temps exact fictif" });
+      const direction = form.getByRole("combobox", { name: /Lien temporel facultatif/ });
+      const anchor = form.getByRole("combobox", { name: /Ancre existante explicitement choisie/ });
+      const reason = form.getByRole("textbox", { name: "Justification humaine du lien" });
+      const submit = form.getByRole("button", { name: "Exécuter la commande fictive en mémoire" });
+      const reset = form.getByRole("button", { name: "Réinitialiser les données fictives" });
+      const result = workshop.getByRole("region", { name: "Résultat des commandes fictives" });
+      const committed = workshop.getByRole("list", { name: "Journal fictif des actions acceptées" });
+      const initialResult = await result.innerText();
+
+      await timeKind.selectOption("approximate");
+      const precision = form.getByRole("textbox", { name: "Précision fictive" });
+      await precision.fill("Vers la troisième cloche");
+      await timeKind.selectOption("exact");
+      await calendar.fill("Calendrier des marées");
+      await label.fill("Troisième cloche");
+      await direction.selectOption("new_before_existing");
+      await anchor.selectOption("A");
+      await reason.fill("   ");
+      await submit.click();
+
+      const alert = workshop.getByRole("alert");
+      assert.equal(await alert.count(), 1);
+      assert.match(await alert.innerText(), /Saisissez une justification du lien/);
+      assert.equal(await result.innerText(), initialResult);
+      assert.equal(await committed.getByRole("listitem").count(), 0);
+      assert.equal(await label.inputValue(), "Troisième cloche");
+      assert.equal(await anchor.inputValue(), "A");
+
+      await reason.fill("Le messager vient de partir");
+      await submit.click();
+      assert.equal(await alert.count(), 0);
+      assert.match(await result.innerText(), /1 commande\(s\)/);
+      assert.match(await result.innerText(), /Le messager vient de partir/);
+
+      await reset.click();
+      assert.match(await workshop.getByRole("status").innerText(), /réinitialisées/);
+      assert.equal(await result.innerText(), initialResult);
+      assert.equal(await committed.getByRole("listitem").count(), 0);
+      assert.equal(await timeKind.inputValue(), "unknown");
+      assert.equal(await direction.inputValue(), "none");
+      await timeKind.selectOption("exact");
+      assert.equal(await calendar.inputValue(), "");
+      assert.equal(await label.inputValue(), "");
+      await timeKind.selectOption("approximate");
+      assert.equal(await precision.inputValue(), "");
     });
     await caseRun("85-p3a-second-universe-has-no-historical-revision-leak", async () => {
       await page.getByRole("button", { name: "Charger un autre univers fictif" }).click();

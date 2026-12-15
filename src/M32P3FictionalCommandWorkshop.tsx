@@ -204,6 +204,10 @@ function FictionalPanel({ initial, revisions }: {
       <button type="button" onClick={() => {
         setState(startP3FictionalState(initial, revisions));
         setError(false); setMessage("Données fictives réinitialisées.");
+        setKind("unknown");
+        setCalendar("");
+        setLabel("");
+        setPrecision("");
         setRelativeTo(""); setDirection("none"); setReason(""); setRevision("");
         setFirstAnchor(""); setSecondAnchor(""); setStandaloneReason("");
         setRevokeId(""); setRevokeReason("");
