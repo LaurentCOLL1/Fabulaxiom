@@ -5,7 +5,7 @@ import type { M32ChronologyProjection } from "./M32ChronologyPreview";
 import type { FictionalRevision } from "./m32FictionalManualChronology";
 import M32P3FictionalCommandWorkshop from "./M32P3FictionalCommandWorkshop";
 import {
-  P3_NEW_ANCHOR, applyP3FictionalCommand,
+  P3_NEW_ANCHOR, createP3Session, applyP3FictionalCommand,
   readP3FictionalSnapshot, startP3FictionalState,
   type P3Command,
 } from "./m32P3FictionalCommandContract";
@@ -73,7 +73,7 @@ describe("M3.2 P3a browser-only typed chronology command contract",()=>{
     expect(next.draft.audit.map(a=>a.action)).toEqual(["anchor_created","precedence_created"]);
     expect(next.commands_committed).toBe(1);
   });
-  it("04 invalid relation causes complete rollback of the invented state",()=>{
+  it("04 rolls back invalid relations and refuses obsolete session commands",()=>{
     const prior=start();
     expect(()=>applyP3FictionalCommand(prior,anchor("fiction-one",{
       before_anchor_id:"not-found",after_anchor_id:P3_NEW_ANCHOR,reason:"Erreur fictive",
@@ -81,6 +81,31 @@ describe("M3.2 P3a browser-only typed chronology command contract",()=>{
     expect(prior.draft.snapshot.anchors).toHaveLength(2);
     expect(prior.draft.snapshot.precedences).toHaveLength(0);
     expect(prior.commands_committed).toBe(0);
+
+    let time = 0;
+    const session = createP3Session(prior, () => time);
+    const pending = session.begin(prior);
+    expect(() => session.begin(prior)).toThrow(/occupé/);
+    pending.cancel();
+    const retry = session.begin(prior);
+    expect(() => pending.commit(anchor())).toThrow(/annulée/);
+    time = 5000;
+    expect(() => retry.commit(anchor())).toThrow(/Délai dépassé/);
+    expect(() => session.begin(prior).commit(anchor("fiction-two"))).toThrow(/étranger/);
+    const expired = session.begin(prior);
+    time += 5001;
+    const abandoned = session.begin(prior);
+    expect(() => expired.commit(anchor())).toThrow(/périmée/);
+    expect(() => session.begin(prior)).toThrow(/occupé/);
+    const fresh = session.reset(first, revisions);
+    expect(() => abandoned.commit(anchor())).toThrow(/périmée/);
+    expect(() => session.begin(prior)).toThrow(/périmée/);
+    const next = session.begin(fresh).commit(anchor());
+    expect(next.commands_committed).toBe(1);
+    expect(() => session.begin(fresh)).toThrow(/périmée/);
+    const full = applyP3FictionalCommand({...prior, commands_committed:4095}, anchor());
+    expect(() => applyP3FictionalCommand(full, anchor())).toThrow(/Limite/);
+    expect(readP3FictionalSnapshot(full, "fiction-one").anchors).toHaveLength(3);
   });
   it("05 rejects cycles, duplicates and inaccessible historical anchors",()=>{
     const one=applyP3FictionalCommand(start(),edge("A","B"));

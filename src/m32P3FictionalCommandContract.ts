@@ -51,15 +51,16 @@ export type P3State = Readonly<{
 function refuse(message: string): never {
   throw new Error("P3 fictif : " + message);
 }
+const MAX_COMMANDS = 4096;
 function verified(state: P3State, universe: string): FictionalDraft {
   if (state?.data_origin !== "fictional_browser_memory_only" ||
       state.real_g3_authorized !== false ||
       !Number.isSafeInteger(state.commands_committed) ||
-      state.commands_committed < 0 || state.commands_committed > 4096)
+      state.commands_committed < 0 || state.commands_committed > MAX_COMMANDS)
     return refuse("origine ou autorisation invalide");
   const draft = inspectFictionalDraft(state.draft);
   if (draft.snapshot.universe_id !== universe || !universe.startsWith("fiction-"))
-    return refuse("Univers étranger ou réel");
+    return refuse("Univers étranger ou réel. Rechargez l’univers fictif de la commande.");
   return draft;
 }
 export function startP3FictionalState(
@@ -89,6 +90,8 @@ export function applyP3FictionalCommand(state: P3State, command: P3Command): P3S
   if (!command || typeof command.universe_id !== "string")
     return refuse("commande invalide");
   const prior = verified(state, command.universe_id);
+  if (state.commands_committed >= MAX_COMMANDS)
+    refuse("Limite de commandes atteinte. Consultez le journal avant de réinitialiser les données fictives.");
   let draft: FictionalDraft;
   switch (command.kind) {
     case "create_anchor_with_optional_relation": {
@@ -132,4 +135,56 @@ export function applyP3FictionalCommand(state: P3State, command: P3Command): P3S
       return refuse("commande inconnue");
   }
   return { ...state, draft, commands_committed: state.commands_committed + 1 };
+}
+
+/** One panel, one in-memory owner. Object identity distinguishes even two
+ * resets of the same universe with the same command count. No background I/O.
+ * The time budget only prevents publication, it cannot interrupt JS work. */
+export function createP3Session(initial: P3State, now = () => performance.now()) {
+  let current = initial;
+  let active: { deadline: number } | undefined;
+  const budgetMs = 5000;
+  function begin(expected: P3State) {
+    if (expected !== current)
+      return refuse("Session périmée. Vérifiez le journal avant de relancer la commande.");
+    const time = now();
+    if (!Number.isFinite(time)) return refuse("Horloge indisponible. Relancez l’atelier.");
+    if (active && time < active.deadline)
+      return refuse("Atelier occupé. Attendez la fin de la commande puis réessayez.");
+    const token = { deadline: time + budgetMs };
+    active = token;
+    function cancel() {
+      if (active === token) active = undefined;
+    }
+    function check() {
+      const time = now();
+      if (active !== token || current !== expected)
+        refuse("Commande annulée ou périmée. Vérifiez le journal avant de réessayer.");
+      if (!Number.isFinite(time) || time >= token.deadline)
+        refuse("Délai dépassé. La commande reste sans effet. Réessayez.");
+    }
+    return {
+      cancel,
+      commit(command: P3Command) {
+        try {
+          check();
+          const next = applyP3FictionalCommand(expected, command);
+          check();
+          current = next;
+          return next;
+        } finally {
+          cancel();
+        }
+      },
+    };
+  }
+  return {
+    begin,
+    reset(snapshot: M32ChronologyProjection, revisions: readonly FictionalRevision[]) {
+      const next = startP3FictionalState(snapshot, revisions);
+      active = undefined;
+      current = next;
+      return next;
+    },
+  };
 }

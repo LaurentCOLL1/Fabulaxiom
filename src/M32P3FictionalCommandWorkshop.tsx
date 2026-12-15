@@ -4,7 +4,7 @@ import M32ChronologyPreview from "./M32ChronologyPreview";
 import type { M32ChronologyProjection, M32TimeKind } from "./M32ChronologyPreview";
 import { previewFictionalCorrection, type FictionalRevision } from "./m32FictionalManualChronology";
 import {
-  P3_NEW_ANCHOR, applyP3FictionalCommand,
+  P3_NEW_ANCHOR, createP3Session,
   readP3FictionalSnapshot, startP3FictionalState,
   type P3Command,
 } from "./m32P3FictionalCommandContract";
@@ -19,6 +19,7 @@ function FictionalPanel({ initial, revisions }: {
 }): ReactElement {
   const id = useId();
   const [state, setState] = useState(() => startP3FictionalState(initial, revisions));
+  const [session] = useState(() => createP3Session(state));
   const [kind, setKind] = useState<M32TimeKind>("unknown");
   const [calendar, setCalendar] = useState("");
   const [label, setLabel] = useState("");
@@ -67,7 +68,7 @@ function FictionalPanel({ initial, revisions }: {
         },
         relation,
       };
-      const next = applyP3FictionalCommand(state, command);
+      const next = session.begin(state).commit(command);
       setState(next);
       setError(false);
       setMessage("Commande fictive acceptée en mémoire : aucune écriture SQLite.");
@@ -82,7 +83,7 @@ function FictionalPanel({ initial, revisions }: {
       if (!firstAnchor || !secondAnchor || firstAnchor === secondAnchor) {
         throw new Error("Choisir deux ancres distinctes du même Univers fictif");
       }
-      const next = applyP3FictionalCommand(state, {
+      const next = session.begin(state).commit({
         kind: "create_precedence",
         universe_id: initial.universe_id,
         relation: {
@@ -103,7 +104,7 @@ function FictionalPanel({ initial, revisions }: {
   function executeRevocation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
-      const next = applyP3FictionalCommand(state, {
+      const next = session.begin(state).commit({
         kind: "revoke_precedence", universe_id: initial.universe_id,
         precedence_id: revokeId, reason: revokeReason,
       });
@@ -123,7 +124,7 @@ function FictionalPanel({ initial, revisions }: {
       if (correctionPreview.verdict !== "allowed") {
         throw new Error(correctionPreview.reason);
       }
-      const next = applyP3FictionalCommand(state, {
+      const next = session.begin(state).commit({
         kind: "supersede_anchor", universe_id: initial.universe_id,
         anchor_id: correctionAnchor,
         time: { kind: correctionKind, calendar: correctionCalendar,
@@ -202,7 +203,7 @@ function FictionalPanel({ initial, revisions }: {
       </>}
       <button type="submit">Exécuter la commande fictive en mémoire</button>
       <button type="button" onClick={() => {
-        setState(startP3FictionalState(initial, revisions));
+        setState(session.reset(initial, revisions));
         setError(false); setMessage("Données fictives réinitialisées.");
         setKind("unknown");
         setCalendar("");
@@ -353,8 +354,8 @@ export default function M32P3FictionalCommandWorkshop({
     startP3FictionalState(initial, revisions);
   } catch {
     return <section role="alert" aria-label="Atelier P3a refusé">
-      Données fictives invalides ou Univers incompatible. Aucune commande possible.
+      Données fictives invalides ou Univers incompatible. Aucune commande possible. Rechargez un univers fictif valide.
     </section>;
   }
-  return <FictionalPanel initial={initial} revisions={revisions} />;
+  return <FictionalPanel key={initial.universe_id} initial={initial} revisions={revisions} />;
 }
