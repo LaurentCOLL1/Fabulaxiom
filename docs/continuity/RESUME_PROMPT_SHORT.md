@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=4ca550bf279193cbb5af848b2fdba66ee99a4003 ; #509 MERGED CI #49440599156 PASS HEAD exact 179f72a7b38e6720556647cb6090a7e62a4f5aae · postmain #49620422170 PASS SHA exact main · date=2026-12-15 · M32-023/024 candidates RAM · 44/60 main et branche · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=21a5fbf3ce96b341b42b7b37026ae6f37b6d3698 ; #510 MERGED CI #49626556390 PASS HEAD exact 632c828b62a84776e2b4ad2c578490d90747e36e · postmain #49634867078 PASS SHA exact main · date=2026-12-15 · M32-029 candidate en mémoire · 44/60 main et branche · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #509 postmain #49620422170 PASS job #152813869288, #38 #7746966804. M32-078 #7707178900. M32-086 #7702717878. CI #48356352788/#48564364009/#48652793934/#48995551495/#49008986889 FAILURE conservées.
-2. M32-077 ouverte. M32-023/024 ouvertes. P2b RAM, renouvellement et refus des anciens clients. Rust non exécuté localement. CI Windows HEAD et postmain requises. M32-092 rapprochement des avis #7718950959, scanner inaccessible. M32-102 attend la qualification finale. #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling.
+1. #510 postmain #49634867078 PASS job #152865645554, #38 #7749401096. M32-078 #7707178900. M32-086 #7702717878. CI #48356352788/#48564364009/#48652793934/#48995551495/#49008986889 FAILURE conservées.
+2. M32-077 ouverte. M32-023/024 ouvertes. M32-029 ouverte. P2b RAM, délai de réponse 5 s, résultat incertain bloquant. Fermeture non bornée. Rust non exécuté localement. CI Windows HEAD et postmain requises. M32-092 rapprochement des avis #7718950959, scanner inaccessible. M32-102 attend la qualification finale. #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
