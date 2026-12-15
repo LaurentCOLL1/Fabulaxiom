@@ -14,12 +14,16 @@ use crate::{
 };
 use rusqlite::Connection;
 use std::{
+    sync::atomic::{AtomicBool, Ordering},
+    time::{Duration, Instant},
     sync::{Arc, RwLock, TryLockError},
     sync::mpsc::{self, Receiver, Sender, SyncSender, TrySendError},
     thread::{self, JoinHandle},
 };
 
 const QUEUE_CAPACITY: usize = 8;
+// Fixture-only response budget. This does not interrupt a running transaction.
+const RESPONSE_BUDGET: Duration = Duration::from_secs(5);
 
 #[derive(Debug)]
 pub(crate) enum ActorError {
@@ -29,6 +33,8 @@ pub(crate) enum ActorError {
     SessionBusy,
     StaleSession,
     SessionPoisoned,
+    ExpiredBeforeStart,
+    OutcomeUnknown,
     Disconnected,
     WorkerPanicked,
 }
@@ -86,7 +92,7 @@ impl RelationInput {
 }
 
 type Reply<T> = Sender<Result<T, FixtureError>>;
-enum Command {
+enum Operation {
     Calendar {
         id: String, universe: String, name: String, definition: String,
         reply: Reply<()>,
@@ -130,22 +136,76 @@ enum Command {
         source_revision_id: Option<String>,
         reply: Reply<crate::m32_p2_fixture_chronology_service::CorrectionPreview>,
     },
+}
+
+enum Command {
+    Execute(Arc<Admission>, Operation),
     Stop(Sender<()>),
+}
+
+// Only one side can claim a queued command: the worker to execute it, or
+// the caller to withdraw it. Losing a reply after dispatch is ambiguous.
+struct Admission {
+    deadline: Instant,
+    claimed: AtomicBool,
+    uncertain: Arc<AtomicBool>,
+}
+
+impl Admission {
+    fn new(uncertain: Arc<AtomicBool>) -> Self {
+        Self {
+            deadline: Instant::now() + RESPONSE_BUDGET,
+            claimed: AtomicBool::new(false),
+            uncertain,
+        }
+    }
+
+    fn start(&self) -> bool {
+        !self.uncertain.load(Ordering::Acquire)
+            && Instant::now() < self.deadline
+            && !self.claimed.swap(true, Ordering::AcqRel)
+    }
+
+    fn receive<T>(&self, rx: Receiver<Result<T, FixtureError>>) -> Result<T, ActorError> {
+        let remaining = self.deadline.saturating_duration_since(Instant::now());
+        match rx.recv_timeout(remaining) {
+            // recv_timeout can still return a buffered response at zero.
+            Ok(_) if Instant::now() >= self.deadline => {
+                self.uncertain.store(true, Ordering::Release);
+                Err(ActorError::OutcomeUnknown)
+            }
+            Ok(result) => result.map_err(ActorError::Domain),
+            Err(error) => {
+                if self.claimed.swap(true, Ordering::AcqRel) {
+                    self.uncertain.store(true, Ordering::Release);
+                    return Err(ActorError::OutcomeUnknown);
+                }
+                if self.uncertain.load(Ordering::Acquire) {
+                    return Err(ActorError::OutcomeUnknown);
+                }
+                if Instant::now() >= self.deadline || error == mpsc::RecvTimeoutError::Timeout {
+                    return Err(ActorError::ExpiredBeforeStart);
+                }
+                Err(ActorError::Disconnected)
+            }
+        }
+    }
 }
 
 #[derive(Clone)]
 pub(crate) struct FixtureChronologyClient {
     queue: SyncSender<Command>,
+    uncertain: Arc<AtomicBool>,
     // Each generation has a distinct allocation. A retired client keeps its
     // own revoked flag, never a counter that can wrap back to a valid value.
     revoked: Arc<RwLock<bool>>,
 }
 impl FixtureChronologyClient {
     fn call<T>(
-        &self, make: impl FnOnce(Reply<T>) -> Command,
+        &self, make: impl FnOnce(Reply<T>) -> Operation,
     ) -> Result<T, ActorError> {
-        // Keep the read guard until the worker replies. A renewal cannot
-        // succeed between validation, enqueue and completion.
+        // Hold the generation through the response decision. On timeout
+        // either the command is withdrawn or renewal is blocked before unlock.
         let revoked = self.revoked.try_read().map_err(|error| match error {
             TryLockError::WouldBlock => ActorError::SessionBusy,
             TryLockError::Poisoned(_) => ActorError::SessionPoisoned,
@@ -153,36 +213,39 @@ impl FixtureChronologyClient {
         if *revoked {
             return Err(ActorError::StaleSession);
         }
+        if self.uncertain.load(Ordering::Acquire) {
+            return Err(ActorError::OutcomeUnknown);
+        }
+        let admission = Arc::new(Admission::new(self.uncertain.clone()));
         let (tx, rx) = mpsc::channel();
-        self.queue.try_send(make(tx)).map_err(|error| match error {
+        self.queue.try_send(Command::Execute(admission.clone(), make(tx))).map_err(|error| match error {
             TrySendError::Full(_) => ActorError::QueueFull,
             TrySendError::Disconnected(_) => ActorError::Disconnected,
         })?;
-        rx.recv().map_err(|_| ActorError::Disconnected)?
-            .map_err(ActorError::Domain)
+        admission.receive(rx)
     }
 
     pub(crate) fn create_calendar(
         &self, id: String, universe: String, name: String, definition: String,
     ) -> Result<(), ActorError> {
-        self.call(|reply| Command::Calendar { id, universe, name, definition, reply })
+        self.call(|reply| Operation::Calendar { id, universe, name, definition, reply })
     }
     pub(crate) fn create_anchor(
         &self, anchor: AnchorInput, relation: Option<RelationInput>,
     ) -> Result<(), ActorError> {
-        self.call(|reply| Command::Anchor { anchor, relation, reply })
+        self.call(|reply| Operation::Anchor { anchor, relation, reply })
     }
     pub(crate) fn create_precedence(&self, relation: RelationInput) -> Result<(), ActorError> {
-        self.call(|reply| Command::Precedence { relation, reply })
+        self.call(|reply| Operation::Precedence { relation, reply })
     }
     pub(crate) fn snapshot(&self, universe: String) -> Result<FixtureSnapshot, ActorError> {
-        self.call(|reply| Command::Snapshot { universe, reply })
+        self.call(|reply| Operation::Snapshot { universe, reply })
     }
     pub(crate) fn revoke_precedence(
         &self, decision_id: String, universe: String, prior_id: String,
         reason: String, source_revision_id: Option<String>,
     ) -> Result<(), ActorError> {
-        self.call(|reply| Command::RevokePrecedence {
+        self.call(|reply| Operation::RevokePrecedence {
             decision_id, universe, prior_id, reason, source_revision_id, reply,
         })
     }
@@ -192,14 +255,14 @@ impl FixtureChronologyClient {
         before: String, after: String, reason: String,
         source_revision_id: Option<String>,
     ) -> Result<(), ActorError> {
-        self.call(|reply| Command::RestatePrecedence {
+        self.call(|reply| Operation::RestatePrecedence {
             id, universe, prior_id, before, after, reason, source_revision_id, reply,
         })
     }
     pub(crate) fn p2d_active_graph(
         &self, universe: String,
     ) -> Result<Vec<chronology::ActivePrecedence>, ActorError> {
-        self.call(|reply| Command::ActiveGraph { universe, reply })
+        self.call(|reply| Operation::ActiveGraph { universe, reply })
     }
 
     pub(crate) fn correct_precedence_atomically(
@@ -207,7 +270,7 @@ impl FixtureChronologyClient {
         prior_id: String, before: String, after: String, reason: String,
         source_revision_id: Option<String>,
     ) -> Result<(), ActorError> {
-        self.call(|reply| Command::CorrectPrecedence {
+        self.call(|reply| Operation::CorrectPrecedence {
             decision_id, restatement_id, universe, prior_id, before, after,
             reason, source_revision_id, reply,
         })
@@ -218,7 +281,7 @@ impl FixtureChronologyClient {
         prior_id: String, before: String, after: String, reason: String,
         source_revision_id: Option<String>,
     ) -> Result<crate::m32_p2_fixture_chronology_service::CorrectionPreview, ActorError> {
-        self.call(|reply| Command::PreviewCorrection {
+        self.call(|reply| Operation::PreviewCorrection {
             decision_id, restatement_id, universe, prior_id, before, after,
             reason, source_revision_id, reply,
         })
@@ -232,23 +295,31 @@ fn run(mut connection: Connection, rx: Receiver<Command>) {
     let Ok(mut service) = FixtureChronologyService::from_already_opened_disposable_v7(&mut connection) else {
         return;
     };
-    while let Ok(command) = rx.recv() {
+    while let Ok(work) = rx.recv() {
+        let command = match work {
+            Command::Execute(admission, command) if admission.start() => command,
+            Command::Execute(_, _) => continue,
+            Command::Stop(ack) => {
+                let _ = ack.send(());
+                break;
+            }
+        };
         match command {
-            Command::Calendar { id, universe, name, definition, reply } => {
+            Operation::Calendar { id, universe, name, definition, reply } => {
                 let _ = reply.send(service.create_calendar(&id, &universe, &name, &definition));
             }
-            Command::Anchor { anchor, relation, reply } => {
+            Operation::Anchor { anchor, relation, reply } => {
                 let _ = reply.send(service.create_anchor_with_optional_relation(
                     anchor.draft(), relation.as_ref().map(RelationInput::draft),
                 ));
             }
-            Command::Precedence { relation, reply } => {
+            Operation::Precedence { relation, reply } => {
                 let _ = reply.send(service.create_precedence(relation.draft()));
             }
-            Command::Snapshot { universe, reply } => {
+            Operation::Snapshot { universe, reply } => {
                 let _ = reply.send(service.snapshot(&universe));
             }
-            Command::RevokePrecedence {
+            Operation::RevokePrecedence {
                 decision_id, universe, prior_id, reason, source_revision_id, reply,
             } => {
                 let _ = reply.send(service.revoke_precedence(
@@ -257,7 +328,7 @@ fn run(mut connection: Connection, rx: Receiver<Command>) {
                 ));
             }
 
-            Command::RestatePrecedence {
+            Operation::RestatePrecedence {
                 id, universe, prior_id, before, after, reason,
                 source_revision_id, reply,
             } => {
@@ -266,11 +337,11 @@ fn run(mut connection: Connection, rx: Receiver<Command>) {
                     source_revision_id.as_deref(),
                 ));
             }
-            Command::ActiveGraph { universe, reply } => {
+            Operation::ActiveGraph { universe, reply } => {
                 let _ = reply.send(service.p2d_active_graph(&universe));
             }
 
-            Command::CorrectPrecedence {
+            Operation::CorrectPrecedence {
                 decision_id, restatement_id, universe, prior_id, before,
                 after, reason, source_revision_id, reply,
             } => {
@@ -281,7 +352,7 @@ fn run(mut connection: Connection, rx: Receiver<Command>) {
             }
 
 
-            Command::PreviewCorrection {
+            Operation::PreviewCorrection {
                 decision_id, restatement_id, universe, prior_id,
                 before, after, reason, source_revision_id, reply,
             } => {
@@ -289,10 +360,6 @@ fn run(mut connection: Connection, rx: Receiver<Command>) {
                     &decision_id, &restatement_id, &universe, &prior_id,
                     &before, &after, &reason, source_revision_id.as_deref(),
                 ));
-            }
-            Command::Stop(ack) => {
-                let _ = ack.send(());
-                break;
             }
         }
     }
@@ -322,7 +389,10 @@ impl FixtureChronologyActor {
         let (queue, rx) = mpsc::sync_channel(QUEUE_CAPACITY);
         let worker = thread::spawn(move || run(connection, rx));
         Ok(Self {
-            client: FixtureChronologyClient { queue, revoked: Arc::new(RwLock::new(false)) },
+            client: FixtureChronologyClient {
+                queue, revoked: Arc::new(RwLock::new(false)),
+                uncertain: Arc::new(AtomicBool::new(false)),
+            },
             worker: Some(worker),
         })
     }
@@ -339,6 +409,9 @@ impl FixtureChronologyActor {
                 TryLockError::WouldBlock => ActorError::SessionBusy,
                 TryLockError::Poisoned(_) => ActorError::SessionPoisoned,
             })?;
+            if self.client.uncertain.load(Ordering::Acquire) {
+                return Err(ActorError::OutcomeUnknown);
+            }
             *revoked = true;
         }
         self.client.revoked = next;
@@ -690,11 +763,23 @@ mod tests {
     fn p2b_actor_shutdown_and_drop_revoke_cloned_clients() {
         let mut owner=FixtureChronologyActor::from_preopened_invented_v7(invented_v7()).unwrap();
         let old = owner.client();
+        // Keep the sender alive while forcing expiration, without sleeps.
+        let mut queued = Admission::new(old.uncertain.clone());
+        let (_pending, rx) = mpsc::channel();
+        queued.deadline = Instant::now();
+        assert!(matches!(queued.receive::<()>(rx), Err(ActorError::ExpiredBeforeStart)));
+        assert!(!queued.start());
+        let mut buffered = Admission::new(Arc::new(AtomicBool::new(false)));
+        let (ready, rx) = mpsc::channel();
+        assert!(buffered.start());
+        ready.send(Ok(())).unwrap();
+        buffered.deadline = Instant::now();
+        assert!(matches!(buffered.receive::<()>(rx), Err(ActorError::OutcomeUnknown)));
         let clone = old.clone();
         // Exercise the admission race deterministically without sleeps.
         old.call(|reply| {
             assert!(matches!(owner.renew_session(), Err(ActorError::SessionBusy)));
-            Command::Snapshot { universe: "u1".into(), reply }
+            Operation::Snapshot { universe: "u1".into(), reply }
         }).unwrap();
         old.create_anchor(anchor("a1", "u1"), None).unwrap();
         owner.renew_session().unwrap();
@@ -706,6 +791,16 @@ mod tests {
         assert!(matches!(old.snapshot("u1".into()), Err(ActorError::StaleSession)));
         owner.shutdown().unwrap();
         assert!(matches!(client.snapshot("u1".into()),Err(ActorError::Disconnected)));
+        let mut next=FixtureChronologyActor::from_preopened_invented_v7(invented_v7()).unwrap();
+        let mut running = Admission::new(next.client.uncertain.clone());
+        let (late, rx) = mpsc::channel();
+        assert!(running.start());
+        running.deadline = Instant::now();
+        assert!(matches!(running.receive::<()>(rx), Err(ActorError::OutcomeUnknown)));
+        assert!(late.send(Ok(())).is_err());
+        assert!(matches!(next.client().snapshot("u1".into()), Err(ActorError::OutcomeUnknown)));
+        assert!(matches!(next.renew_session(), Err(ActorError::OutcomeUnknown)));
+        next.shutdown().unwrap();
         let next=FixtureChronologyActor::from_preopened_invented_v7(invented_v7()).unwrap();
         let another=next.client();
         drop(next);
