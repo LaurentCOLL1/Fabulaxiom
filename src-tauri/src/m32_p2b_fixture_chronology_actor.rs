@@ -14,6 +14,7 @@ use crate::{
 };
 use rusqlite::Connection;
 use std::{
+    sync::{Arc, RwLock, TryLockError},
     sync::mpsc::{self, Receiver, Sender, SyncSender, TrySendError},
     thread::{self, JoinHandle},
 };
@@ -25,6 +26,9 @@ pub(crate) enum ActorError {
     Rejected(FixtureError),
     Domain(FixtureError),
     QueueFull,
+    SessionBusy,
+    StaleSession,
+    SessionPoisoned,
     Disconnected,
     WorkerPanicked,
 }
@@ -132,11 +136,23 @@ enum Command {
 #[derive(Clone)]
 pub(crate) struct FixtureChronologyClient {
     queue: SyncSender<Command>,
+    // Each generation has a distinct allocation. A retired client keeps its
+    // own revoked flag, never a counter that can wrap back to a valid value.
+    revoked: Arc<RwLock<bool>>,
 }
 impl FixtureChronologyClient {
     fn call<T>(
         &self, make: impl FnOnce(Reply<T>) -> Command,
     ) -> Result<T, ActorError> {
+        // Keep the read guard until the worker replies. A renewal cannot
+        // succeed between validation, enqueue and completion.
+        let revoked = self.revoked.try_read().map_err(|error| match error {
+            TryLockError::WouldBlock => ActorError::SessionBusy,
+            TryLockError::Poisoned(_) => ActorError::SessionPoisoned,
+        })?;
+        if *revoked {
+            return Err(ActorError::StaleSession);
+        }
         let (tx, rx) = mpsc::channel();
         self.queue.try_send(make(tx)).map_err(|error| match error {
             TrySendError::Full(_) => ActorError::QueueFull,
@@ -306,13 +322,27 @@ impl FixtureChronologyActor {
         let (queue, rx) = mpsc::sync_channel(QUEUE_CAPACITY);
         let worker = thread::spawn(move || run(connection, rx));
         Ok(Self {
-            client: FixtureChronologyClient { queue },
+            client: FixtureChronologyClient { queue, revoked: Arc::new(RwLock::new(false)) },
             worker: Some(worker),
         })
     }
 
     pub(crate) fn client(&self) -> FixtureChronologyClient {
         self.client.clone()
+    }
+
+    // Only the owner can renew. Preserve the same worker and RAM fixture.
+    fn renew_session(&mut self) -> Result<(), ActorError> {
+        let next = Arc::new(RwLock::new(false));
+        {
+            let mut revoked = self.client.revoked.try_write().map_err(|error| match error {
+                TryLockError::WouldBlock => ActorError::SessionBusy,
+                TryLockError::Poisoned(_) => ActorError::SessionPoisoned,
+            })?;
+            *revoked = true;
+        }
+        self.client.revoked = next;
+        Ok(())
     }
 
     fn stop(&mut self) -> Result<(), ActorError> {
@@ -658,9 +688,22 @@ mod tests {
 
     #[test]
     fn p2b_actor_shutdown_and_drop_revoke_cloned_clients() {
-        let owner=FixtureChronologyActor::from_preopened_invented_v7(invented_v7()).unwrap();
+        let mut owner=FixtureChronologyActor::from_preopened_invented_v7(invented_v7()).unwrap();
+        let old = owner.client();
+        let clone = old.clone();
+        // Exercise the admission race deterministically without sleeps.
+        old.call(|reply| {
+            assert!(matches!(owner.renew_session(), Err(ActorError::SessionBusy)));
+            Command::Snapshot { universe: "u1".into(), reply }
+        }).unwrap();
+        old.create_anchor(anchor("a1", "u1"), None).unwrap();
+        owner.renew_session().unwrap();
+        assert!(matches!(clone.create_anchor(anchor("a2", "u1"), None),
+                         Err(ActorError::StaleSession)));
         let client=owner.client();
-        assert!(client.snapshot("u1".into()).is_ok());
+        assert_eq!(client.snapshot("u1".into()).unwrap().current_anchor_ids, vec!["a1"]);
+        client.create_anchor(anchor("a2", "u1"), None).unwrap();
+        assert!(matches!(old.snapshot("u1".into()), Err(ActorError::StaleSession)));
         owner.shutdown().unwrap();
         assert!(matches!(client.snapshot("u1".into()),Err(ActorError::Disconnected)));
         let next=FixtureChronologyActor::from_preopened_invented_v7(invented_v7()).unwrap();

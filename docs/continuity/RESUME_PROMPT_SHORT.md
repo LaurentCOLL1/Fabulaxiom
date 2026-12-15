@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=7f5889a0ef5aa4a7f3065be23ddc6310f2e95871 ; #508 MERGED CI #49432541938 PASS HEAD exact 03f010069b83fa1cf570d36d191b65b54cc02d72 · postmain #49435567190 PASS SHA exact main · date=2026-12-15 · M32-078 publiée, M32-077 candidate · 44/60 main et branche · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=4ca550bf279193cbb5af848b2fdba66ee99a4003 ; #509 MERGED CI #49440599156 PASS HEAD exact 179f72a7b38e6720556647cb6090a7e62a4f5aae · postmain #49620422170 PASS SHA exact main · date=2026-12-15 · M32-023/024 candidates RAM · 44/60 main et branche · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; glib #160 OPEN_NOT_REMEDIATED.
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #508 postmain #49435567190 PASS job #152171486491, #38 #7719947852. M32-078 #7707178900. M32-086 #7702717878. CI #48356352788/#48564364009/#48652793934/#48995551495/#49008986889 FAILURE conservées.
-2. M32-077 ouverte. Session fictive, refus et limite de 4 096 commandes. Vitest et cas Chromium 84 local PASS. CI Windows HEAD et postmain requises. M32-092 rapprochement des avis #7718950959, scanner inaccessible. M32-102 attend la qualification finale. #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling.
+1. #509 postmain #49620422170 PASS job #152813869288, #38 #7746966804. M32-078 #7707178900. M32-086 #7702717878. CI #48356352788/#48564364009/#48652793934/#48995551495/#49008986889 FAILURE conservées.
+2. M32-077 ouverte. M32-023/024 ouvertes. P2b RAM, renouvellement et refus des anciens clients. Rust non exécuté localement. CI Windows HEAD et postmain requises. M32-092 rapprochement des avis #7718950959, scanner inaccessible. M32-102 attend la qualification finale. #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
