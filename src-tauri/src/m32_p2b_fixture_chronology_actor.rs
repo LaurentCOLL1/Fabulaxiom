@@ -18,7 +18,7 @@ use std::{
     time::{Duration, Instant},
     sync::{Arc, RwLock, TryLockError},
     sync::mpsc::{self, Receiver, Sender, SyncSender, TrySendError},
-    thread::{self, JoinHandle},
+    thread,
 };
 
 const QUEUE_CAPACITY: usize = 8;
@@ -37,6 +37,7 @@ pub(crate) enum ActorError {
     OutcomeUnknown,
     Disconnected,
     WorkerPanicked,
+    ShutdownUnconfirmed,
 }
 
 #[derive(Clone)]
@@ -140,7 +141,7 @@ enum Operation {
 
 enum Command {
     Execute(Arc<Admission>, Operation),
-    Stop(Sender<()>),
+    Stop,
 }
 
 // Only one side can claim a queued command: the worker to execute it, or
@@ -195,6 +196,7 @@ impl Admission {
 #[derive(Clone)]
 pub(crate) struct FixtureChronologyClient {
     queue: SyncSender<Command>,
+    closing: Arc<AtomicBool>,
     uncertain: Arc<AtomicBool>,
     // Each generation has a distinct allocation. A retired client keeps its
     // own revoked flag, never a counter that can wrap back to a valid value.
@@ -204,6 +206,9 @@ impl FixtureChronologyClient {
     fn call<T>(
         &self, make: impl FnOnce(Reply<T>) -> Operation,
     ) -> Result<T, ActorError> {
+        if self.closing.load(Ordering::Acquire) {
+            return Err(ActorError::Disconnected);
+        }
         // Hold the generation through the response decision. On timeout
         // either the command is withdrawn or renewal is blocked before unlock.
         let revoked = self.revoked.try_read().map_err(|error| match error {
@@ -290,19 +295,22 @@ impl FixtureChronologyClient {
 
 }
 
-fn run(mut connection: Connection, rx: Receiver<Command>) {
+fn run(mut connection: Connection, rx: Receiver<Command>, closing: Arc<AtomicBool>)
+    -> Result<(), ActorError>
+{
     // The exclusive fixture was validated BEFORE thread transfer; no reopening.
-    let Ok(mut service) = FixtureChronologyService::from_already_opened_disposable_v7(&mut connection) else {
-        return;
-    };
+    let mut service = FixtureChronologyService::from_already_opened_disposable_v7(&mut connection)
+        .map_err(ActorError::Rejected)?;
     while let Ok(work) = rx.recv() {
+        // A full queue is itself a wake-up. Discard outstanding work once
+        // shutdown wins admission, even when the Stop marker did not fit.
+        if closing.load(Ordering::Acquire) {
+            break;
+        }
         let command = match work {
             Command::Execute(admission, command) if admission.start() => command,
             Command::Execute(_, _) => continue,
-            Command::Stop(ack) => {
-                let _ = ack.send(());
-                break;
-            }
+            Command::Stop => break,
         };
         match command {
             Operation::Calendar { id, universe, name, definition, reply } => {
@@ -364,11 +372,12 @@ fn run(mut connection: Connection, rx: Receiver<Command>) {
         }
     }
     // SQLite connection dropped on worker, never exported or reopened.
+    Ok(())
 }
 
 pub(crate) struct FixtureChronologyActor {
     client: FixtureChronologyClient,
-    worker: Option<JoinHandle<()>>,
+    finished: Option<Receiver<Result<(), ActorError>>>,
 }
 impl FixtureChronologyActor {
     /// Caller-created fixture only. This is not a source-identity gate.
@@ -387,13 +396,24 @@ impl FixtureChronologyActor {
             return Err(ActorError::Rejected(FixtureError::Stop("disk-backed database refused")));
         }
         let (queue, rx) = mpsc::sync_channel(QUEUE_CAPACITY);
-        let worker = thread::spawn(move || run(connection, rx));
+        let closing = Arc::new(AtomicBool::new(false));
+        let stopping = closing.clone();
+        let (done, finished) = mpsc::channel();
+        // Join off the caller thread. Only report success after the worker
+        // has exited and its connection has been dropped, even on timeout.
+        let worker = thread::Builder::new().spawn(move || run(connection, rx, stopping))
+            .map_err(|_| ActorError::Disconnected)?;
+        let supervisor = thread::Builder::new().spawn(move || {
+            let _ = done.send(worker.join().unwrap_or(Err(ActorError::WorkerPanicked)));
+        }).map_err(|_| ActorError::ShutdownUnconfirmed)?;
+        // The supervisor owns only the join handle and completion sender.
+        drop(supervisor);
         Ok(Self {
             client: FixtureChronologyClient {
-                queue, revoked: Arc::new(RwLock::new(false)),
+                queue, closing, revoked: Arc::new(RwLock::new(false)),
                 uncertain: Arc::new(AtomicBool::new(false)),
             },
-            worker: Some(worker),
+            finished: Some(finished),
         })
     }
 
@@ -403,6 +423,9 @@ impl FixtureChronologyActor {
 
     // Only the owner can renew. Preserve the same worker and RAM fixture.
     fn renew_session(&mut self) -> Result<(), ActorError> {
+        if self.client.closing.load(Ordering::Acquire) {
+            return Err(ActorError::Disconnected);
+        }
         let next = Arc::new(RwLock::new(false));
         {
             let mut revoked = self.client.revoked.try_write().map_err(|error| match error {
@@ -419,17 +442,31 @@ impl FixtureChronologyActor {
     }
 
     fn stop(&mut self) -> Result<(), ActorError> {
-        let Some(worker) = self.worker.take() else { return Ok(()); };
-        let (tx, rx) = mpsc::channel();
-        let ok = self.client.queue.send(Command::Stop(tx)).is_ok() && rx.recv().is_ok();
-        let joined = worker.join().is_ok();
-        if ok && joined { Ok(()) } else { Err(ActorError::WorkerPanicked) }
+        self.stop_with_budget(RESPONSE_BUDGET)
+    }
+
+    fn stop_with_budget(&mut self, budget: Duration) -> Result<(), ActorError> {
+        let Some(finished) = self.finished.take() else {
+            return Err(ActorError::ShutdownUnconfirmed);
+        };
+        self.client.closing.store(true, Ordering::Release);
+        // Best-effort wake only. A sent marker is never a completion proof.
+        let _ = self.client.queue.try_send(Command::Stop);
+        match finished.recv_timeout(budget) {
+            Ok(result) => result,
+            Err(mpsc::RecvTimeoutError::Disconnected) => Err(ActorError::WorkerPanicked),
+            Err(mpsc::RecvTimeoutError::Timeout) => Err(ActorError::ShutdownUnconfirmed),
+        }
     }
 
     pub(crate) fn shutdown(mut self) -> Result<(), ActorError> { self.stop() }
 }
 impl Drop for FixtureChronologyActor {
-    fn drop(&mut self) { let _ = self.stop(); }
+    fn drop(&mut self) {
+        if self.finished.is_some() {
+            let _ = self.stop();
+        }
+    }
 }
 
 #[cfg(test)]
@@ -761,6 +798,25 @@ mod tests {
 
     #[test]
     fn p2b_actor_shutdown_and_drop_revoke_cloned_clients() {
+        // A saturated mailbox and no completion must never imply success.
+        // No real worker, SQL operation, sleep or clock race in this branch.
+        let (queue, inbox) = mpsc::sync_channel(1);
+        let (_held, finished) = mpsc::channel();
+        let mut stalled = FixtureChronologyActor {
+            client: FixtureChronologyClient {
+                queue, closing: Arc::new(AtomicBool::new(false)),
+                revoked: Arc::new(RwLock::new(false)),
+                uncertain: Arc::new(AtomicBool::new(false)),
+            },
+            finished: Some(finished),
+        };
+        let blocked = stalled.client();
+        assert!(blocked.queue.try_send(Command::Stop).is_ok());
+        assert!(matches!(stalled.stop_with_budget(Duration::ZERO),
+                         Err(ActorError::ShutdownUnconfirmed)));
+        assert!(matches!(inbox.try_recv(), Ok(Command::Stop)));
+        assert!(matches!(blocked.snapshot("u1".into()), Err(ActorError::Disconnected)));
+        assert!(matches!(stalled.renew_session(), Err(ActorError::Disconnected)));
         let mut owner=FixtureChronologyActor::from_preopened_invented_v7(invented_v7()).unwrap();
         let old = owner.client();
         // Keep the sender alive while forcing expiration, without sleeps.
