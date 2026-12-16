@@ -441,30 +441,52 @@ impl FixtureChronologyActor {
         Ok(())
     }
 
-    fn stop(&mut self) -> Result<(), ActorError> {
-        self.stop_with_budget(RESPONSE_BUDGET)
+    fn request_stop(&mut self) -> ShutdownReceipt {
+        self.client.closing.store(true, Ordering::Release);
+        // Every caller takes the receiver exactly once. Drop only requests
+        // shutdown when the owner still holds it.
+        let finished = self.finished.take().expect("owner holds completion receiver");
+        let _ = self.client.queue.try_send(Command::Stop);
+        ShutdownReceipt { finished }
     }
 
-    fn stop_with_budget(&mut self, budget: Duration) -> Result<(), ActorError> {
-        let Some(finished) = self.finished.take() else {
-            return Err(ActorError::ShutdownUnconfirmed);
-        };
-        self.client.closing.store(true, Ordering::Release);
-        // Best-effort wake only. A sent marker is never a completion proof.
-        let _ = self.client.queue.try_send(Command::Stop);
-        match finished.recv_timeout(budget) {
-            Ok(result) => result,
-            Err(mpsc::RecvTimeoutError::Disconnected) => Err(ActorError::WorkerPanicked),
-            Err(mpsc::RecvTimeoutError::Timeout) => Err(ActorError::ShutdownUnconfirmed),
+    pub(crate) fn begin_shutdown(mut self) -> ShutdownReceipt {
+        self.request_stop()
+    }
+
+    pub(crate) fn shutdown(self) -> Result<(), ActorError> {
+        match self.begin_shutdown().wait(RESPONSE_BUDGET) {
+            ShutdownWait::Finished(result) => result,
+            ShutdownWait::Pending(_) => Err(ActorError::ShutdownUnconfirmed),
         }
     }
-
-    pub(crate) fn shutdown(mut self) -> Result<(), ActorError> { self.stop() }
 }
+
+// Holds only the supervisor's reply channel. The worker exclusively owns
+// the fixture. A timeout returns the receipt so completion stays observable.
+pub(crate) struct ShutdownReceipt {
+    finished: Receiver<Result<(), ActorError>>,
+}
+
+pub(crate) enum ShutdownWait {
+    Finished(Result<(), ActorError>),
+    Pending(ShutdownReceipt),
+}
+
+impl ShutdownReceipt {
+    pub(crate) fn wait(self, budget: Duration) -> ShutdownWait {
+        match self.finished.recv_timeout(budget) {
+            Ok(result) => ShutdownWait::Finished(result),
+            Err(mpsc::RecvTimeoutError::Disconnected) => ShutdownWait::Finished(Err(ActorError::WorkerPanicked)),
+            Err(mpsc::RecvTimeoutError::Timeout) => ShutdownWait::Pending(self),
+        }
+    }
+}
+
 impl Drop for FixtureChronologyActor {
     fn drop(&mut self) {
         if self.finished.is_some() {
-            let _ = self.stop();
+            let _ = self.request_stop().wait(RESPONSE_BUDGET);
         }
     }
 }
@@ -801,8 +823,8 @@ mod tests {
         // A saturated mailbox and no completion must never imply success.
         // No real worker, SQL operation, sleep or clock race in this branch.
         let (queue, inbox) = mpsc::sync_channel(1);
-        let (_held, finished) = mpsc::channel();
-        let mut stalled = FixtureChronologyActor {
+        let (confirm, finished) = mpsc::channel();
+        let stalled = FixtureChronologyActor {
             client: FixtureChronologyClient {
                 queue, closing: Arc::new(AtomicBool::new(false)),
                 revoked: Arc::new(RwLock::new(false)),
@@ -812,11 +834,15 @@ mod tests {
         };
         let blocked = stalled.client();
         assert!(blocked.queue.try_send(Command::Stop).is_ok());
-        assert!(matches!(stalled.stop_with_budget(Duration::ZERO),
-                         Err(ActorError::ShutdownUnconfirmed)));
+        let receipt = stalled.begin_shutdown();
+        let ShutdownWait::Pending(pending) = receipt.wait(Duration::ZERO) else {
+            panic!("a saturated queue cannot confirm worker shutdown");
+        };
         assert!(matches!(inbox.try_recv(), Ok(Command::Stop)));
         assert!(matches!(blocked.snapshot("u1".into()), Err(ActorError::Disconnected)));
-        assert!(matches!(stalled.renew_session(), Err(ActorError::Disconnected)));
+        confirm.send(Ok(())).unwrap();
+        assert!(matches!(pending.wait(Duration::ZERO), ShutdownWait::Finished(Ok(()))));
+        assert!(matches!(blocked.snapshot("u1".into()), Err(ActorError::Disconnected)));
         let mut owner=FixtureChronologyActor::from_preopened_invented_v7(invented_v7()).unwrap();
         let old = owner.client();
         // Keep the sender alive while forcing expiration, without sleeps.
