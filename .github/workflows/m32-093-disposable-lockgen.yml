@@ -1,0 +1,50 @@
+name: M32-093 disposable Cargo lock resolution (NEVER MERGE)
+on:
+  push:
+    branches:
+      - m32-093-tauri213-lockgen-20261216
+permissions:
+  contents: read
+jobs:
+  resolve:
+    if: github.ref == 'refs/heads/m32-093-tauri213-lockgen-20261216'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Resolve Cargo lock authentically without compiling or launching
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "233156091d6bc20ec111f2ba39f6b9d01db703e2"
+          rustc --version
+          cargo --version
+          cd src-tauri
+          cargo update -p tauri --precise 2.13.1
+          cargo tree --locked --target x86_64-pc-windows-msvc --prefix none --format '{p}' > "$RUNNER_TEMP/windows-tree.txt"
+          cargo tree --locked --target x86_64-unknown-linux-gnu --prefix none --format '{p}' > "$RUNNER_TEMP/linux-tree.txt"
+          python3 - <<'PY'
+          import base64, gzip, hashlib, pathlib, tomllib
+          p = pathlib.Path("Cargo.lock")
+          raw = p.read_bytes()
+          lock = tomllib.loads(raw.decode())
+          pkgs = [(x["name"], x["version"]) for x in lock["package"]]
+          names = {"tauri", "tauri-runtime-wry", "wry", "gtk", "glib", "webkit2gtk"}
+          print("M32_093_RESOLVED_PACKAGES", [(n,v) for n,v in pkgs if n in names])
+          assert ("tauri", "2.13.1") in pkgs
+          versions = [tuple(map(int,v.split(".")[:3])) for n,v in pkgs if n == "glib"]
+          assert versions and all(v >= (0,20,0) for v in versions), versions
+          print("M32_093_LOCK_SHA256", hashlib.sha256(raw).hexdigest())
+          encoded = base64.b64encode(gzip.compress(raw, mtime=0)).decode()
+          for i in range(0,len(encoded),800):
+              print(f"M32_093_LOCK_CHUNK_{i//800:04d} {encoded[i:i+800]}")
+          print("M32_093_LOCK_CHUNKS", (len(encoded)+799)//800)
+          PY
+          grep -E '^(tauri |tauri-runtime-wry |wry |glib |gtk |webkit2gtk )' "$RUNNER_TEMP/linux-tree.txt" | sort -u
+          if grep -Eq '^(glib|gtk|webkit2gtk) v' "$RUNNER_TEMP/windows-tree.txt"; then
+            echo "STOP: GTK/GLib selected in Windows graph"
+            exit 1
+          fi
+          echo "M32_093_LOCK_RESOLUTION_ONLY_PASS"
