@@ -2291,7 +2291,12 @@ class HandoffContractTests(unittest.TestCase):
         self.assertIn("M3.2 real Chromium synthetic-only UI interaction", workflow)
         self.assertIn("Verify dependency locks are unchanged", workflow)
         cargo = (ROOT / q["cargo_lock"]).read_text(encoding="utf-8")
-        self.assertIn('name = "glib"' + chr(10) + 'version = "0.18.5"', cargo)
+        # The PR #159 snapshot is historical. The live lock is the authenticated
+        # M32-093 candidate; never require reintroducing the vulnerable version.
+        from m32_glib_target_audit import lock_glib_versions
+        self.assertEqual(lock_glib_versions(cargo), ("0.22.11",))
+        self.assertEqual(__import__("hashlib").sha256(cargo.encode("utf-8")).hexdigest(),
+                         "52dd4c80ee94d5092c843b30ae5e69d4fb8544e45b6b1bda5ec0516b5a700e61")
         self.assertIn("GHSA-wrw7-89jp-8q8g",
             (ROOT / q["qualification"]).read_text(encoding="utf-8"))
         for name in ("RESUME_PROMPT.md", "HANDOFF_CURRENT.md",
@@ -2330,7 +2335,7 @@ class HandoffContractTests(unittest.TestCase):
         for path in (q["tool"], q["qualification"], q["workflow"]):
             self.assertTrue((ROOT / path).is_file(), path)
         lock = (ROOT / "src-tauri/Cargo.lock").read_text(encoding="utf-8")
-        self.assertEqual(lock_glib_versions(lock), ("0.18.5",))
+        self.assertEqual(lock_glib_versions(lock), ("0.22.11",))
         self.assertIn("glib", GTK_PACKAGES)
         self.assertIn("gtk", GTK_PACKAGES)
         self.assertIn("--offline", CMD)
@@ -2345,11 +2350,11 @@ class HandoffContractTests(unittest.TestCase):
         passed = assess_windows_graph(mock)
         self.assertFalse(passed["glib_in_selected_windows_target_graph"])
         self.assertEqual(passed["historical_linux_cargo_lock_advisory"],
-                         "STILL_OPEN_NOT_REMEDIATED")
+                         "SCANNER_UNVERIFIED_CANDIDATE_LOCK_ONLY")
         with self.assertRaisesRegex(ValueError, "STOP"):
-            assess_windows_graph(mock + "glib v0.18.5\n")
+            assess_windows_graph(mock + "glib v0.22.11\n")
         with self.assertRaisesRegex(ValueError, "STOP"):
-            assess_windows_graph(mock + "gtk v0.18.2\n")
+            assess_windows_graph(mock + "gtk v0.19.0\n")
         with self.assertRaisesRegex(ValueError, "incomplete"):
             assess_windows_graph("fabulaxiom v0.1.0\n")
         workflow = (ROOT / q["workflow"]).read_text(encoding="utf-8")
@@ -2414,23 +2419,23 @@ class HandoffContractTests(unittest.TestCase):
         self.assertNotIn("--offline", FETCH_CMD)
         self.assertNotIn("--all-features", FETCH_CMD)
         self.assertEqual(EXPECTED, {
-            "glib": "0.18.5", "gtk": "0.18.2", "webkit2gtk": "2.0.2",
+            "glib": "0.22.11", "gtk": "0.19.0", "webkit2gtk": "3.1.0",
         })
         sample = ("fabulaxiom v0.1.0\n" +
                   "".join(f"fictional{i} v1.0.{i}\n" for i in range(28)) +
-                  "glib v0.18.5\ngtk v0.18.2\nwebkit2gtk v2.0.2\n")
+                  "glib v0.22.11\ngtk v0.19.0\nwebkit2gtk v3.1.0\n")
         passed = assess_linux_graph(sample)
-        self.assertEqual(passed["linux_risk_status"], "OPEN_NOT_REMEDIATED")
-        self.assertEqual(passed["selected_glib"], "0.18.5")
+        self.assertEqual(passed["linux_risk_status"], "FIXED_VERSION_GRAPH_CANDIDATE_SCANNER_UNVERIFIED")
+        self.assertEqual(passed["selected_glib"], "0.22.11")
         self.assertFalse(passed["operator_windows_access"])
         with self.assertRaisesRegex(ValueError, "STOP"):
-            assess_linux_graph(sample.replace("glib v0.18.5\n", ""))
+            assess_linux_graph(sample.replace("glib v0.22.11\n", ""))
         with self.assertRaisesRegex(ValueError, "STOP"):
-            assess_linux_graph(sample.replace("glib v0.18.5\n", "glib v0.20.0\n"))
+            assess_linux_graph(sample.replace("glib v0.22.11\n", "glib v0.18.5\n"))
         with self.assertRaisesRegex(ValueError, "STOP"):
-            assess_linux_graph(sample.replace("gtk v0.18.2\n", ""))
+            assess_linux_graph(sample.replace("gtk v0.19.0\n", ""))
         with self.assertRaisesRegex(ValueError, "STOP"):
-            assess_linux_graph(sample.replace("webkit2gtk v2.0.2\n", ""))
+            assess_linux_graph(sample.replace("webkit2gtk v3.1.0\n", ""))
         with self.assertRaisesRegex(ValueError, "incomplete"):
             assess_linux_graph("fabulaxiom v0.1.0\n")
         workflow = (ROOT / q["workflow"]).read_text(encoding="utf-8")
