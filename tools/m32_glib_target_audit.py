@@ -1,6 +1,6 @@
 """CI-only Rust dependency graph check, not a real SQLite custody or release gate.
 
-The Linux GTK3/GLib GHSA remains OPEN even if Windows dependency selection excludes it.
+The scanner remains unverified; this audit proves only Windows graph exclusion.
 No Cargo.lock changes, no Windows operator filesystem, no application execution.
 """
 from __future__ import annotations
@@ -56,7 +56,7 @@ def assess_windows_graph(output: str) -> dict[str, object]:
         "glib_in_selected_windows_target_graph": False,
         "selected_package_count": len(packages),
         "advisory": ADVISORY,
-        "historical_linux_cargo_lock_advisory": "STILL_OPEN_NOT_REMEDIATED",
+        "historical_linux_cargo_lock_advisory": "SCANNER_UNVERIFIED_CANDIDATE_LOCK_ONLY",
         "real_g3": "STOP_UNAVAILABLE",
     }
 
@@ -64,7 +64,7 @@ def assess_windows_graph(output: str) -> dict[str, object]:
 def run_ci_audit() -> dict[str, object]:
     lock_path = ROOT / "src-tauri" / "Cargo.lock"
     versions = lock_glib_versions(lock_path.read_text(encoding="utf-8"))
-    if versions != ("0.18.5",):
+    if versions != ("0.22.11",):
         raise ValueError("STOP: Glib lock drift requires a new advisory review: " + repr(versions))
     result = subprocess.run(
         CMD, cwd=ROOT, capture_output=True, text=True,

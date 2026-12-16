@@ -322,12 +322,12 @@ jobs:
       - name: Route C greenfield fresh-file backup restore and refusal fixtures (no operator Tauri)
         run: cargo test --manifest-path src-tauri/Cargo.toml --locked --lib greenfield_ci_ -- --nocapture
 
-      # Audits the selected Windows target graph; Linux GLib advisory remains OPEN.
+      # Audits selected Windows target graph; advisory scanner unverified.
       # Locked/offline/read-only Cargo inspection; no application or database launch.
       - name: M3.2 Windows Rust target GLib/GTK graph audit (no app launch)
         run: python tools/m32_glib_target_audit.py
 
-      # Linux graph is observed ONLY: GTK3 glib 0.18.5 remains vulnerable.
+      # Linux selected graph: exact fixed-version candidate, scanner unverified; no Linux build.
       - name: M3.2 Linux Rust selected GLib/GTK advisory exposure audit (no Linux build)
         run: python tools/m32_glib_linux_target_audit.py
 
