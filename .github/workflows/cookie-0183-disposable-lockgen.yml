@@ -1,0 +1,53 @@
+name: Cookie 0.18.3 disposable Cargo lock resolution (NEVER MERGE)
+on:
+  push:
+    branches:
+      - security-cookie-0183-lockgen-20261217
+permissions:
+  contents: read
+jobs:
+  resolve:
+    if: github.ref == 'refs/heads/security-cookie-0183-lockgen-20261217'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Resolve Cargo lock authentically without compiling or launching
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "cf98f31a3ed2fa005144ec757b5cc02143359273"
+          test "$(git diff --name-only cf98f31a3ed2fa005144ec757b5cc02143359273 HEAD)" = ".github/workflows/cookie-0183-disposable-lockgen.yml"
+          cd src-tauri
+          cp Cargo.lock "$RUNNER_TEMP/old.lock"
+          cargo update -p cookie --precise 0.18.3
+          cargo tree --locked --target x86_64-pc-windows-msvc --edges normal,build --prefix none --format '{p}' > "$RUNNER_TEMP/windows-tree.txt"
+          cargo tree --locked --target x86_64-unknown-linux-gnu --edges normal,build --prefix none --format '{p}' > "$RUNNER_TEMP/linux-tree.txt"
+          python3 - <<'PY'
+          import base64, gzip, hashlib, os, pathlib, tomllib
+          raw = pathlib.Path("Cargo.lock").read_bytes()
+          old = pathlib.Path(os.environ["RUNNER_TEMP"], "old.lock").read_bytes()
+          def packages(data):
+              return {(p["name"], p["version"]) for p in tomllib.loads(data.decode())["package"]}
+          before, after = packages(old), packages(raw)
+          print("COOKIE_LOCK_PARENT_SHA256", hashlib.sha256(old).hexdigest())
+          print("COOKIE_LOCK_REMOVED", sorted(before-after))
+          print("COOKIE_LOCK_ADDED", sorted(after-before))
+          assert {v for n,v in after if n == "cookie"} == {"0.18.3"}
+          assert {v for n,v in after if n == "glib"} == {"0.22.11"}
+          print("COOKIE_LOCK_SHA256", hashlib.sha256(raw).hexdigest())
+          encoded = base64.b64encode(gzip.compress(raw, mtime=0)).decode()
+          for i in range(0,len(encoded),800):
+              print(f"COOKIE_LOCK_CHUNK_{i//800:04d} {encoded[i:i+800]}")
+          print("COOKIE_LOCK_CHUNKS", (len(encoded)+799)//800)
+          PY
+          grep -E '^cookie v0.18.3( |$)' "$RUNNER_TEMP/windows-tree.txt"
+          grep -E '^cookie v0.18.3( |$)' "$RUNNER_TEMP/linux-tree.txt"
+          if grep -Eq '^(glib|gtk|webkit2gtk) v' "$RUNNER_TEMP/windows-tree.txt"; then
+            echo "STOP: GTK/GLib selected in Windows graph"
+            exit 1
+          fi
+          echo "COOKIE_LOCK_RESOLUTION_ONLY_PASS"
