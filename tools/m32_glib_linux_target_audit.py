@@ -1,7 +1,7 @@
-"""CI-only Linux selected-dependency advisory evidence, NOT a vulnerability fix.
+"""CI-only Linux selected-dependency advisory evidence, candidate lock graph, not scanner or runtime proof.
 
 Read the pinned cross-platform Cargo graph WITHOUT building or running the app.
-The confirmed glib 0.18.5 Linux GTK3 risk MUST remain OPEN_NOT_REMEDIATED.
+The selected fixed-version graph is a candidate; issue #160 remains OPEN_NOT_REMEDIATED until qualification.
 """
 from __future__ import annotations
 
@@ -29,9 +29,9 @@ FETCH_CMD = (
 )
 
 EXPECTED = {
-    "glib": "0.18.5",
-    "gtk": "0.18.2",
-    "webkit2gtk": "2.0.2",
+    "glib": "0.22.11",
+    "gtk": "0.19.0",
+    "webkit2gtk": "3.1.0",
 }
 
 
@@ -53,7 +53,7 @@ def assess_linux_graph(output: str) -> dict[str, object]:
         "selected_gtk": EXPECTED["gtk"],
         "selected_webkit2gtk": EXPECTED["webkit2gtk"],
         "advisory": ADVISORY,
-        "linux_risk_status": "OPEN_NOT_REMEDIATED",
+        "linux_risk_status": "FIXED_VERSION_GRAPH_CANDIDATE_SCANNER_UNVERIFIED",
         "not_a_runtime_reachability_proof": True,
         "not_a_linux_build": True,
         "operator_windows_access": False,
@@ -64,7 +64,7 @@ def assess_linux_graph(output: str) -> dict[str, object]:
 def run_ci_audit() -> dict[str, object]:
     lock = (ROOT / "src-tauri" / "Cargo.lock").read_text(encoding="utf-8")
     versions = lock_glib_versions(lock)
-    if versions != ("0.18.5",):
+    if versions != ("0.22.11",):
         raise ValueError("STOP: source GLib versions changed; fresh security review required " + repr(versions))
     fetched = subprocess.run(
         FETCH_CMD, cwd=ROOT, capture_output=True, text=True,
