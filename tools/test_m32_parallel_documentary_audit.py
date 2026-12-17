@@ -89,7 +89,13 @@ class DocumentaryGates(unittest.TestCase):
         pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
         lock = (ROOT / "src-tauri/Cargo.lock").read_text(encoding="utf-8")
         self.assertEqual(pkg["devDependencies"]["vite"], "8.1.7")
-        self.assertRegex(lock, r'name = "glib"\nversion = "0\.18\.5"')
+        # M32-095 records the historical risk decision, not a requirement to
+        # retain a vulnerable live dependency. M32-093 has a resolved candidate.
+        from m32_glib_target_audit import lock_glib_versions
+        self.assertEqual(lock_glib_versions(lock), ("0.22.11",))
+        self.assertIn("- [ ] **M32-093**", CHECK)
+        self.assertIn("GLIB_LOCK_CANDIDATE_ONLY", CHECK)
+        self.assertIn("scanner non accessible", CHECK)
         self.assertIn("OPEN_NOT_REMEDIATED", AUDIT)
         self.assertIn("Distribution Linux NON AUTORISÉE", AUDIT)
         self.assertIn("- [x] **M32-095**", CHECK)
