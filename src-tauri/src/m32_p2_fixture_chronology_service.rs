@@ -208,6 +208,24 @@ impl<'a> FixtureChronologyService<'a> {
         Ok(Self { db })
     }
 
+    // P2b test-only, on the connection's owning thread. The callback never
+    // calls SQLite. A failed cleanup is fatal to the worker, not a domain reply.
+    // VM checkpoints are cooperative, not a guarantee of wall-clock completion.
+    pub(crate) fn with_progress_budget<T>(
+        &mut self,
+        stop: impl FnMut() -> bool + Send + 'static,
+        work: impl FnOnce(&mut Self) -> Result<T, FixtureError>,
+    ) -> Result<Result<T, FixtureError>, FixtureError> {
+        self.db.progress_handler(1000, Some(stop))?;
+        let result = work(self);
+        self.db.progress_handler(0, None::<fn() -> bool>)?;
+        if !self.db.is_autocommit() {
+            self.db.execute_batch("ROLLBACK")?;
+            return Err(FixtureError::Stop("unexpected open transaction after command"));
+        }
+        Ok(result)
+    }
+
     pub fn create_calendar(
         &mut self, id: &str, universe: &str, name: &str, definition: &str,
     ) -> Result<(), FixtureError> {
@@ -595,6 +613,27 @@ mod tests {
             ),
             Err(FixtureError::Stop(_))
         ));
+        // Deterministic interruption on the owning thread after a staged write.
+        // No sleep, new open site, external file or arbitrary timeout race.
+        let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let flag = cancel.clone();
+        let interrupted = service.with_progress_budget(
+            move || flag.load(std::sync::atomic::Ordering::Acquire),
+            |s| {
+                let tx = s.db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+                chronology::create_anchor(&tx, draft("interrupted", "u1"))?;
+                cancel.store(true, std::sync::atomic::Ordering::Release);
+                tx.query_row(
+                    "WITH RECURSIVE n(i) AS (VALUES(0) UNION ALL SELECT i+1 FROM n WHERE i<1000000) SELECT sum(i) FROM n",
+                    [], |row| row.get::<_, i64>(0),
+                )?;
+                tx.commit()?;
+                Ok(())
+            },
+        ).unwrap();
+        assert!(matches!(interrupted, Err(FixtureError::Sql(rusqlite::Error::SqliteFailure(e, _)))
+                         if e.code == rusqlite::ErrorCode::OperationInterrupted));
+        assert!(service.db.is_autocommit());
         let snapshot = service.snapshot("u1").unwrap();
         assert_eq!(snapshot.current_anchor_ids, vec!["a1", "a2"]);
         assert_eq!(snapshot.precedences.len(), 1);

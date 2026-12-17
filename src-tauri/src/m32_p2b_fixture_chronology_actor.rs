@@ -22,7 +22,8 @@ use std::{
 };
 
 const QUEUE_CAPACITY: usize = 8;
-// Fixture-only response budget. This does not interrupt a running transaction.
+// Fixture-only response budget; VM progress callbacks cooperatively interrupt SQL.
+// This is not a hard bound on transaction completion or shutdown.
 const RESPONSE_BUDGET: Duration = Duration::from_secs(5);
 
 #[derive(Debug)]
@@ -299,6 +300,8 @@ fn run(mut connection: Connection, rx: Receiver<Command>, closing: Arc<AtomicBoo
     -> Result<(), ActorError>
 {
     // The exclusive fixture was validated BEFORE thread transfer; no reopening.
+    // No additional SQLite busy-handler sleep after the queue deadline.
+    connection.busy_timeout(Duration::ZERO).map_err(|e| ActorError::Rejected(e.into()))?;
     let mut service = FixtureChronologyService::from_already_opened_disposable_v7(&mut connection)
         .map_err(ActorError::Rejected)?;
     while let Ok(work) = rx.recv() {
@@ -307,30 +310,51 @@ fn run(mut connection: Connection, rx: Receiver<Command>, closing: Arc<AtomicBoo
         if closing.load(Ordering::Acquire) {
             break;
         }
-        let command = match work {
-            Command::Execute(admission, command) if admission.start() => command,
+        let (admission, command) = match work {
+            Command::Execute(admission, command) if admission.start() => (admission, command),
             Command::Execute(_, _) => continue,
             Command::Stop => break,
         };
+        // Same absolute deadline as the client. Never touch the connection
+        // from the caller thread or publish a reply before cleanup.
+        let stop = {
+            let admission = admission.clone();
+            let closing = closing.clone();
+            move || {
+                let expired = Instant::now() >= admission.deadline;
+                if expired {
+                    admission.uncertain.store(true, Ordering::Release);
+                }
+                expired || closing.load(Ordering::Acquire)
+                    || admission.uncertain.load(Ordering::Acquire)
+            }
+        };
+        macro_rules! respond {
+            ($reply:expr, $work:expr) => {{
+                let result = service.with_progress_budget(stop, $work)
+                    .map_err(ActorError::Domain)?;
+                let _ = $reply.send(result);
+            }};
+        }
         match command {
             Operation::Calendar { id, universe, name, definition, reply } => {
-                let _ = reply.send(service.create_calendar(&id, &universe, &name, &definition));
+                respond!(reply, |s| s.create_calendar(&id, &universe, &name, &definition));
             }
             Operation::Anchor { anchor, relation, reply } => {
-                let _ = reply.send(service.create_anchor_with_optional_relation(
+                respond!(reply, |s| s.create_anchor_with_optional_relation(
                     anchor.draft(), relation.as_ref().map(RelationInput::draft),
                 ));
             }
             Operation::Precedence { relation, reply } => {
-                let _ = reply.send(service.create_precedence(relation.draft()));
+                respond!(reply, |s| s.create_precedence(relation.draft()));
             }
             Operation::Snapshot { universe, reply } => {
-                let _ = reply.send(service.snapshot(&universe));
+                respond!(reply, |s| s.snapshot(&universe));
             }
             Operation::RevokePrecedence {
                 decision_id, universe, prior_id, reason, source_revision_id, reply,
             } => {
-                let _ = reply.send(service.revoke_precedence(
+                respond!(reply, |s| s.revoke_precedence(
                     &decision_id, &universe, &prior_id, &reason,
                     source_revision_id.as_deref(),
                 ));
@@ -340,20 +364,20 @@ fn run(mut connection: Connection, rx: Receiver<Command>, closing: Arc<AtomicBoo
                 id, universe, prior_id, before, after, reason,
                 source_revision_id, reply,
             } => {
-                let _ = reply.send(service.restate_revoked_precedence(
+                respond!(reply, |s| s.restate_revoked_precedence(
                     &id, &universe, &prior_id, &before, &after, &reason,
                     source_revision_id.as_deref(),
                 ));
             }
             Operation::ActiveGraph { universe, reply } => {
-                let _ = reply.send(service.p2d_active_graph(&universe));
+                respond!(reply, |s| s.p2d_active_graph(&universe));
             }
 
             Operation::CorrectPrecedence {
                 decision_id, restatement_id, universe, prior_id, before,
                 after, reason, source_revision_id, reply,
             } => {
-                let _ = reply.send(service.correct_precedence_atomically(
+                respond!(reply, |s| s.correct_precedence_atomically(
                     &decision_id, &restatement_id, &universe, &prior_id,
                     &before, &after, &reason, source_revision_id.as_deref(),
                 ));
@@ -364,7 +388,7 @@ fn run(mut connection: Connection, rx: Receiver<Command>, closing: Arc<AtomicBoo
                 decision_id, restatement_id, universe, prior_id,
                 before, after, reason, source_revision_id, reply,
             } => {
-                let _ = reply.send(service.preview_atomic_correction(
+                respond!(reply, |s| s.preview_atomic_correction(
                     &decision_id, &restatement_id, &universe, &prior_id,
                     &before, &after, &reason, source_revision_id.as_deref(),
                 ));

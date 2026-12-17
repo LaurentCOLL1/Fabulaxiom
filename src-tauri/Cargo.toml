@@ -28,6 +28,10 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2", features = [] }
 
+[dev-dependencies]
+# P2b progress callback for RAM-only tests; no new crate or runtime hook.
+rusqlite = { version = "0.40.2", features = ["hooks"] }
+
 [profile.release]
 codegen-units = 1
 lto = true
