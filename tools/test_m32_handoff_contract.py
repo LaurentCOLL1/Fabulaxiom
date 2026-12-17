@@ -2291,12 +2291,13 @@ class HandoffContractTests(unittest.TestCase):
         self.assertIn("M3.2 real Chromium synthetic-only UI interaction", workflow)
         self.assertIn("Verify dependency locks are unchanged", workflow)
         cargo = (ROOT / q["cargo_lock"]).read_text(encoding="utf-8")
-        # The PR #159 snapshot is historical. The live lock is the authenticated
-        # M32-093 candidate; never require reintroducing the vulnerable version.
+        # PR #159 and the M32-093 lock are historical checkpoints.
+        # The live lock is the authentic cookie 0.18.3 resolution from
+        # disposable CI #50115141713, preserving the fixed GLib graph.
         from m32_glib_target_audit import lock_glib_versions
         self.assertEqual(lock_glib_versions(cargo), ("0.22.11",))
         self.assertEqual(__import__("hashlib").sha256(cargo.encode("utf-8")).hexdigest(),
-                         "52dd4c80ee94d5092c843b30ae5e69d4fb8544e45b6b1bda5ec0516b5a700e61")
+                         "de687fce429e81af98a3bfb4ca4f4e06ac9dc1dc9f274d8d99ed04d677816856")
         self.assertIn("GHSA-wrw7-89jp-8q8g",
             (ROOT / q["qualification"]).read_text(encoding="utf-8"))
         for name in ("RESUME_PROMPT.md", "HANDOFF_CURRENT.md",
