@@ -93,9 +93,12 @@ class DocumentaryGates(unittest.TestCase):
         # retain a vulnerable live dependency. M32-093 has a resolved candidate.
         from m32_glib_target_audit import lock_glib_versions
         self.assertEqual(lock_glib_versions(lock), ("0.22.11",))
-        self.assertIn("- [ ] **M32-093**", CHECK)
-        self.assertIn("GLIB_LOCK_CANDIDATE_ONLY", CHECK)
-        self.assertIn("scanner non accessible", CHECK)
+        from m32_092_093_closure_contract import qualification_security
+        proof = qualification_security(CHECK, "M32-093")
+        self.assertIsNotNone(proof)
+        self.assertFalse(proof["scanner_directly_accessed"])
+        self.assertFalse(proof["linux_distribution_authorized"])
+        self.assertEqual(proof["remaining_open_alert"], 10)
         self.assertIn("OPEN_NOT_REMEDIATED", AUDIT)
         self.assertIn("Distribution Linux NON AUTORISÉE", AUDIT)
         self.assertIn("- [x] **M32-095**", CHECK)
