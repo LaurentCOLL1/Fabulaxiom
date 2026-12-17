@@ -8,7 +8,7 @@ Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #515 postmain #50114959245 PASS job #154521545975, #38 #7816214574. Captures #7814756586/#7814757525 : #1–9 Fixed ; cookie #10 OPEN ; résolution #50115141713 PASS. #49881649367/#49893713441/#49912900562 FAILURE conservées.
+1. Preuve historique #515 ci-dessus ; main actuel e012fa2fe619567272776ff6cb7395b5dbdd74fb, #516 postmain #50138655288 PASS, #7819013396, 46/58 qualifiées. #517 cookie 0.18.3 résolution #50115141713 PASS ; CI #50144970874/#50156053599 FAILURE conservées. Nouvelle CI/postmain requises, #160 OPEN.
 2. M32-092/093 clôtures candidates 46/58, CI HEAD/postmain requises. M32-029 P2B_RAM_PROGRESS_ONLY qualifié, reste ouverte. Cookie lock authentique à intégrer. M32-023/024/025/028/077/102 ouvertes. #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 

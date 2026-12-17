@@ -1,5 +1,28 @@
 {
   "m32_20261217_092_093_after_pr515_postmain": {
+    "cookie_517_continuity_observation": {
+      "date": "2026-12-17",
+      "parent_516_sha": "e012fa2fe619567272776ff6cb7395b5dbdd74fb",
+      "parent_516_run": 50138655288,
+      "parent_516_job": 154604956768,
+      "parent_516_journal": 7819013396,
+      "closed": 46,
+      "open": 58,
+      "pr": 517,
+      "scope": "COOKIE_LOCK_CANDIDATE_ONLY",
+      "resolution_run": 50115141713,
+      "lock_sha256": "de687fce429e81af98a3bfb4ca4f4e06ac9dc1dc9f274d8d99ed04d677816856",
+      "failed_ci_runs": [
+        50144970874,
+        50156053599
+      ],
+      "candidate_ci_required": true,
+      "independent_postmain_required": true,
+      "scanner_directly_accessed": false,
+      "remaining_alert": 10,
+      "runtime_admission": false,
+      "writer_admission": false
+    },
     "date": "2026-12-17",
     "parent_main": "9a5b1ecebf67f5da45d60510010d7282eff3a928",
     "parent_pr": 515,
