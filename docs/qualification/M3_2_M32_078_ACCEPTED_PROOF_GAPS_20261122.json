@@ -1,17 +1,17 @@
 {
   "schema": "M32_078_ACCEPTED_PROOF_GAPS_V1",
   "review_date": "2026-11-22",
-  "source_main": "ed8d555d8253f7adb7b8ec6689b9be5331786eaf",
+  "source_main": "9a5b1ecebf67f5da45d60510010d7282eff3a928",
   "origin_matrix": "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json",
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 44,
-  "open_not_accepted": 60,
+  "closed_scoped": 46,
+  "open_not_accepted": 58,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 6,
     "DATA_AND_CHRONOLOGY": 2,
-    "EVIDENCE_AND_TESTS": 9,
+    "EVIDENCE_AND_TESTS": 7,
     "G2_TO_G6": 10,
     "GH_PROTOCOL": 1,
     "HISTORICAL_ATTESTATION": 6,
@@ -20,7 +20,7 @@
   },
   "gate_open_counts": {
     "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
-    "RUNTIME_NOT_ADMITTED": 14,
+    "RUNTIME_NOT_ADMITTED": 12,
     "SCOPED_EVIDENCE_REQUIRED": 7
   },
   "closed_ids": [
@@ -63,6 +63,8 @@
     "M32-082",
     "M32-083",
     "M32-086",
+    "M32-092",
+    "M32-093",
     "M32-094",
     "M32-095",
     "M32-096",
@@ -695,30 +697,6 @@
       "accepted_operator_runtime": false
     },
     {
-      "id": "M32-092",
-      "track": "EVIDENCE_AND_TESTS",
-      "gate": "RUNTIME_NOT_ADMITTED",
-      "verification_target": "tools/test_m32_vite_817_security_lock.py",
-      "next_proof": "Issue #160, inventorier avis, correctifs réellement compatibles, npm lock authentique et npm ci/TS/Chromium; aucune réécriture de lock arbitraire.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
-      "id": "M32-093",
-      "track": "EVIDENCE_AND_TESTS",
-      "gate": "RUNTIME_NOT_ADMITTED",
-      "verification_target": "tools/m32_glib_target_audit.py",
-      "next_proof": "Suivre une migration intégrée Tauri/WRY GTK4/WebKit6 ou correctif validé ; ne jamais forcer glib 0.20 seule dans gtk 0.18.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
       "id": "M32-097",
       "track": "ACCEPTANCE_AND_SCOPE",
       "gate": "SCOPED_EVIDENCE_REQUIRED",
@@ -791,5 +769,5 @@
       "accepted_operator_runtime": false
     }
   ],
-  "reconciliation_date": "2026-12-14"
+  "reconciliation_date": "2026-12-17"
 }

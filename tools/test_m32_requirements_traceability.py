@@ -26,6 +26,7 @@ from m32_083_closure_contract import qualification_083
 from m32_054_closure_contract import qualification_054
 from m32_086_closure_contract import qualification_086
 from m32_078_closure_contract import qualification_078
+from m32_092_093_closure_contract import qualification_security
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = (ROOT / "docs/continuity/M3_2_COMPLETION_MASTER_CHECKLIST_20261109.md").read_text(encoding="utf-8")
@@ -108,6 +109,9 @@ if M32_086_PROOF is not None:
 M32_078_PROOF = qualification_078(CHECK, MATRIX)
 if M32_078_PROOF is not None:
     SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-078"}
+SECURITY_PROOFS = {task: proof for task in ("M32-092", "M32-093")
+                   if (proof := qualification_security(CHECK, task, MATRIX)) is not None}
+SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | SECURITY_PROOFS.keys()
 EXPECTED_COUNTS = (104, len(SCOPED_CLOSED_IDS), 104-len(SCOPED_CLOSED_IDS))
 
 class TraceabilityAndScope(unittest.TestCase):
@@ -146,7 +150,7 @@ class TraceabilityAndScope(unittest.TestCase):
 
     def test_r1_r9_g2_and_later_release_not_falsely_closed(self):
         index={x["id"]:x for x in MATRIX["rows"]}
-        for n in list(range(9,37))+list(range(38,49))+[52,63,64,88,89,90,93,97,98,99,100,102,103]:
+        for n in list(range(9,37))+list(range(38,49))+[52,63,64,88,89,90,97,98,99,100,102,103]:
             with self.subTest(requirement=n):
                 if n == 63 and M32_063_PROOF is not None:
                     self.assertEqual(index["M32-063"]["status"], "CLOSED_SCOPED")
@@ -159,7 +163,9 @@ class TraceabilityAndScope(unittest.TestCase):
         self.assertIn("PENDING_EXTERNAL_ATTESTATION(21/3/2)",CHECK)
         self.assertIn("OPEN_NOT_REMEDIATED",CHECK)
         self.assertEqual(index["M32-094"]["status"], "CLOSED_SCOPED")
-        self.assertEqual(index["M32-093"]["status"], "OPEN_NOT_ACCEPTED")
+        for task in ("M32-092", "M32-093"):
+            self.assertEqual(index[task]["status"], "CLOSED_SCOPED" if task in SECURITY_PROOFS else "OPEN_NOT_ACCEPTED")
+            self.assertIs(index[task]["proof_audit"]["operator_runtime_acceptance"], False)
 
     def test_m33_m9_and_comfyui_remain_outside_m32(self):
         for term in ("M3.3","M3.4","M3.5","M3.6","M4","M5","M6","M7","M8","M9","Ollama","ComfyUI"):
@@ -279,12 +285,15 @@ class TraceabilityAndScope(unittest.TestCase):
         if M32_078_PROOF is not None:
             p = M32_078_PROOF
             expected["M32-078"] = (p["postmain_run"], p["postmain_sha"], p["workflow_date"], "push")
+        for task, p in SECURITY_PROOFS.items():
+            expected[task] = (p["postmain_run"], p["postmain_sha"], p["date"], "push")
         self.assertEqual(MATRIX["provenance_review_date"], "2026-11-12")
         self.assertEqual(set(expected), {x["id"] for x in MATRIX["rows"] if x["status"]=="CLOSED_SCOPED"})
         for row in MATRIX["rows"]:
             proof = row["proof_audit"]
             with self.subTest(row=row["id"]):
                 self.assertEqual(proof["record_review_date"],
+                                 SECURITY_PROOFS[row["id"]]["date"] if row["id"] in SECURITY_PROOFS else
                                  M32_057_PROOF["date"] if row["id"] == "M32-057" and M32_057_PROOF is not None else
                                  M32_056_PROOF["date"] if row["id"] == "M32-056" and M32_056_PROOF is not None else
                                  M32_082_PROOF["date"] if row["id"] == "M32-082" and M32_082_PROOF is not None else
@@ -419,11 +428,14 @@ class TraceabilityAndScope(unittest.TestCase):
             expected["M32-086"] = (M32_086_PROOF["postmain_job"], 44, M32_086_PROOF["step_name"])
         if M32_078_PROOF is not None:
             expected["M32-078"] = (M32_078_PROOF["postmain_job"], 32, M32_078_PROOF["step_name"])
+        for task, p in SECURITY_PROOFS.items():
+            expected[task] = (p["postmain_job"], p["step"], p["step_name"])
         self.assertEqual(MATRIX["workflow_step_review_date"], "2026-11-12")
         for row in MATRIX["rows"]:
             stage = row["workflow_step_audit"]
             with self.subTest(row=row["id"]):
                 self.assertEqual(stage["step_review_date"],
+                                 SECURITY_PROOFS[row["id"]]["date"] if row["id"] in SECURITY_PROOFS else
                                  M32_057_PROOF["date"] if row["id"] == "M32-057" and M32_057_PROOF is not None else
                                  M32_056_PROOF["date"] if row["id"] == "M32-056" and M32_056_PROOF is not None else
                                  M32_082_PROOF["date"] if row["id"] == "M32-082" and M32_082_PROOF is not None else
@@ -646,8 +658,14 @@ class TraceabilityAndScope(unittest.TestCase):
                     "writer_admission"):
             self.assertIs(proof[key], False)
         self.assertIn("- [x] **M32-094**", CHECK)
-        self.assertIn("- [ ] **M32-093**", CHECK)
-        self.assertIn("- [ ] **M32-092**", CHECK)
+        # The 094 observation is historical; scoped fixes may close 092/093
+        # without granting a Linux distribution or a native writer.
+        for task in ("M32-092", "M32-093"):
+            self.assertIn(f"- [{'x' if task in SECURITY_PROOFS else ' '}] **{task}**", CHECK)
+            if task in SECURITY_PROOFS:
+                self.assertFalse(SECURITY_PROOFS[task]["linux_distribution_authorized"])
+                self.assertFalse(SECURITY_PROOFS[task]["writer_admission"])
+                self.assertEqual(SECURITY_PROOFS[task]["remaining_open_alert"], 10)
         self.assertEqual(
             set(SCOPED_CLOSED_IDS),
             {r["id"] for r in MATRIX["rows"] if r["status"]=="CLOSED_SCOPED"})
