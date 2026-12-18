@@ -738,6 +738,44 @@ fn m32_new_only_disposable_v7_chronology_survives_reopen_without_touching_prior_
         &mut db, replacement, "m32-decision", "m32-exact",
         "Human correction without editing history", Some("r1"),
     ).expect("atomic human correction in new file");
+
+    // M32-064: persist the missing authored revocation in the SAME owned
+    // file and compare complete chronology readbacks across close/reopen.
+    let original_edges = chronology::list_precedences(&db, "u1").unwrap();
+    chronology::decide_precedence(
+        &db, "m32-second-novel-revoked", "u1", "m32-second-novel-before",
+        "revoke", None, "Author withdraws the second-novel ordering", Some("r2"),
+    ).expect("append-only human revocation in new file");
+    assert_eq!(chronology::list_precedences(&db, "u1").unwrap(), original_edges);
+    assert_eq!(chronology::list_current_precedence_ids(&db, "u1").unwrap(),
+               vec!["m32-before"]);
+    let revocation = |connection: &Connection| {
+        connection.query_row(
+            "SELECT id,universe_id,prior_precedence_id,action,replacement_precedence_id,
+                    reason,source_revision_id,created_at_utc
+             FROM world_time_precedence_decisions",
+            [], |row| Ok((
+                row.get::<_, String>(0)?, row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?, row.get::<_, String>(3)?,
+                row.get::<_, Option<String>>(4)?, row.get::<_, String>(5)?,
+                row.get::<_, Option<String>>(6)?, row.get::<_, String>(7)?,
+            )),
+        ).expect("read persisted revocation record")
+    };
+    let expected_revocation = revocation(&db);
+    assert_eq!((&expected_revocation.0[..], &expected_revocation.1[..],
+                &expected_revocation.2[..], &expected_revocation.3[..]),
+               ("m32-second-novel-revoked", "u1", "m32-second-novel-before", "revoke"));
+    assert_eq!(expected_revocation.4, None);
+    assert_eq!(expected_revocation.5, "Author withdraws the second-novel ordering");
+    assert_eq!(expected_revocation.6.as_deref(), Some("r2"));
+    assert!(!expected_revocation.7.is_empty());
+    assert_eq!(db.query_row("SELECT COUNT(*) FROM world_time_precedence_decisions",
+                            [], |row| row.get::<_, i64>(0)).unwrap(), 1);
+    let expected_calendars = chronology::list_calendars(&db, "u1").unwrap();
+    let expected_anchors = chronology::list_anchors(&db, "u1").unwrap();
+    let expected_other_anchors = chronology::list_anchors(&db, "u2").unwrap();
+    let expected_decisions = chronology::list_anchor_decisions(&db, "u1").unwrap();
     assert_eq!(chronology::list_current_anchor_ids(&db, "u1").unwrap(),
                vec!["m32-approx", "m32-corrected", "m32-relative", "m32-unknown"]);
     assert_eq!(chronology::list_anchors(&db, "u1").unwrap().len(), 5);
@@ -754,6 +792,16 @@ fn m32_new_only_disposable_v7_chronology_survives_reopen_without_touching_prior_
     database::configure_connection(&reopened).expect("new connection FK guard");
     assert_eq!(database::current_schema_version(&reopened).unwrap(), 7);
     let persisted_edges = chronology::list_precedences(&reopened, "u1").unwrap();
+    assert_eq!(persisted_edges, original_edges);
+    assert_eq!(chronology::list_current_precedence_ids(&reopened, "u1").unwrap(),
+               vec!["m32-before"]);
+    assert_eq!(revocation(&reopened), expected_revocation);
+    assert_eq!(reopened.query_row("SELECT COUNT(*) FROM world_time_precedence_decisions",
+                                  [], |row| row.get::<_, i64>(0)).unwrap(), 1);
+    assert_eq!(chronology::list_calendars(&reopened, "u1").unwrap(), expected_calendars);
+    assert_eq!(chronology::list_anchors(&reopened, "u1").unwrap(), expected_anchors);
+    assert_eq!(chronology::list_anchors(&reopened, "u2").unwrap(), expected_other_anchors);
+    assert_eq!(chronology::list_anchor_decisions(&reopened, "u1").unwrap(), expected_decisions);
     assert_eq!(persisted_edges.len(), 2);
     assert!(persisted_edges.iter().any(|edge|
         edge.before_anchor_id == "m32-approx"
