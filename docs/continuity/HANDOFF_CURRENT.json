@@ -1,5 +1,31 @@
 {
   "m32_20261217_092_093_after_pr515_postmain": {
+    "operational_20261218_v7_persistence_candidate": {
+      "date": "2026-12-18",
+      "operational_main": "b96ae80695b9bbe0a5a0367330d77634d4e476a6",
+      "parent_pr": 518,
+      "source_ci": 50203719996,
+      "source_head": "f037b97620d62e54a588428de78bef9641e7ff56",
+      "postmain_run": 50223634638,
+      "postmain_job": 154896838728,
+      "issue38_comment": 7843016470,
+      "security_state": "CLOSED_COMPLETED",
+      "closed": 46,
+      "open": 58,
+      "candidate": {
+        "scope": "NEW_ONLY_DISPOSABLE_V7_CREATE_CORRECT_REVOKE_LIST_REOPEN_ONLY",
+        "requirement": "M32-064",
+        "test_blob": "da762eeb23d5b09450808fd46a8ca2b473a6ebfb",
+        "source_commit": "9e7ea78c923317c3c1226d1c4df181bb813dfb2e",
+        "local_rust": "NOT_RUN",
+        "new_sqlite_openings": 0,
+        "requirement_acceptance": false,
+        "candidate_ci_required": true,
+        "independent_postmain_required": true
+      },
+      "runtime_admission": false,
+      "writer_admission": false
+    },
     "operational_20261218_ram_candidate": {
       "date": "2026-12-18",
       "operational_main": "1fd58017146fc0e49558f76a3600a9c6e0a3feff",

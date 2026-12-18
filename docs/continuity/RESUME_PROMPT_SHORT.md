@@ -8,8 +8,8 @@ Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. En-tête historique #515 conservé pour contrat. Main opérationnel 1fd58017146fc0e49558f76a3600a9c6e0a3feff ; #517 postmain #50195873987 PASS ; #160 CLOSED #7826939080 ; #38 #7826942570 ; 46/58 qualifiées.
-2. M32-029 P2B_RAM_FAIL_CLOSED_REPLY_ONLY candidat (blob 9588ee57197aeb5f5392f391f3fb1032f822427a), CI/postmain requises, pas de hard bound. M32-023/024/025/028/029/077/102 ouvertes. #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. En-tête historique #515 conservé pour contrat. Main opérationnel b96ae80695b9bbe0a5a0367330d77634d4e476a6 ; #518 postmain #50223634638 PASS ; #38 #7843016470 ; #160 CLOSED #7826939080 ; 46/58 qualifiées.
+2. M32-064 NEW_ONLY_DISPOSABLE_V7_CREATE_CORRECT_REVOKE_LIST_REOPEN_ONLY candidat (blob da762eeb23d5b09450808fd46a8ca2b473a6ebfb), CI/postmain requises. M32-023/024/025/028/029/064/077/102 ouvertes. #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
