@@ -166,13 +166,16 @@ impl Admission {
         !self.uncertain.load(Ordering::Acquire)
             && Instant::now() < self.deadline
             && !self.claimed.swap(true, Ordering::AcqRel)
+            && !self.uncertain.load(Ordering::Acquire)
+            && Instant::now() < self.deadline
     }
 
     fn receive<T>(&self, rx: Receiver<Result<T, FixtureError>>) -> Result<T, ActorError> {
         let remaining = self.deadline.saturating_duration_since(Instant::now());
         match rx.recv_timeout(remaining) {
             // recv_timeout can still return a buffered response at zero.
-            Ok(_) if Instant::now() >= self.deadline => {
+            Ok(_) if Instant::now() >= self.deadline
+                || self.uncertain.load(Ordering::Acquire) => {
                 self.uncertain.store(true, Ordering::Release);
                 Err(ActorError::OutcomeUnknown)
             }
@@ -315,25 +318,36 @@ fn run(mut connection: Connection, rx: Receiver<Command>, closing: Arc<AtomicBoo
             Command::Execute(_, _) => continue,
             Command::Stop => break,
         };
-        // Same absolute deadline as the client. Never touch the connection
-        // from the caller thread or publish a reply before cleanup.
+        // Same absolute deadline as the client. Explicit checks also cover
+        // short SQL operations that never reach a VM progress callback.
+        let cancelled = |admission: &Admission, closing: &AtomicBool| {
+            let expired = Instant::now() >= admission.deadline;
+            if expired {
+                admission.uncertain.store(true, Ordering::Release);
+            }
+            expired || closing.load(Ordering::Acquire)
+                || admission.uncertain.load(Ordering::Acquire)
+        };
+        if cancelled(&admission, &closing) {
+            continue;
+        }
         let stop = {
             let admission = admission.clone();
             let closing = closing.clone();
-            move || {
-                let expired = Instant::now() >= admission.deadline;
-                if expired {
-                    admission.uncertain.store(true, Ordering::Release);
-                }
-                expired || closing.load(Ordering::Acquire)
-                    || admission.uncertain.load(Ordering::Acquire)
-            }
+            move || cancelled(&admission, &closing)
         };
         macro_rules! respond {
             ($reply:expr, $work:expr) => {{
                 let result = service.with_progress_budget(stop, $work)
-                    .map_err(ActorError::Domain)?;
-                let _ = $reply.send(result);
+                    .map_err(|error| {
+                        admission.uncertain.store(true, Ordering::Release);
+                        ActorError::Domain(error)
+                    })?;
+                // Never publish a success after expiry or revocation; the
+                // command may already have committed, so don't claim rollback.
+                if !cancelled(&admission, &closing) && $reply.send(result).is_err() {
+                    admission.uncertain.store(true, Ordering::Release);
+                }
             }};
         }
         match command {
@@ -880,6 +894,15 @@ mod tests {
         assert!(buffered.start());
         ready.send(Ok(())).unwrap();
         buffered.deadline = Instant::now();
+        assert!(matches!(buffered.receive::<()>(rx), Err(ActorError::OutcomeUnknown)));
+        // A timely buffered reply must not publish success once another
+        // operation has poisoned the shared session outcome.
+        let uncertain = Arc::new(AtomicBool::new(false));
+        let buffered = Admission::new(uncertain.clone());
+        let (ready, rx) = mpsc::channel();
+        assert!(buffered.start());
+        ready.send(Ok(())).unwrap();
+        uncertain.store(true, Ordering::Release);
         assert!(matches!(buffered.receive::<()>(rx), Err(ActorError::OutcomeUnknown)));
         let clone = old.clone();
         // Exercise the admission race deterministically without sleeps.
