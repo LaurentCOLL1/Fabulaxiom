@@ -4,12 +4,12 @@
 main=9a5b1ecebf67f5da45d60510010d7282eff3a928 ; #515 MERGED CI #50107968171 PASS HEAD exact d853fdc33d46939154b54b6685fa69fa9629cc1c · postmain #50114959245 PASS SHA exact main · date=2026-12-17 · M32-092/093 scoped candidates · 46/58 branche, 44/60 main · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
-Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 OPEN_NOT_REMEDIATED cookie #10 uniquement.
+Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. Preuve historique #515 ci-dessus ; main actuel e012fa2fe619567272776ff6cb7395b5dbdd74fb, #516 postmain #50138655288 PASS, #7819013396, 46/58 qualifiées. #517 cookie 0.18.3 résolution #50115141713 PASS ; CI #50144970874/#50156053599 FAILURE conservées. Nouvelle CI/postmain requises, #160 OPEN.
-2. M32-092/093 clôtures candidates 46/58, CI HEAD/postmain requises. M32-029 P2B_RAM_PROGRESS_ONLY qualifié, reste ouverte. Cookie lock authentique à intégrer. M32-023/024/025/028/077/102 ouvertes. #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. En-tête historique #515 conservé pour contrat. Main opérationnel 1fd58017146fc0e49558f76a3600a9c6e0a3feff ; #517 postmain #50195873987 PASS ; #160 CLOSED #7826939080 ; #38 #7826942570 ; 46/58 qualifiées.
+2. M32-029 P2B_RAM_FAIL_CLOSED_REPLY_ONLY candidat (blob 9588ee57197aeb5f5392f391f3fb1032f822427a), CI/postmain requises, pas de hard bound. M32-023/024/025/028/029/077/102 ouvertes. #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité

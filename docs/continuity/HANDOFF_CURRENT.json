@@ -1,5 +1,46 @@
 {
   "m32_20261217_092_093_after_pr515_postmain": {
+    "operational_20261218_ram_candidate": {
+      "date": "2026-12-18",
+      "operational_main": "1fd58017146fc0e49558f76a3600a9c6e0a3feff",
+      "parent_pr": 517,
+      "source_ci": 50160542005,
+      "source_head": "51245cdb3666614cf023c4e7829720939c924e81",
+      "postmain_run": 50195873987,
+      "postmain_job": 154804640142,
+      "issue38_comment": 7826942570,
+      "security_issue": 160,
+      "security_state": "CLOSED_COMPLETED",
+      "operator_screenshot_comment": 7826939080,
+      "observed_fixed_alerts": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "observed_open": 0,
+      "scanner_directly_accessed": false,
+      "closed": 46,
+      "open": 58,
+      "candidate": {
+        "scope": "P2B_RAM_FAIL_CLOSED_REPLY_ONLY",
+        "actor_blob": "9588ee57197aeb5f5392f391f3fb1032f822427a",
+        "source_commit": "d1f2c11b273f59edb0cf7b4c9fa2be986dfd37bd",
+        "hard_bound": false,
+        "requirement_acceptance": false,
+        "local_rust": "NOT_RUN",
+        "candidate_ci_required": true,
+        "independent_postmain_required": true
+      },
+      "runtime_admission": false,
+      "writer_admission": false
+    },
     "cookie_517_continuity_observation": {
       "date": "2026-12-17",
       "parent_516_sha": "e012fa2fe619567272776ff6cb7395b5dbdd74fb",
