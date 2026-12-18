@@ -1,16 +1,16 @@
 {
   "schema": "M32_078_ACCEPTED_PROOF_GAPS_V1",
   "review_date": "2026-11-22",
-  "source_main": "9a5b1ecebf67f5da45d60510010d7282eff3a928",
+  "source_main": "12e635d39f65d3a494d00cd5f023c41bd50b1c4b",
   "origin_matrix": "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json",
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 46,
-  "open_not_accepted": 58,
+  "closed_scoped": 47,
+  "open_not_accepted": 57,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 6,
-    "DATA_AND_CHRONOLOGY": 2,
+    "DATA_AND_CHRONOLOGY": 1,
     "EVIDENCE_AND_TESTS": 7,
     "G2_TO_G6": 10,
     "GH_PROTOCOL": 1,
@@ -20,7 +20,7 @@
   },
   "gate_open_counts": {
     "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
-    "RUNTIME_NOT_ADMITTED": 12,
+    "RUNTIME_NOT_ADMITTED": 11,
     "SCOPED_EVIDENCE_REQUIRED": 7
   },
   "closed_ids": [
@@ -46,6 +46,7 @@
     "M32-061",
     "M32-062",
     "M32-063",
+    "M32-064",
     "M32-065",
     "M32-066",
     "M32-069",
@@ -565,18 +566,6 @@
       "accepted_operator_runtime": false
     },
     {
-      "id": "M32-064",
-      "track": "DATA_AND_CHRONOLOGY",
-      "gate": "RUNTIME_NOT_ADMITTED",
-      "verification_target": "tools/test_m32_parallel_documentary_audit.py",
-      "next_proof": "Parcours create/correct/revoke/list/restart sur fichier jetable : conservation de l'histoire et de toutes les autres données.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
       "id": "M32-067",
       "track": "REACT_FICTIONAL",
       "gate": "RUNTIME_NOT_ADMITTED",
@@ -769,5 +758,5 @@
       "accepted_operator_runtime": false
     }
   ],
-  "reconciliation_date": "2026-12-17"
+  "reconciliation_date": "2026-12-18"
 }
