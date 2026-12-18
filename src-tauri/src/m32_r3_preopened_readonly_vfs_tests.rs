@@ -94,19 +94,24 @@ struct ReadOnlySqliteFile {
 }
 
 unsafe extern "C" fn ro_close(file: *mut ffi::sqlite3_file) -> c_int {
+    if file.is_null() { return ffi::SQLITE_IOERR_CLOSE; }
     let opened = unsafe { &mut *(file as *mut ReadOnlySqliteFile) };
     let owned = std::mem::replace(&mut opened.file, ptr::null_mut());
-    let mut rc = ffi::SQLITE_OK;
-    if !owned.is_null() {
-        let handle = unsafe { &*owned };
-        if opened.lock_state == ffi::SQLITE_LOCK_SHARED &&
-            unlock_bytes(handle, SHARED_FIRST, SHARED_SIZE).is_err() {
-            rc = ffi::SQLITE_IOERR_CLOSE;
-        }
-        opened.lock_state = ffi::SQLITE_LOCK_NONE;
-        unsafe { drop(Box::from_raw(owned)) };
-    }
+    let previous_lock = std::mem::replace(&mut opened.lock_state, ffi::SQLITE_LOCK_NONE);
     opened.base.pMethods = ptr::null();
+    if owned.is_null() {
+        return if previous_lock == ffi::SQLITE_LOCK_NONE { ffi::SQLITE_OK }
+               else { ffi::SQLITE_IOERR_CLOSE };
+    }
+    // Consume ownership once, even when releasing the recorded native lock fails.
+    let handle = unsafe { Box::from_raw(owned) };
+    let rc = if previous_lock == ffi::SQLITE_LOCK_SHARED {
+        if unlock_bytes(&handle, SHARED_FIRST, SHARED_SIZE).is_err() {
+            ffi::SQLITE_IOERR_CLOSE
+        } else { ffi::SQLITE_OK }
+    } else if previous_lock == ffi::SQLITE_LOCK_NONE { ffi::SQLITE_OK }
+    else { ffi::SQLITE_IOERR_CLOSE };
+    drop(handle);
     rc
 }
 
@@ -258,7 +263,9 @@ unsafe extern "C" fn ro_xopen(
     vfs: *mut ffi::sqlite3_vfs, name: ffi::sqlite3_filename,
     file: *mut ffi::sqlite3_file, flags: c_int, out_flags: *mut c_int,
 ) -> c_int {
+    if file.is_null() { return ffi::SQLITE_CANTOPEN; }
     unsafe { (*file).pMethods = ptr::null() };
+    if vfs.is_null() { return ffi::SQLITE_CANTOPEN; }
     let gate = unsafe { &*(vfs as *const ReadOnlyVfs) };
     if name.is_null() || flags & ffi::SQLITE_OPEN_MAIN_DB == 0
         || flags & ffi::SQLITE_OPEN_READONLY == 0
@@ -417,6 +424,17 @@ fn m32_r3_preopened_readonly_file_adapter_refuses_write_open_before_dispatch() {
     assert!(attempt.is_err(), "writeable SQLite xOpen must fail before any delegation");
     assert_eq!(gate.state.accepted.load(Ordering::SeqCst), 0);
     assert!(gate.state.refused.load(Ordering::SeqCst) >= 1);
+    // Invalid ABI arguments cannot acquire a File or publish methods.
+    let mut refused = ffi::sqlite3_file { pMethods: &READONLY_IO };
+    let mut out_flags = -1;
+    let flags = ffi::SQLITE_OPEN_MAIN_DB | ffi::SQLITE_OPEN_READONLY;
+    assert_eq!(unsafe { ro_xopen(ptr::null_mut(), ptr::null(), &mut refused,
+                                 flags, &mut out_flags) }, ffi::SQLITE_CANTOPEN);
+    assert!(refused.pMethods.is_null());
+    assert_eq!(out_flags, -1);
+    assert_eq!(unsafe { ro_xopen(ptr::null_mut(), ptr::null(), ptr::null_mut(),
+                                 flags, &mut out_flags) }, ffi::SQLITE_CANTOPEN);
+    assert_eq!(gate.state.accepted.load(Ordering::SeqCst), 0);
     assert!(!path.with_file_name("invented.sqlite3-wal").exists());
     assert!(!path.with_file_name("invented.sqlite3-shm").exists());
 }
@@ -595,6 +613,31 @@ fn m32_r3_sqlite_close_during_readonly_transaction_releases_native_shared() {
     lock_bytes(&other, SHARED_FIRST, SHARED_SIZE, true).unwrap();
     unlock_bytes(&other, SHARED_FIRST, SHARED_SIZE).unwrap();
     assert_eq!(readonly_count(&path, &gate), 101);
+    // Exercise the same close callback directly on owned, initialized ABI
+    // storage. Deliberately record SHARED although only RESERVED is locked:
+    // unlocking the absent SHARED range fails, and close must still release
+    // the native File (including its actual RESERVED byte lock).
+    let native = reopen_readonly(&gate.state.held).expect("owned disposable HANDLE");
+    lock_bytes(&native, RESERVED_BYTE, 1, true).unwrap();
+    assert_eq!(lock_bytes(&other, RESERVED_BYTE, 1, true).unwrap_err().raw_os_error(),
+               Some(ERROR_LOCK_VIOLATION));
+    let mut failed = ReadOnlySqliteFile {
+        base: ffi::sqlite3_file { pMethods: &READONLY_IO },
+        file: Box::into_raw(Box::new(native)),
+        lock_state: ffi::SQLITE_LOCK_SHARED,
+    };
+    assert_eq!(unsafe { ro_close(ptr::null_mut()) }, ffi::SQLITE_IOERR_CLOSE);
+    assert_eq!(unsafe { ro_close(&mut failed.base) }, ffi::SQLITE_IOERR_CLOSE);
+    assert!(failed.file.is_null());
+    assert!(failed.base.pMethods.is_null());
+    assert_eq!(failed.lock_state, ffi::SQLITE_LOCK_NONE);
+    lock_bytes(&other, RESERVED_BYTE, 1, true).unwrap();
+    unlock_bytes(&other, RESERVED_BYTE, 1).unwrap();
+    // Direct repeated invocation on the still-live synthetic storage is
+    // harmless; SQLite is never handed a stale methods pointer.
+    assert_eq!(unsafe { ro_close(&mut failed.base) }, ffi::SQLITE_OK);
+    assert!(failed.file.is_null());
+    assert!(failed.base.pMethods.is_null());
     assert_eq!(id_of(&File::open(&path).unwrap()), Some(identity));
     for suffix in ["-wal", "-shm", "-journal"] {
         assert!(!path.with_file_name(format!("invented.sqlite3{suffix}")).exists());
