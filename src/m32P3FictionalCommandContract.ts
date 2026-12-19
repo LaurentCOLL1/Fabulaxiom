@@ -142,11 +142,13 @@ export function applyP3FictionalCommand(state: P3State, command: P3Command): P3S
  * The time budget only prevents publication, it cannot interrupt JS work. */
 export function createP3Session(initial: P3State, now = () => performance.now()) {
   let current = initial;
+  let closed = false;
   let active: { deadline: number } | undefined;
   const budgetMs = 5000;
   function begin(expected: P3State) {
     if (expected !== current)
       return refuse("Session périmée. Vérifiez le journal avant de relancer la commande.");
+    if (closed) return refuse("Session fictive fermée. Consultez le journal puis réinitialisez les données fictives pour reprendre.");
     const time = now();
     if (!Number.isFinite(time)) return refuse("Horloge indisponible. Relancez l’atelier.");
     if (active && time < active.deadline)
@@ -180,10 +182,18 @@ export function createP3Session(initial: P3State, now = () => performance.now())
   }
   return {
     begin,
+    close(expected: P3State) {
+      if (expected !== current)
+        return refuse("Session périmée. Vérifiez le journal avant de fermer la session fictive.");
+      // Revocation only: preserve the last accepted snapshot and journal.
+      active = undefined;
+      closed = true;
+    },
     reset(snapshot: M32ChronologyProjection, revisions: readonly FictionalRevision[]) {
       const next = startP3FictionalState(snapshot, revisions);
       active = undefined;
       current = next;
+      closed = false;
       return next;
     },
   };

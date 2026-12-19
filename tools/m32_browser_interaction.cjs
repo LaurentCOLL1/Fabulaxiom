@@ -1412,6 +1412,7 @@ async function run() {
       const reason = form.getByRole("textbox", { name: "Justification humaine du lien" });
       const submit = form.getByRole("button", { name: "Exécuter la commande fictive en mémoire" });
       const reset = form.getByRole("button", { name: "Réinitialiser les données fictives" });
+      const closeSession = form.getByRole("button", { name: "Fermer la session fictive" });
       const result = workshop.getByRole("region", { name: "Résultat des commandes fictives" });
       const committed = workshop.getByRole("list", { name: "Journal fictif des actions acceptées" });
       const initialResult = await result.innerText();
@@ -1441,6 +1442,21 @@ async function run() {
       assert.match(await result.innerText(), /1 commande\(s\)/);
       assert.match(await result.innerText(), /Le messager vient de partir/);
 
+      const beforeClose = await result.innerText();
+      const beforeCloseJournal = await committed.innerText();
+      assert.ok(await closeSession.isVisible());
+      assert.ok(await reset.isVisible());
+      await closeSession.click();
+      assert.match(await workshop.getByRole("status").innerText(), /Session fictive fermée/);
+      assert.ok(await closeSession.isDisabled());
+      assert.equal(await result.innerText(), beforeClose);
+      assert.equal(await committed.innerText(), beforeCloseJournal);
+      await submit.click();
+      assert.match(await alert.innerText(), /Session fictive fermée/);
+      assert.equal(await result.innerText(), beforeClose);
+      assert.equal(await committed.innerText(), beforeCloseJournal);
+      assert.equal(await label.inputValue(), "Troisième cloche");
+
       await reset.click();
       assert.match(await workshop.getByRole("status").innerText(), /réinitialisées/);
       assert.equal(await result.innerText(), initialResult);
@@ -1452,6 +1468,11 @@ async function run() {
       assert.equal(await label.inputValue(), "");
       await timeKind.selectOption("approximate");
       assert.equal(await precision.inputValue(), "");
+      assert.ok(await closeSession.isEnabled());
+      await timeKind.selectOption("unknown");
+      await submit.click();
+      assert.equal(await alert.count(), 0);
+      assert.match(await result.innerText(), /1 commande\(s\)/);
     });
     await caseRun("85-p3a-second-universe-has-no-historical-revision-leak", async () => {
       await page.getByRole("button", { name: "Charger un autre univers fictif" }).click();

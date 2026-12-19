@@ -1,5 +1,44 @@
 {
   "m32_20261219_015_after_pr521_postmain": {
+    "operational_20261219_fictional_close_candidate": {
+      "date": "2026-12-19",
+      "operational_main": "de49eeed007f6d8e38565c7b14a43439f1a9956b",
+      "parent_pr": 522,
+      "source_ci": 50471808939,
+      "source_head": "b046825a5c3fc27c0254c61fcce860fcc8e56c71",
+      "postmain_run": 50489206219,
+      "postmain_job": 155787904401,
+      "issue38_comment": 7874124735,
+      "closed": 48,
+      "open": 56,
+      "m32_015_qualified": true,
+      "m32_064_qualified": true,
+      "security_state": "CLOSED_COMPLETED",
+      "candidate": {
+        "requirement": "M32-077",
+        "scope": "FICTIONAL_SESSION_CLOSE_RESET_ONLY",
+        "source_blobs": {
+          "src/m32P3FictionalCommandContract.ts": "4d0ac174994b2c0c8ea18677c3b2a61be9a8828b",
+          "src/M32P3FictionalCommandWorkshop.tsx": "ff0245470449784a28ff2c3d00e7a725a8967d63",
+          "src/m32P3FictionalCommandContract.test.tsx": "0755eb1cd4631e02007ee54c5347e5cdac78034f",
+          "tools/m32_browser_interaction.cjs": "6914068087790cc0361d57fc1e7074188530ba4d"
+        },
+        "existing_vitest_cases": [
+          "04",
+          "09"
+        ],
+        "existing_chromium_case": 84,
+        "local_execution": "NOT_RUN",
+        "new_standalone_tests": 0,
+        "requirement_acceptance": false,
+        "actual_file_errors_proven": false,
+        "integrated_session_proven": false,
+        "candidate_ci_required": true,
+        "independent_postmain_required": true
+      },
+      "runtime_admission": false,
+      "writer_admission": false
+    },
     "date": "2026-12-19",
     "parent_main": "09c3602e21944a3da4678997e0c97bba96f1fd83",
     "parent_pr": 521,

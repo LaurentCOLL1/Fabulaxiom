@@ -20,6 +20,7 @@ function FictionalPanel({ initial, revisions }: {
   const id = useId();
   const [state, setState] = useState(() => startP3FictionalState(initial, revisions));
   const [session] = useState(() => createP3Session(state));
+  const [sessionClosed, setSessionClosed] = useState(false);
   const [kind, setKind] = useState<M32TimeKind>("unknown");
   const [calendar, setCalendar] = useState("");
   const [label, setLabel] = useState("");
@@ -151,6 +152,32 @@ function FictionalPanel({ initial, revisions }: {
     <p>Univers explicite : <code>{snapshot.universe_id}</code>.
       Temps du monde, narration et révélation au lecteur restent distincts.</p>
     <form aria-label="Commande temporelle fictive" onSubmit={execute}>
+      <button type="button" disabled={sessionClosed} onClick={() => {
+        try {
+          session.close(state);
+          setSessionClosed(true);
+          setError(false);
+          setMessage("Session fictive fermée. Journal conservé en mémoire ; réinitialisez les données fictives pour reprendre.");
+        } catch (cause) {
+          setError(true);
+          setMessage(cause instanceof Error ? cause.message : "Fermeture fictive refusée");
+        }
+      }}>Fermer la session fictive</button>
+      <button type="button" onClick={() => {
+        setState(session.reset(initial, revisions));
+        setSessionClosed(false);
+        setError(false); setMessage("Données fictives réinitialisées.");
+        setKind("unknown");
+        setCalendar("");
+        setLabel("");
+        setPrecision("");
+        setRelativeTo(""); setDirection("none"); setReason(""); setRevision("");
+        setFirstAnchor(""); setSecondAnchor(""); setStandaloneReason("");
+        setRevokeId(""); setRevokeReason("");
+        setCorrectionAnchor(""); setCorrectionKind("unknown");
+        setCorrectionCalendar(""); setCorrectionLabel(""); setCorrectionPrecision("");
+      }}>Réinitialiser les données fictives</button>
+      {sessionClosed && <p>Session fictive fermée : consultation seule jusqu'à la réinitialisation.</p>}
       <label htmlFor={id + "-kind"}>Nature du temps dans le monde</label>
       <select id={id + "-kind"} value={kind}
         onChange={e => setKind(e.currentTarget.value as M32TimeKind)}>
@@ -202,19 +229,7 @@ function FictionalPanel({ initial, revisions }: {
           onChange={e => setReason(e.currentTarget.value)} />
       </>}
       <button type="submit">Exécuter la commande fictive en mémoire</button>
-      <button type="button" onClick={() => {
-        setState(session.reset(initial, revisions));
-        setError(false); setMessage("Données fictives réinitialisées.");
-        setKind("unknown");
-        setCalendar("");
-        setLabel("");
-        setPrecision("");
-        setRelativeTo(""); setDirection("none"); setReason(""); setRevision("");
-        setFirstAnchor(""); setSecondAnchor(""); setStandaloneReason("");
-        setRevokeId(""); setRevokeReason("");
-        setCorrectionAnchor(""); setCorrectionKind("unknown");
-        setCorrectionCalendar(""); setCorrectionLabel(""); setCorrectionPrecision("");
-      }}>Réinitialiser les données fictives</button>
+
     </form>
     <section aria-label="P3c lien temporel entre deux ancres existantes">
       <h3>Relier deux dates déjà créées</h3>
@@ -337,7 +352,7 @@ function FictionalPanel({ initial, revisions }: {
           <code>{entry.action}</code> — <code>{entry.id}</code> — {entry.explanation}
         </li>)}
       </ol>
-      <p>Aucun historique n'est enregistré au-delà de cette session fictive.</p>
+      <p>Aucun historique n'est enregistré sur disque. La fermeture conserve le journal dans ce panneau ; la réinitialisation ou le départ du panneau l'efface.</p>
     </section>
     <M32ChronologyPreview expectedUniverseId={snapshot.universe_id} snapshot={snapshot} />
     <p>Les commandes de cette page sont simulées par un réducteur TypeScript.
