@@ -103,6 +103,22 @@ describe("M3.2 P3a browser-only typed chronology command contract",()=>{
     const next = session.begin(fresh).commit(anchor());
     expect(next.commands_committed).toBe(1);
     expect(() => session.begin(fresh)).toThrow(/périmée/);
+    // Explicit closure revokes an in-flight command without erasing its last accepted state.
+    const beforeClose = session.begin(next);
+    expect(() => session.close(fresh)).toThrow(/périmée/);
+    session.close(next);
+    session.close(next);
+    expect(() => beforeClose.commit(anchor())).toThrow(/annulée|périmée/);
+    expect(() => session.begin(next)).toThrow(/Session fictive fermée/);
+    expect(next.commands_committed).toBe(1);
+    expect(next.draft.audit).toHaveLength(1);
+    const reopened = session.reset(first, revisions);
+    expect(reopened.commands_committed).toBe(0);
+    expect(reopened.draft.audit).toHaveLength(0);
+    expect(() => session.close(next)).toThrow(/périmée/);
+    const reopenedCommand = session.begin(reopened);
+    beforeClose.cancel();
+    expect(reopenedCommand.commit(anchor()).commands_committed).toBe(1);
     const full = applyP3FictionalCommand({...prior, commands_committed:4095}, anchor());
     expect(() => applyP3FictionalCommand(full, anchor())).toThrow(/Limite/);
     expect(readP3FictionalSnapshot(full, "fiction-one").anchors).toHaveLength(3);
@@ -152,6 +168,8 @@ describe("M3.2 P3a browser-only typed chronology command contract",()=>{
     expect(html).toContain("Simulation navigateur exclusivement");
     expect(html).toContain("ne communique pas avec Rust");
     expect(html).toContain("Exécuter la commande fictive en mémoire");
+    expect(html).toContain("Fermer la session fictive");
+    expect(html).toContain("Réinitialiser les données fictives");
     expect(html).toContain("Révision narrative historique");
     expect(html).toContain("r2");
     expect(html).toContain("Aucun");
