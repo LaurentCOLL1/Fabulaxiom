@@ -8,8 +8,8 @@ Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #519 postmain #50320117218 PASS job #155220453843 ; #38 #7850445809 ; #160 CLOSED #7826939080 ; 46/58 qualifiées avant clôture documentaire.
-2. M32-064 NEW_ONLY_DISPOSABLE_V7_CREATE_CORRECT_REVOKE_LIST_REOPEN_ONLY [x] scoped candidate (blob da762eeb23d5b09450808fd46a8ca2b473a6ebfb), preuve technique acquise ; CI/postmain documentaire requises. M32-023/024/025/028/029/077/102 ouvertes. #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. En-tête historique #519 conservé pour contrat. Main opérationnel 3e6dda3f8ac3c3689dffe8311b5be272579d16d5 ; #520 postmain #50379135269 PASS ; #38 #7853436236 ; 47/57 qualifiées, M32-064 clôturée. #160 CLOSED.
+2. M32-015 R3_READONLY_CLOSE_ERROR_DISPOSABLE_ONLY candidat (blob b6fc01399aa489e2c300887e3d22d23a68193724), CI/postmain requises, pas d'admission. M32-015/023/024/025/028/029/077/102 ouvertes. #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
