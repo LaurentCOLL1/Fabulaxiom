@@ -1,13 +1,13 @@
 {
   "schema": "M32_078_ACCEPTED_PROOF_GAPS_V1",
   "review_date": "2026-11-22",
-  "source_main": "12e635d39f65d3a494d00cd5f023c41bd50b1c4b",
+  "source_main": "09c3602e21944a3da4678997e0c97bba96f1fd83",
   "origin_matrix": "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json",
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 47,
-  "open_not_accepted": 57,
+  "closed_scoped": 48,
+  "open_not_accepted": 56,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 6,
     "DATA_AND_CHRONOLOGY": 1,
@@ -16,10 +16,10 @@
     "GH_PROTOCOL": 1,
     "HISTORICAL_ATTESTATION": 6,
     "REACT_FICTIONAL": 3,
-    "WRITER_R1_R9": 23
+    "WRITER_R1_R9": 22
   },
   "gate_open_counts": {
-    "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 39,
+    "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 38,
     "RUNTIME_NOT_ADMITTED": 11,
     "SCOPED_EVIDENCE_REQUIRED": 7
   },
@@ -31,6 +31,7 @@
     "M32-005",
     "M32-006",
     "M32-007",
+    "M32-015",
     "M32-037",
     "M32-049",
     "M32-050",
@@ -151,18 +152,6 @@
       "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
       "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
       "next_proof": "SHARED simultanés, blocages opposés, transitions et release, deux processus, tests Windows jetables.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
-      "id": "M32-015",
-      "track": "WRITER_R1_R9",
-      "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
-      "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
-      "next_proof": "xClose exact-once, handle nul/méthode manquante, close échoué, libération même sur échec et refus d'ouverture sans fuite.",
       "accepted_evidence": "NONE_ACCEPTED",
       "accepted_workflow_head_sha": null,
       "accepted_workflow_run_id": null,
@@ -758,5 +747,5 @@
       "accepted_operator_runtime": false
     }
   ],
-  "reconciliation_date": "2026-12-18"
+  "reconciliation_date": "2026-12-19"
 }
