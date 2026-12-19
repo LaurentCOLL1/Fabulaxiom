@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=12e635d39f65d3a494d00cd5f023c41bd50b1c4b ; #519 MERGED CI #50314409718 PASS HEAD exact c2686930f0504b55d02e07df3fecd54fc0bf3ed3 · postmain #50320117218 PASS SHA exact main · date=2026-12-18 · M32-064 scoped candidate · 47/57 branche, 46/58 main · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=09c3602e21944a3da4678997e0c97bba96f1fd83 ; #521 MERGED CI #50389941207 PASS HEAD exact 7bf556f3d6168baae042a5071a8969d6fbd8ee75 · postmain #50451235066 PASS SHA exact main · date=2026-12-19 · M32-015 scoped candidate · 48/56 branche, 47/57 main · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. En-tête historique #519 conservé pour contrat. Main opérationnel 3e6dda3f8ac3c3689dffe8311b5be272579d16d5 ; #520 postmain #50379135269 PASS ; #38 #7853436236 ; 47/57 qualifiées, M32-064 clôturée. #160 CLOSED.
-2. M32-015 R3_READONLY_CLOSE_ERROR_DISPOSABLE_ONLY candidat (blob b6fc01399aa489e2c300887e3d22d23a68193724), CI/postmain requises, pas d'admission. M32-015/023/024/025/028/029/077/102 ouvertes. #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. #521 postmain #50451235066 PASS job #155669621275 ; #38 #7863884714 ; #160 CLOSED #7826939080 ; 47/57 qualifiées avant clôture documentaire ; M32-064 qualifiée.
+2. M32-015 R3_READONLY_CLOSE_ERROR_DISPOSABLE_ONLY [x] scoped candidate (blob b6fc01399aa489e2c300887e3d22d23a68193724), preuve technique acquise ; CI/postmain documentaire requises. R1/G2 inchangés. M32-023/024/025/028/029/077/102 ouvertes. #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
