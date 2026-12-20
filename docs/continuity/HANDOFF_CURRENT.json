@@ -1,5 +1,42 @@
 {
   "m32_20261219_015_after_pr521_postmain": {
+    "operational_20261220_disposable_refusal_candidate": {
+      "date": "2026-12-20",
+      "operational_main": "d2f05811be00992125200cee83f18cbd488ee24a",
+      "parent_pr": 523,
+      "source_ci": 50535948595,
+      "source_head": "e74606d1059ab12f725d387bd2524648dac3f954",
+      "postmain_run": 50552691956,
+      "postmain_job": 155985112843,
+      "issue38_comment": 7882054313,
+      "closed": 48,
+      "open": 56,
+      "m32_015_qualified": true,
+      "m32_064_qualified": true,
+      "security_state": "CLOSED_COMPLETED",
+      "fictional_session_close_reset_qualified": true,
+      "independent_named_rust_cases": [
+        "m32_new_only_claim_refuses_existing_file_directory_and_orphan_sidecars",
+        "m32_r3_failed_shared_lock_drops_pending_gate_and_retry_succeeds",
+        "p2_preopened_fixture_service_rolls_back_failed_batch_and_refuses_cycle",
+        "p2b_actor_failed_relation_rolls_back_and_refuses_cycle_and_foreign_world"
+      ],
+      "candidate": {
+        "requirement": "M32-077",
+        "scope": "DISPOSABLE_NEW_ONLY_TYPED_REFUSAL_ONLY",
+        "source_blob": "2c17cc014aff5af6faaed6853e9a38b5626dced8",
+        "existing_rust_case": "m32_new_only_claim_refuses_existing_file_directory_and_orphan_sidecars",
+        "local_execution": "NOT_RUN",
+        "new_standalone_tests": 0,
+        "new_sqlite_openings": 0,
+        "requirement_acceptance": false,
+        "integrated_session_proven": false,
+        "candidate_ci_required": true,
+        "independent_postmain_required": true
+      },
+      "runtime_admission": false,
+      "writer_admission": false
+    },
     "operational_20261219_fictional_close_candidate": {
       "date": "2026-12-19",
       "operational_main": "de49eeed007f6d8e38565c7b14a43439f1a9956b",
