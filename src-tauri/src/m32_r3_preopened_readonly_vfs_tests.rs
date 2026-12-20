@@ -500,8 +500,101 @@ fn m32_r3_win32_pending_lock_vetoes_new_reader_reserved_still_allows_reader() {
     }
 }
 
+// M32-014: reuse the existing test entry point as the exact child selector.
+// No additional standalone test, runtime IPC, writer VFS or operator path.
+const R3_PHASE_CHILD_ROOT: &str = "FABULAXIOM_M32_R3_PHASE_CHILD_ROOT";
+const R3_PHASE_CHILD_PID: &str = "FABULAXIOM_M32_R3_PHASE_PARENT_PID";
+const R3_PHASE_CHILD_ID: &str = "FABULAXIOM_M32_R3_PHASE_MAIN_ID";
+const R3_PHASE_TEST: &str = "m32_r3_preopened_readonly_vfs_tests::m32_r3_win32_native_reserved_pending_exclusive_phase_matrix_without_sqlite_writer";
+
+struct R3PhaseChild(process::Child);
+impl Drop for R3PhaseChild {
+    fn drop(&mut self) {
+        if !matches!(self.0.try_wait(), Ok(Some(_))) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+}
+
+// Empty CREATE_NEW markers publish the phase atomically; no partial payload.
+// These are only coordination witnesses in a newly owned test directory.
+fn r3_phase_signal(root: &Path, name: &str) {
+    OpenOptions::new().write(true).create_new(true)
+        .open(root.join(name)).expect("new disposable phase marker");
+}
+fn r3_phase_wait(root: &Path, name: &str, mut child: Option<&mut process::Child>) {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    loop {
+        match fs::symlink_metadata(root.join(name)) {
+            Ok(meta) => {
+                assert!(meta.file_type().is_file() && meta.len() == 0);
+                return;
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => panic!("R3 phase marker error {name}: {e}"),
+        }
+        if let Some(ref mut c) = child {
+            if let Some(status) = c.try_wait().unwrap() {
+                // The last marker can be published between metadata and try_wait.
+                let published = fs::symlink_metadata(root.join(name)).ok()
+                    .is_some_and(|m| m.file_type().is_file() && m.len() == 0);
+                assert!(published && status.success(), "R3 child exited before {name}: {status}");
+                return;
+            }
+        }
+        assert!(std::time::Instant::now() < end, "R3 phase deadline: {name}");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+}
+fn r3_phase_child(root: PathBuf) {
+    let parent_pid: u32 = std::env::var(R3_PHASE_CHILD_PID).unwrap().parse().unwrap();
+    assert_ne!(process::id(), parent_pid);
+    let canonical = fs::canonicalize(&root).unwrap();
+    let temp = fs::canonicalize(std::env::temp_dir()).unwrap();
+    assert_eq!(canonical.parent(), Some(temp.as_path()));
+    assert!(root.file_name().unwrap().to_string_lossy()
+        .starts_with(&format!("fabulaxiom-r3-ro-test-{parent_pid}-")));
+    assert!(fs::symlink_metadata(&root).unwrap().file_type().is_dir());
+    r3_phase_wait(&root, "phase-parent-ready", None);
+    let path = root.join("invented.sqlite3");
+    assert!(fs::symlink_metadata(&path).unwrap().file_type().is_file());
+    let owner = OpenOptions::new().read(true).share_mode(SHARE_ALL).open(&path).unwrap();
+    let expected = id_of(&owner).unwrap();
+    assert_eq!(format!("{expected:?}"), std::env::var(R3_PHASE_CHILD_ID).unwrap());
+    // Parent holds a real SQLite read transaction. Child SHARED can coexist,
+    // but child EXCLUSIVE on the same range must fail.
+    assert_eq!(lock_bytes(&owner, SHARED_FIRST, SHARED_SIZE, true)
+        .unwrap_err().raw_os_error(), Some(ERROR_LOCK_VIOLATION));
+    lock_bytes(&owner, SHARED_FIRST, SHARED_SIZE, false).unwrap();
+    r3_phase_signal(&root, "phase-child-shared");
+    r3_phase_wait(&root, "phase-parent-observed-shared", None);
+    unlock_bytes(&owner, SHARED_FIRST, SHARED_SIZE).unwrap();
+    lock_bytes(&owner, RESERVED_BYTE, 1, true).unwrap();
+    r3_phase_signal(&root, "phase-child-reserved");
+    r3_phase_wait(&root, "phase-parent-observed-reserved", None);
+    lock_bytes(&owner, PENDING_BYTE, 1, true).unwrap();
+    assert_eq!(lock_bytes(&owner, SHARED_FIRST, SHARED_SIZE, true)
+        .unwrap_err().raw_os_error(), Some(ERROR_LOCK_VIOLATION));
+    r3_phase_signal(&root, "phase-child-pending");
+    r3_phase_wait(&root, "phase-parent-committed", None);
+    lock_bytes(&owner, SHARED_FIRST, SHARED_SIZE, true).unwrap();
+    r3_phase_signal(&root, "phase-child-exclusive");
+    r3_phase_wait(&root, "phase-parent-observed-exclusive", None);
+    unlock_bytes(&owner, SHARED_FIRST, SHARED_SIZE).unwrap();
+    unlock_bytes(&owner, PENDING_BYTE, 1).unwrap();
+    unlock_bytes(&owner, RESERVED_BYTE, 1).unwrap();
+    assert_eq!(id_of(&owner), Some(expected));
+    drop(owner);
+    r3_phase_signal(&root, "phase-child-released");
+}
+
 #[test]
 fn m32_r3_win32_native_reserved_pending_exclusive_phase_matrix_without_sqlite_writer() {
+    if let Some(root) = std::env::var_os(R3_PHASE_CHILD_ROOT) {
+        r3_phase_child(PathBuf::from(root));
+        return;
+    }
     let root = OwnedRoot::new();
     let path = root.database();
     seed_invented_database(&path, 83);
@@ -509,24 +602,33 @@ fn m32_r3_win32_native_reserved_pending_exclusive_phase_matrix_without_sqlite_wr
         .open(&path).expect("CI-only held main SQLite handle");
     let expected = id_of(&held).unwrap();
     let gate = RegisteredReadOnlyVfs::new(held);
-    // A real SQLite read-only transaction holds native SHARED across SELECTs.
     let reader = open_readonly(&path, &gate);
     reader.execute_batch("BEGIN").unwrap();
     let first: i64 = reader.query_row("SELECT value FROM invented_r3", [], |r| r.get(0)).unwrap();
     assert_eq!(first, 83);
-    // Three independent handles see the same freshly invented FileId128.
-    // These OS handles simulate a writer's byte locks without ever opening
-    // a SQLite writer, modifying data, or authorizing a runtime writer.
-    let owner = OpenOptions::new().read(true).share_mode(SHARE_ALL).open(&path).unwrap();
     let contender = OpenOptions::new().read(true).share_mode(SHARE_ALL).open(&path).unwrap();
-    assert_eq!(id_of(&owner), Some(expected));
     assert_eq!(id_of(&contender), Some(expected));
-    lock_bytes(&owner, RESERVED_BYTE, 1, true).unwrap();
-    let reserved_denied = lock_bytes(&contender, RESERVED_BYTE, 1, true).unwrap_err();
-    assert_eq!(reserved_denied.raw_os_error(), Some(ERROR_LOCK_VIOLATION));
-    // RESERVED coexists with old and new read-only SQLite SHARED readers.
+    r3_phase_signal(&root.0, "phase-parent-ready");
+    let child = process::Command::new(std::env::current_exe().unwrap())
+        .arg("--exact").arg(R3_PHASE_TEST).arg("--nocapture")
+        .env(R3_PHASE_CHILD_ROOT, &root.0)
+        .env(R3_PHASE_CHILD_PID, process::id().to_string())
+        .env(R3_PHASE_CHILD_ID, format!("{expected:?}"))
+        .spawn().expect("spawn current Rust test executable only");
+    let mut child = R3PhaseChild(child);
+    assert_ne!(child.0.id(), process::id());
+    r3_phase_wait(&root.0, "phase-child-shared", Some(&mut child.0));
+    // Child and parent SHARED are both live, with a second parent handle vetoed.
+    assert_eq!(lock_bytes(&contender, SHARED_FIRST, SHARED_SIZE, true)
+        .unwrap_err().raw_os_error(), Some(ERROR_LOCK_VIOLATION));
     assert_eq!(readonly_count(&path, &gate), 83);
-    lock_bytes(&owner, PENDING_BYTE, 1, true).unwrap();
+    r3_phase_signal(&root.0, "phase-parent-observed-shared");
+    r3_phase_wait(&root.0, "phase-child-reserved", Some(&mut child.0));
+    assert_eq!(lock_bytes(&contender, RESERVED_BYTE, 1, true)
+        .unwrap_err().raw_os_error(), Some(ERROR_LOCK_VIOLATION));
+    assert_eq!(readonly_count(&path, &gate), 83);
+    r3_phase_signal(&root.0, "phase-parent-observed-reserved");
+    r3_phase_wait(&root.0, "phase-child-pending", Some(&mut child.0));
     let blocked = open_readonly(&path, &gate);
     let denied = blocked.query_row("SELECT value FROM invented_r3", [], |r| r.get::<_, i64>(0))
         .unwrap_err();
@@ -535,21 +637,33 @@ fn m32_r3_win32_native_reserved_pending_exclusive_phase_matrix_without_sqlite_wr
     drop(blocked);
     let existing: i64 = reader.query_row("SELECT value FROM invented_r3", [], |r| r.get(0)).unwrap();
     assert_eq!(existing, 83, "existing SHARED reader survives PENDING");
-    let exclusive_denied = lock_bytes(&owner, SHARED_FIRST, SHARED_SIZE, true).unwrap_err();
-    assert_eq!(exclusive_denied.raw_os_error(), Some(ERROR_LOCK_VIOLATION));
     reader.execute_batch("COMMIT").unwrap();
-    // With last SHARED reader gone, native EXCLUSIVE is possible.
-    lock_bytes(&owner, SHARED_FIRST, SHARED_SIZE, true).unwrap();
-    let blocked_exclusive = open_readonly(&path, &gate);
-    let busy = blocked_exclusive.query_row("SELECT value FROM invented_r3", [], |r| r.get::<_, i64>(0))
+    r3_phase_signal(&root.0, "phase-parent-committed");
+    r3_phase_wait(&root.0, "phase-child-exclusive", Some(&mut child.0));
+    assert_eq!(lock_bytes(&contender, SHARED_FIRST, SHARED_SIZE, false)
+        .unwrap_err().raw_os_error(), Some(ERROR_LOCK_VIOLATION));
+    let blocked = open_readonly(&path, &gate);
+    let busy = blocked.query_row("SELECT value FROM invented_r3", [], |r| r.get::<_, i64>(0))
         .unwrap_err();
     assert!(matches!(busy, rusqlite::Error::SqliteFailure(e, _)
         if e.code == rusqlite::ErrorCode::DatabaseBusy));
-    drop(blocked_exclusive);
-    unlock_bytes(&owner, SHARED_FIRST, SHARED_SIZE).unwrap();
-    unlock_bytes(&owner, PENDING_BYTE, 1).unwrap();
-    unlock_bytes(&owner, RESERVED_BYTE, 1).unwrap();
+    drop(blocked);
+    r3_phase_signal(&root.0, "phase-parent-observed-exclusive");
+    r3_phase_wait(&root.0, "phase-child-released", Some(&mut child.0));
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    let status = loop {
+        if let Some(status) = child.0.try_wait().unwrap() { break status; }
+        assert!(std::time::Instant::now() < end, "R3 child bounded completion");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    };
+    assert!(status.success(), "separate Windows child must PASS");
+    // All three ranges can be reacquired after the child explicitly releases.
+    for (byte, count) in [(RESERVED_BYTE, 1), (PENDING_BYTE, 1), (SHARED_FIRST, SHARED_SIZE)] {
+        lock_bytes(&contender, byte, count, true).unwrap();
+        unlock_bytes(&contender, byte, count).unwrap();
+    }
     assert_eq!(readonly_count(&path, &gate), 83);
+    assert_eq!(id_of(&contender), Some(expected));
     assert_eq!(id_of(&File::open(&path).unwrap()), Some(expected));
     for suffix in ["-wal", "-shm", "-journal"] {
         assert!(!path.with_file_name(format!("invented.sqlite3{suffix}")).exists());
