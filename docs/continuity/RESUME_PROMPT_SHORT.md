@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=37e12d99144e6d2618cc73f973549cb3db609e5c ; #524 MERGED CI #50592804095 PASS HEAD exact e82b47edd356be4c7bec571c2ba2264d711f1f9f · postmain #50607687632 PASS SHA exact main · date=2026-12-20 · M32-019 scoped candidate · 49/55 branche, 48/56 main · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=8079354c23b21e940a732ae92f7bc5dc4a9fe7ec ; #525 MERGED CI #50655308234 PASS HEAD exact 31ec0201864b646ad0dd2e4f383c583ec0fa388d · postmain #50664792024 PASS SHA exact main · date=2026-12-20 · M32-017 scoped candidate · 50/54 branche, 49/55 main · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #524 postmain #50607687632 PASS job #156156684388 ; #38 #7890934438 ; 48/56 qualifiées, M32-015/064 clôturées. #160 CLOSED.
-2. M32-019 R4_TWO_WINDOWS_PROCESSES_WAL_NORMAL_DISPOSABLE_ONLY candidat blob 748002f78d2a779bbf6d5b5f5e3ba6cbd9171720, preuve existante parent/enfant PASS ; M32-077 suspendue, parcours intégré NON PROUVÉ. M32-023/024/025/028/029/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. #525 postmain #50664792024 PASS job #156335388556 ; #38 #7892617898 ; 49/55 qualifiées, M32-019/015/064 clôturées. #160 CLOSED.
+2. M32-017 R4_FOUR_SHM_CALLBACKS_WAL_NORMAL_TWO_REGIONS_DISPOSABLE_ONLY candidat blob 748002f78d2a779bbf6d5b5f5e3ba6cbd9171720, 3 cas PASS ; versions/lifetimes et croissance NON PROUVÉS ; M32-014 ouverte, M32-077 suspendue. M32-023/024/025/028/029/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
