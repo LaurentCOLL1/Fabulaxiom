@@ -43,9 +43,22 @@ impl Drop for DisposableRoot {
 // This is NOT a production v7 opener: no operator root/activation proof, no
 // durable ownership of ancestors, and no Tauri IPC is exposed.
 // The caller supplies only a name within its freshly owned disposable root.
-fn claim_new_only_disposable_file(path: &Path) -> Result<fs::File, String> {
+// Typed refusal for this test-only boundary, not a runtime or IPC response.
+#[derive(Debug, PartialEq, Eq)]
+enum DisposableOpenRefusal {
+    ParentUnavailable,
+    ParentPinUnconfirmed,
+    SidecarOccupied(&'static str),
+    SidecarUnconfirmed(&'static str, ErrorKind),
+    DestinationOccupied,
+    ClaimUnconfirmed(ErrorKind),
+    SqliteOpenUnconfirmed,
+    ConfigurationUnconfirmed,
+}
+
+fn claim_new_only_disposable_file(path: &Path) -> Result<fs::File, DisposableOpenRefusal> {
     if !path.parent().is_some_and(Path::is_dir) {
-        return Err("STOP: no pre-existing owned fixture parent".to_owned());
+        return Err(DisposableOpenRefusal::ParentUnavailable);
     }
     // SQLite may inspect a sibling WAL, SHM or rollback journal as soon as it
     // opens the file. Reject all such occupied names before claiming the DB.
@@ -54,9 +67,9 @@ fn claim_new_only_disposable_file(path: &Path) -> Result<fs::File, String> {
         let mut name = path.as_os_str().to_os_string();
         name.push(suffix);
         match fs::symlink_metadata(Path::new(&name)) {
-            Ok(_) => return Err(format!("STOP: occupied SQLite sidecar {suffix}")),
+            Ok(_) => return Err(DisposableOpenRefusal::SidecarOccupied(suffix)),
             Err(error) if error.kind() == ErrorKind::NotFound => {},
-            Err(error) => return Err(format!("STOP: cannot verify sidecar {suffix}: {error}")),
+            Err(error) => return Err(DisposableOpenRefusal::SidecarUnconfirmed(suffix, error.kind())),
         }
     }
     let mut options = fs::OpenOptions::new();
@@ -68,8 +81,10 @@ fn claim_new_only_disposable_file(path: &Path) -> Result<fs::File, String> {
         // newly created file is denied until its claim handle is released.
         options.share_mode(0x0000_0001 | 0x0000_0002);
     }
-    options.open(path)
-        .map_err(|error| format!("STOP: destination is not exclusively new: {error}"))
+    options.open(path).map_err(|error| match error.kind() {
+        ErrorKind::AlreadyExists => DisposableOpenRefusal::DestinationOccupied,
+        kind => DisposableOpenRefusal::ClaimUnconfirmed(kind),
+    })
 }
 
 // Pin the *immediate* fixture parent across the test-only SQLite handoff.
@@ -88,21 +103,26 @@ fn pin_disposable_parent(path: &Path) -> Result<fs::File, String> {
         .map_err(|error| format!("STOP: cannot pin fixture parent: {error}"))
 }
 
-fn connect_claimed_disposable_file(path: &Path, claim: fs::File) -> Result<Connection, String> {
+fn connect_claimed_disposable_file(path: &Path, claim: fs::File) -> Result<Connection, DisposableOpenRefusal> {
     // Keep the OS claim live WHILE SQLite opens the same path. On Windows its
     // no-delete share is an observable barrier for this *file*, not a proof
     // of full rooted identity, hostile ancestors, sidecars or app lifetime.
     let connection = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)
-        .map_err(|error| format!("STOP: newly claimed file cannot open: {error}"))?;
+        .map_err(|_| DisposableOpenRefusal::SqliteOpenUnconfirmed)?;
     drop(claim);
     database::configure_connection(&connection)
-        .map_err(|error| format!("STOP: foreign keys unavailable: {error}"))?;
+        .map_err(|_| DisposableOpenRefusal::ConfigurationUnconfirmed)?;
     Ok(connection)
 }
 
-fn open_new_only_disposable_file(path: &Path) -> Result<Connection, String> {
+fn open_new_only_disposable_file(path: &Path) -> Result<Connection, DisposableOpenRefusal> {
+    // This is a refusal check only, never proof of the parent's identity.
+    if !path.parent().is_some_and(Path::is_dir) {
+        return Err(DisposableOpenRefusal::ParentUnavailable);
+    }
     #[cfg(windows)]
-    let _parent_pin = pin_disposable_parent(path)?;
+    let _parent_pin = pin_disposable_parent(path)
+        .map_err(|_| DisposableOpenRefusal::ParentPinUnconfirmed)?;
     let claim = claim_new_only_disposable_file(path)?;
     connect_claimed_disposable_file(path, claim)
 }
@@ -852,19 +872,24 @@ fn m32_new_only_claim_refuses_existing_file_directory_and_orphan_sidecars() {
     fs::write(&marker, b"do-not-change-existing-activation").unwrap();
     let marker_bytes = fs::read(&marker).unwrap();
 
-    assert!(open_new_only_disposable_file(&earlier).is_err(),
+    assert!(matches!(open_new_only_disposable_file(&earlier),
+        Err(DisposableOpenRefusal::DestinationOccupied)),
             "a healthy existing v6 project is still an occupied destination");
     let arbitrary = root.file("occupied-unspecified.sqlite3");
     fs::write(&arbitrary, b"not SQLite and not ours to replace").unwrap();
     let arbitrary_bytes = fs::read(&arbitrary).unwrap();
-    assert!(open_new_only_disposable_file(&arbitrary).is_err(),
+    assert!(matches!(open_new_only_disposable_file(&arbitrary),
+        Err(DisposableOpenRefusal::DestinationOccupied)),
             "a non-SQLite file must also refuse exclusive creation");
     let directory = root.file("directory.sqlite3");
     fs::create_dir(&directory).unwrap();
-    assert!(open_new_only_disposable_file(&directory).is_err());
+    // Windows may report permission denial rather than AlreadyExists for a directory.
+    assert!(matches!(open_new_only_disposable_file(&directory),
+        Err(DisposableOpenRefusal::DestinationOccupied | DisposableOpenRefusal::ClaimUnconfirmed(_))));
     assert!(directory.is_dir());
     let absent_parent = root.file("uncreated-parent").join("new.sqlite3");
-    assert!(open_new_only_disposable_file(&absent_parent).is_err(),
+    assert!(matches!(open_new_only_disposable_file(&absent_parent),
+        Err(DisposableOpenRefusal::ParentUnavailable)),
             "never silently construct a caller-selected parent directory");
     assert!(!absent_parent.parent().unwrap().exists());
 
@@ -875,7 +900,8 @@ fn m32_new_only_claim_refuses_existing_file_directory_and_orphan_sidecars() {
         let sidecar = PathBuf::from(sidecar_name);
         fs::write(&sidecar, b"existing sidecar must never be replayed").unwrap();
         let sidecar_bytes = fs::read(&sidecar).unwrap();
-        assert!(open_new_only_disposable_file(&destination).is_err(),
+        assert!(matches!(open_new_only_disposable_file(&destination),
+            Err(DisposableOpenRefusal::SidecarOccupied(actual)) if actual == suffix),
                 "orphan WAL/SHM/journal must block new-file ownership claim");
         assert!(!destination.exists(), "refusal must not even create a DB placeholder");
         assert_eq!(fs::read(&sidecar).unwrap(), sidecar_bytes);
