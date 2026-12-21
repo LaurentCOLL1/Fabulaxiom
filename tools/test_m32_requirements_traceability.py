@@ -929,8 +929,16 @@ class TraceabilityAndScope(unittest.TestCase):
         self.assertFalse(row["workflow_step_audit"]["Windows_operator_workflow_admission"])
         self.assertEqual(MATRIX["gate"], "IN_PROGRESS_NOT_ACCEPTED")
         self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
-        for number in ("009","020","031","039","042"):
+        for number in ("009","031","039","042"):
             self.assertIn(f"- [ ] **M32-{number}**", CHECK)
+        if M32_020_PROOF is None:
+            self.assertIn("- [ ] **M32-020**", CHECK)
+        else:
+            self.assertIn("- [x] **M32-020**", CHECK)
+            self.assertIs(M32_020_PROOF["documentary_alternative_only"], True)
+            self.assertIs(M32_020_PROOF["writer_stop"], True)
+            for key in ("atomic_custody_proven", "unobserved_aba_excluded", "live_wal_index_proven", "exclusive_non_shm_shortcut_authorized", "global_r4_proven", "runtime_admission", "writer_admission", "operator_acceptance"):
+                self.assertIs(M32_020_PROOF[key], False)
         history = next(x for x in MATRIX["rows"] if x["id"] == "M32-071")
         self.assertIn("- [x] **M32-071**", CHECK)
         self.assertEqual(history["status"], "CLOSED_SCOPED")
