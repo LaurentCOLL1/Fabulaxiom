@@ -32,6 +32,7 @@ from m32_015_closure_contract import qualification_015
 from m32_019_closure_contract import qualification_019
 from m32_017_closure_contract import qualification_017
 from m32_014_closure_contract import qualification_014
+from m32_020_closure_contract import qualification_020
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = (ROOT / "docs/continuity/M3_2_COMPLETION_MASTER_CHECKLIST_20261109.md").read_text(encoding="utf-8")
@@ -132,6 +133,9 @@ if M32_017_PROOF is not None:
 M32_014_PROOF = qualification_014(CHECK, MATRIX)
 if M32_014_PROOF is not None:
     SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-014"}
+M32_020_PROOF = qualification_020(CHECK, MATRIX)
+if M32_020_PROOF is not None:
+    SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-020"}
 EXPECTED_COUNTS = (104, len(SCOPED_CLOSED_IDS), 104-len(SCOPED_CLOSED_IDS))
 
 class TraceabilityAndScope(unittest.TestCase):
@@ -184,6 +188,13 @@ class TraceabilityAndScope(unittest.TestCase):
                     self.assertIs(M32_015_PROOF["disposable_readonly_only"], True)
                     for key in ("runtime_admission", "writer_admission", "operator_acceptance"):
                         self.assertIs(M32_015_PROOF[key], False)
+                elif n == 20 and M32_020_PROOF is not None:
+                    self.assertEqual(index["M32-020"]["status"], "CLOSED_SCOPED")
+                    self.assertEqual(index["M32-020"]["gate"], "REQUIRES_INDEPENDENT_R1_G2_PROOFS")
+                    self.assertIs(M32_020_PROOF["documentary_alternative_only"], True)
+                    self.assertIs(M32_020_PROOF["writer_stop"], True)
+                    for key in ("unobserved_aba_excluded", "atomic_custody_proven", "live_wal_index_proven", "exclusive_non_shm_shortcut_authorized", "global_r4_proven", "runtime_admission", "writer_admission", "operator_acceptance"):
+                        self.assertIs(M32_020_PROOF[key], False)
                 elif n == 14 and M32_014_PROOF is not None:
                     self.assertEqual(index["M32-014"]["status"], "CLOSED_SCOPED")
                     self.assertEqual(index["M32-014"]["gate"], "REQUIRES_INDEPENDENT_R1_G2_PROOFS")
@@ -354,12 +365,16 @@ class TraceabilityAndScope(unittest.TestCase):
         if M32_014_PROOF is not None:
             p = M32_014_PROOF
             expected["M32-014"] = (p["postmain_run"], p["postmain_sha"], p["date"], "push")
+        if M32_020_PROOF is not None:
+            p = M32_020_PROOF
+            expected["M32-020"] = (p["postmain_run"], p["postmain_sha"], p["date"], "push")
         self.assertEqual(MATRIX["provenance_review_date"], "2026-11-12")
         self.assertEqual(set(expected), {x["id"] for x in MATRIX["rows"] if x["status"]=="CLOSED_SCOPED"})
         for row in MATRIX["rows"]:
             proof = row["proof_audit"]
             with self.subTest(row=row["id"]):
                 self.assertEqual(proof["record_review_date"],
+                                 M32_020_PROOF["date"] if row["id"] == "M32-020" and M32_020_PROOF is not None else
                                  M32_014_PROOF["date"] if row["id"] == "M32-014" and M32_014_PROOF is not None else
                                  M32_017_PROOF["date"] if row["id"] == "M32-017" and M32_017_PROOF is not None else
                                  M32_019_PROOF["date"] if row["id"] == "M32-019" and M32_019_PROOF is not None else
@@ -517,11 +532,15 @@ class TraceabilityAndScope(unittest.TestCase):
         if M32_014_PROOF is not None:
             p = M32_014_PROOF
             expected["M32-014"] = (p["postmain_job"], p["step"], p["step_name"])
+        if M32_020_PROOF is not None:
+            p = M32_020_PROOF
+            expected["M32-020"] = (p["postmain_job"], p["step"], p["step_name"])
         self.assertEqual(MATRIX["workflow_step_review_date"], "2026-11-12")
         for row in MATRIX["rows"]:
             stage = row["workflow_step_audit"]
             with self.subTest(row=row["id"]):
                 self.assertEqual(stage["step_review_date"],
+                                 M32_020_PROOF["date"] if row["id"] == "M32-020" and M32_020_PROOF is not None else
                                  M32_014_PROOF["date"] if row["id"] == "M32-014" and M32_014_PROOF is not None else
                                  M32_017_PROOF["date"] if row["id"] == "M32-017" and M32_017_PROOF is not None else
                                  M32_019_PROOF["date"] if row["id"] == "M32-019" and M32_019_PROOF is not None else
@@ -910,8 +929,16 @@ class TraceabilityAndScope(unittest.TestCase):
         self.assertFalse(row["workflow_step_audit"]["Windows_operator_workflow_admission"])
         self.assertEqual(MATRIX["gate"], "IN_PROGRESS_NOT_ACCEPTED")
         self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
-        for number in ("009","020","031","039","042"):
+        for number in ("009","031","039","042"):
             self.assertIn(f"- [ ] **M32-{number}**", CHECK)
+        if M32_020_PROOF is None:
+            self.assertIn("- [ ] **M32-020**", CHECK)
+        else:
+            self.assertIn("- [x] **M32-020**", CHECK)
+            self.assertIs(M32_020_PROOF["documentary_alternative_only"], True)
+            self.assertIs(M32_020_PROOF["writer_stop"], True)
+            for key in ("atomic_custody_proven", "unobserved_aba_excluded", "live_wal_index_proven", "exclusive_non_shm_shortcut_authorized", "global_r4_proven", "runtime_admission", "writer_admission", "operator_acceptance"):
+                self.assertIs(M32_020_PROOF[key], False)
         history = next(x for x in MATRIX["rows"] if x["id"] == "M32-071")
         self.assertIn("- [x] **M32-071**", CHECK)
         self.assertEqual(history["status"], "CLOSED_SCOPED")
