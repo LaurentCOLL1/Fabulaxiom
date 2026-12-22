@@ -121,7 +121,10 @@ EXPECTED = {
     # unreviewed-drift refusal for any other source occurrence changes.
     # Explicit source inventory acknowledgment; NO writer admission.
     "src-tauri/src/m32_r4_registered_owned_shm_vfs_disposable_tests.rs": (18, 0, 0, 0, 0, 18, 0),
-    "src-tauri/src/m32_r4_wal_shm_disposable_tests.rs": (2, 0, 0, 0, 0, 1, 0),
+    # PR530 M32-016: +1 stock SQLite open on a separate fresh CREATE_NEW
+    # DELETE-mode rollback-journal fixture in the existing Windows test-only
+    # module. No runtime opener, recovery, atomic custody or writer admission.
+    "src-tauri/src/m32_r4_wal_shm_disposable_tests.rs": (3, 0, 0, 0, 0, 1, 0),
     # R4 RAM-only design contract intentionally ABSENT from EXPECTED:
     # audit_inventory() only lists sources having nonzero SQLite occurrences.
     # 2026-10-28: an UNWIRED writer core owns an ALREADY admitted connection.
