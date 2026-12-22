@@ -966,10 +966,9 @@ fn r4_wal_xopen_sqlite_main_file_object_native_owner_veto_disposable(){
 }
 
 
-// R4 disposable design witness: independently held, newly invented native
-// main/WAL/SHM file identities; an observed WAL name swap latches a refusal.
-// This is NOT yet integrated into SQLite xOpen, is NOT atomic, and cannot
-// authorize any production writer or access operator data.
+// M32-018: one controlled name substitution per independently held object.
+// This disposable native guard is not SQLite xOpen or atomic custody.
+// A change entirely between two observations remains outside this proof.
 #[test]
 fn r4_preheld_wal_main_shm_native_identity_triad_aba_poison_disposable(){
     fn path_id(path:&Path)->Option<FileIdInfo>{
@@ -984,40 +983,53 @@ fn r4_preheld_wal_main_shm_native_identity_triad_aba_poison_disposable(){
         .open(&root.db).expect("fresh main fixture only");
     let held_shm=OpenOptions::new().read(true).write(true).share_mode(1|2|4)
         .open(&root.shm).expect("fresh SHM fixture only");
-    let expected_main=id(&held_main).expect("native FileId128 main");
-    let expected_wal=id(&held_wal).expect("native FileId128 WAL");
-    let expected_shm=id(&held_shm).expect("native FileId128 SHM");
-    let mut poisoned=false;
-    let mut check=||{
-        if poisoned{return false}
-        let same=id(&held_main)==Some(expected_main)
-            &&id(&held_wal)==Some(expected_wal)
-            &&id(&held_shm)==Some(expected_shm)
-            &&path_id(&root.db)==Some(expected_main)
-            &&path_id(&wal)==Some(expected_wal)
-            &&path_id(&root.shm)==Some(expected_shm);
-        if !same{poisoned=true}
-        same
-    };
-    assert!(check(),"three fresh native handles and names initially agree");
-    let previous=root.dir.join("original-held-wal.fixture");
-    fs::rename(&wal,&previous).expect("rename only own WAL fixture");
-    let decoy=OpenOptions::new().read(true).write(true).share_mode(1|2|4)
-        .create_new(true).open(&wal).expect("CREATE_NEW decoy");
-    assert_ne!(id(&decoy),Some(expected_wal));
-    assert!(!check(),"substituted WAL pathname must poison the triad");
-    assert_eq!(id(&held_wal),Some(expected_wal),"held WAL identity survives rename");
-    assert_eq!(id(&held_main),Some(expected_main));
-    assert_eq!(id(&held_shm),Some(expected_shm));
-    drop(decoy);
-    fs::remove_file(&wal).expect("remove disposable decoy");
-    fs::rename(&previous,&wal).expect("restore original disposable WAL");
-    assert_eq!(path_id(&wal),Some(expected_wal));
-    assert!(!check(),"restoration cannot undo previously observed refusal");
-    drop(held_wal);
-    drop(held_main);
-    drop(held_shm);
-    // The only cleanup is Scratch::drop on our new TEMP directory.
+    let names=[root.db.as_path(),wal.as_path(),root.shm.as_path()];
+    let held=[held_main,held_wal,held_shm];
+    let expected=held.each_ref().map(|file|id(file).expect("native FileId128"));
+    assert_ne!(expected[0],expected[1]);
+    assert_ne!(expected[0],expected[2]);
+    assert_ne!(expected[1],expected[2]);
+
+    // Each scenario starts a fresh guard. A previous refusal cannot mask a miss.
+    for (target,name) in names.iter().copied().enumerate(){
+        let mut poisoned=false;
+        let mut check=||{
+            if poisoned{return false}
+            let same=(0..names.len()).all(|i|
+                id(&held[i])==Some(expected[i]) && path_id(names[i])==Some(expected[i]));
+            if !same{poisoned=true}
+            same
+        };
+        assert!(check(),"all three names and held objects must agree initially");
+        let previous=root.dir.join(format!("held-original-{target}.fixture"));
+        let staging=root.dir.join(format!("held-decoy-{target}.fixture"));
+        let decoy=OpenOptions::new().read(true).write(true).share_mode(1|2|4)
+            .create_new(true).open(&staging).expect("CREATE_NEW decoy in owned TEMP");
+        decoy.set_len(held[target].metadata().unwrap().len()).unwrap();
+        let other=id(&decoy).expect("decoy FileId128");
+        assert!(!expected.contains(&other));
+
+        // Do not sample the gap. The rejection must concern a present decoy.
+        fs::rename(name,&previous).expect("move only the selected fixture");
+        fs::rename(&staging,name).expect("install the held same-length decoy");
+        assert_eq!(path_id(&previous),Some(expected[target]));
+        for i in 0..names.len(){
+            assert_eq!(id(&held[i]),Some(expected[i]));
+            let visible=if i==target{other}else{expected[i]};
+            assert_eq!(path_id(names[i]),Some(visible));
+        }
+        assert!(!check(),"observed substitution must latch refusal for target {target}");
+        fs::rename(name,&staging).expect("remove only the controlled decoy name");
+        fs::rename(&previous,name).expect("restore the held original");
+        for i in 0..names.len(){
+            assert_eq!(id(&held[i]),Some(expected[i]));
+            assert_eq!(path_id(names[i]),Some(expected[i]));
+        }
+        assert!(!check(),"restoring target {target} must not rearm the guard");
+        drop(decoy);
+        fs::remove_file(&staging).expect("remove disposable decoy");
+    }
+    drop(held);
 }
 
 
