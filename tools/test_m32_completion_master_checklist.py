@@ -201,7 +201,56 @@ def guard_dated_status(short, entry, leads, checklist):
         raise ValueError("STOP short count drift")
     phase = entry.get("current_phase")
     scoped_phase = "SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
-    if phase == "M32_020_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED":
+    if phase == "M32_016_DISTINCT_SIDECARS_HEAD_CI_REQUIRED":
+        proof = qualification_020(checklist)
+        if (proof is None or entry.get("m32_020_explicit_limit_qualification") != proof
+                or (entry.get("parent_pr"), sha, run) != (529, "fd2b515d667dbb35119b62e97a4c4bea222076e2", 50732358578)
+                or entry.get("parent_postmain_job") != 156548956334
+                or entry.get("parent_windows_job") != 156535257867
+                or entry.get("issue38_comment") != 7907450545
+                or entry.get("candidate_status") != phase
+                or entry.get("candidate_ci_status") != "NOT_RUN_UNQUALIFIED"
+                or entry.get("postmain_required") is not True
+                or (closed, entry.get("main_closed"), entry.get("main_open")) != (52, 52, 52)
+                or (entry.get("qualified_closed"), entry.get("qualified_open")) != (52, 52)
+                or qualification_017(checklist) is None
+                or entry.get("m32_017_status") != "QUALIFIED_SCOPED"
+                or entry.get("m32_017_qualified_postmain") != {"sha":"02569cf1ffba3fcbd637c7d3ec23fadbc51872f9", "run":50674292662, "job":156365189887, "status":"COMPLETED_SUCCESS_EXACT_MAIN", "journal":7894262668}
+                or qualification_014(checklist) is None
+                or entry.get("m32_014_status") != "QUALIFIED_SCOPED"
+                or entry.get("m32_014_qualified_postmain") != {"sha":"93aa0bea73cb31b43d9c585c365007671151a0cf", "run":50717973816, "job":156503422401, "status":"COMPLETED_SUCCESS_EXACT_MAIN", "journal":7900945389}
+                or entry.get("m32_020_status") != "QUALIFIED_SCOPED"
+                or entry.get("m32_020_qualified_postmain") != {"sha":"fd2b515d667dbb35119b62e97a4c4bea222076e2", "run":50732358578, "job":156548956334, "status":"COMPLETED_SUCCESS_EXACT_MAIN", "journal":7907450545}
+                or entry.get("m32_016_status") != "OPEN_NOT_ACCEPTED"
+                or entry.get("m32_016_candidate") != {"scope":"R4_DISTINCT_ROLLBACK_JOURNAL_WAL_SHM_STOCK_WIN32_DISPOSABLE_ONLY","blob":"551b3240721f40bc595fcbfa18362180ffeb6786","test":"m32_r4_default_win32_wal_shm_sidecar_identity_and_reader_snapshot_disposable","local_execution":"NOT_RUN","new_standalone_tests":0,"external_mapping_only":True,"internal_mapping_proven":False,"exhaustive_lifetime_proven":False,"atomic_custody_proven":False,"aba_proven":False,"runtime_admission":False,"writer_admission":False,"operator_acceptance":False}
+                or entry.get("m32_014_candidate") != {"scope":"R3_TWO_WINDOWS_PROCESSES_MAIN_NATIVE_LOCK_PHASES_DISPOSABLE_ONLY","blob":"614e17e5d4e989505dc88ca7635f4b2c6563d0c7","test":"m32_r3_win32_native_reserved_pending_exclusive_phase_matrix_without_sqlite_writer","local_execution":"NOT_RUN","new_standalone_tests":0,"child_reuses_test_entry":True,"runtime_admission":False,"writer_admission":False,"operator_acceptance":False}
+                or "- [x] **M32-020**" not in checklist
+                or "- [ ] **M32-016**" not in checklist
+                or any(entry.get(k) is not False for k in ("requirement_acceptance", "runtime_admitted", "historical_execution", "semantic_equivalence", "old_pr35_admitted", "old_pr215_admitted", "m32_092_scanner_verified"))
+                or any(f"- [ ] **M32-{n}**" not in checklist for n in ("023","024","025","028","029","077","102"))
+                or entry.get("m32_007_qualified_postmain") != {"sha":"17e3278fe57f690836cdccfae279a79171fa9727", "run":47646285946, "job":146071876843, "status":"COMPLETED_SUCCESS_EXACT_MAIN", "journal":7457248051}
+                or qualification_019(checklist) is None
+                or entry.get("m32_019_status") != "QUALIFIED_SCOPED"
+                or entry.get("m32_019_qualified_postmain") != {"sha":"8079354c23b21e940a732ae92f7bc5dc4a9fe7ec", "run":50664792024, "job":156335388556, "status":"COMPLETED_SUCCESS_EXACT_MAIN", "journal":7892617898}
+                or qualification_015(checklist) is None
+                or entry.get("m32_015_status") != "QUALIFIED_SCOPED"
+                or entry.get("m32_015_close_qualification") != qualification_015(checklist)
+                or entry.get("m32_015_qualified_postmain") != {"sha":"de49eeed007f6d8e38565c7b14a43439f1a9956b", "run":50489206219, "job":155787904401, "status":"COMPLETED_SUCCESS_EXACT_MAIN", "journal":7874124735}
+                or qualification_064(checklist) is None
+                or entry.get("m32_064_status") != "QUALIFIED_SCOPED"
+                or entry.get("m32_064_persistence_qualification") != qualification_064(checklist)
+                or qualification_078(checklist) is None
+                or entry.get("m32_078_matrix_qualification") != qualification_078(checklist)
+                or any(qualification_security(checklist, task) is None for task in ("M32-092", "M32-093"))):
+            raise ValueError("STOP M32-016 candidate phase promotion")
+        if entry.get("source_ci_head") != "e38f78b56f0da08d2c61a1c0361dbd003cef343a":
+            raise ValueError("STOP source CI proof drift M32-016")
+        if entry.get("source_ci_run") != 50728033065:
+            raise ValueError("STOP source CI unlinked M32-016")
+        for path, lead in leads.items():
+            if not all(token in lead for token in ("R4_DISTINCT_ROLLBACK_JOURNAL_WAL_SHM_STOCK_WIN32_DISPOSABLE_ONLY", "551b3240721f40bc595fcbfa18362180ffeb6786", "#7907450545", "FUTURE_POSTMAIN_REQUIRED", "#160 CLOSED", "NO_RUNTIME_ADMISSION")):
+                raise ValueError("STOP M32-016 candidate lead drift " + path)
+    elif phase == "M32_020_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED":
         proof = qualification_020(checklist)
         if (proof is None or entry.get("m32_020_explicit_limit_qualification") != proof
                 or (entry.get("parent_pr"), sha, run) != (528, proof["postmain_sha"], proof["postmain_run"])
@@ -1701,7 +1750,7 @@ def guard_dated_status(short, entry, leads, checklist):
                  "M32_060_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED") and (
             post_state != "PENDING_UNQUALIFIED" or entry.get("attested_postmain_sha") is not None):
         raise ValueError("STOP fixture parent postmain status drift")
-    if phase in ("M32_054_FICTIONAL_EVENT_FIELDS_HEAD_CI_REQUIRED", "M32_086_OFFLINE_MANUAL_JOURNEY_HEAD_CI_REQUIRED", "M32_078_MATRIX_AUDIT_HEAD_CI_REQUIRED", "SOURCE_ONLY_AFTER_QUALIFIED_M32_078", "M32_077_FICTIONAL_REFUSAL_AND_RESET_HEAD_CI_REQUIRED", "M32_077_FICTIONAL_SESSION_HEAD_CI_REQUIRED", "M32_023_024_RAM_SESSION_HEAD_CI_REQUIRED", "M32_029_RAM_RESPONSE_HEAD_CI_REQUIRED", "M32_025_029_RAM_SHUTDOWN_HEAD_CI_REQUIRED", "M32_028_029_RAM_RECEIPT_HEAD_CI_REQUIRED", "M32_093_GLIB_LOCK_HEAD_CI_REQUIRED", "M32_029_RAM_PROGRESS_HEAD_CI_REQUIRED", "M32_092_093_SCOPED_CLOSURE_HEAD_CI_REQUIRED", "M32_064_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_015_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_019_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_017_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_014_INTERPROCESS_NATIVE_LOCKS_HEAD_CI_REQUIRED", "M32_014_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_020_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED") and post_state != "COMPLETED_SUCCESS_EXACT_MAIN":
+    if phase in ("M32_054_FICTIONAL_EVENT_FIELDS_HEAD_CI_REQUIRED", "M32_086_OFFLINE_MANUAL_JOURNEY_HEAD_CI_REQUIRED", "M32_078_MATRIX_AUDIT_HEAD_CI_REQUIRED", "SOURCE_ONLY_AFTER_QUALIFIED_M32_078", "M32_077_FICTIONAL_REFUSAL_AND_RESET_HEAD_CI_REQUIRED", "M32_077_FICTIONAL_SESSION_HEAD_CI_REQUIRED", "M32_023_024_RAM_SESSION_HEAD_CI_REQUIRED", "M32_029_RAM_RESPONSE_HEAD_CI_REQUIRED", "M32_025_029_RAM_SHUTDOWN_HEAD_CI_REQUIRED", "M32_028_029_RAM_RECEIPT_HEAD_CI_REQUIRED", "M32_093_GLIB_LOCK_HEAD_CI_REQUIRED", "M32_029_RAM_PROGRESS_HEAD_CI_REQUIRED", "M32_092_093_SCOPED_CLOSURE_HEAD_CI_REQUIRED", "M32_064_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_015_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_019_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_017_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_014_INTERPROCESS_NATIVE_LOCKS_HEAD_CI_REQUIRED", "M32_014_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_020_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_016_DISTINCT_SIDECARS_HEAD_CI_REQUIRED") and post_state != "COMPLETED_SUCCESS_EXACT_MAIN":
         raise ValueError("STOP M32-083 postmain proof required")
     return sha, run, closed
 
@@ -1749,7 +1798,7 @@ class M32DatedStatusTruth(unittest.TestCase):
     def test_24_m32_007_candidate_requires_proof_and_final_ci(self):
         phase = "M32_007_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
         if self.entry.get("current_phase") != phase:
-            self.assertIn(self.entry.get("current_phase"), ("SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_007", "M32_101_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_101", "M32_066_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_065_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_063_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_055_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_057_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_056_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_062_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_080_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_082_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_081_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_059_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_061_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_061", "M32_053_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_079_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_060_CALENDAR_MAP_FIXTURE_HEAD_CI_REQUIRED", "M32_058_STRICT_WINDOW_FIXTURE_HEAD_CI_REQUIRED", "M32_060_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_060_CANDIDATE_AFTER_PARENT_POSTMAIN_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_AFTER_QUALIFIED_M32_060", "M32_058_ACTIVE_CONFLICT_WITNESS_HEAD_CI_REQUIRED", "SOURCE_ONLY_AFTER_QUALIFIED_M32_058", "M32_083_EXPLICIT_READER_DISCLOSURE_HEAD_CI_REQUIRED", "M32_054_FICTIONAL_EVENT_FIELDS_HEAD_CI_REQUIRED", "M32_086_OFFLINE_MANUAL_JOURNEY_HEAD_CI_REQUIRED", "M32_078_MATRIX_AUDIT_HEAD_CI_REQUIRED", "SOURCE_ONLY_AFTER_QUALIFIED_M32_078", "M32_077_FICTIONAL_REFUSAL_AND_RESET_HEAD_CI_REQUIRED", "M32_077_FICTIONAL_SESSION_HEAD_CI_REQUIRED", "M32_023_024_RAM_SESSION_HEAD_CI_REQUIRED", "M32_029_RAM_RESPONSE_HEAD_CI_REQUIRED", "M32_025_029_RAM_SHUTDOWN_HEAD_CI_REQUIRED", "M32_028_029_RAM_RECEIPT_HEAD_CI_REQUIRED", "M32_093_GLIB_LOCK_HEAD_CI_REQUIRED", "M32_029_RAM_PROGRESS_HEAD_CI_REQUIRED", "M32_092_093_SCOPED_CLOSURE_HEAD_CI_REQUIRED", "M32_064_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_015_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_019_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_017_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_014_INTERPROCESS_NATIVE_LOCKS_HEAD_CI_REQUIRED", "M32_014_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_020_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"))
+            self.assertIn(self.entry.get("current_phase"), ("SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_007", "M32_101_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_101", "M32_066_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_065_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_063_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_055_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_057_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_056_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_062_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_080_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_082_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_081_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_059_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_061_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_CANDIDATE_AFTER_QUALIFIED_M32_061", "M32_053_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_079_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_060_CALENDAR_MAP_FIXTURE_HEAD_CI_REQUIRED", "M32_058_STRICT_WINDOW_FIXTURE_HEAD_CI_REQUIRED", "M32_060_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_060_CANDIDATE_AFTER_PARENT_POSTMAIN_NEW_HEAD_CI_REQUIRED", "SOURCE_ONLY_AFTER_QUALIFIED_M32_060", "M32_058_ACTIVE_CONFLICT_WITNESS_HEAD_CI_REQUIRED", "SOURCE_ONLY_AFTER_QUALIFIED_M32_058", "M32_083_EXPLICIT_READER_DISCLOSURE_HEAD_CI_REQUIRED", "M32_054_FICTIONAL_EVENT_FIELDS_HEAD_CI_REQUIRED", "M32_086_OFFLINE_MANUAL_JOURNEY_HEAD_CI_REQUIRED", "M32_078_MATRIX_AUDIT_HEAD_CI_REQUIRED", "SOURCE_ONLY_AFTER_QUALIFIED_M32_078", "M32_077_FICTIONAL_REFUSAL_AND_RESET_HEAD_CI_REQUIRED", "M32_077_FICTIONAL_SESSION_HEAD_CI_REQUIRED", "M32_023_024_RAM_SESSION_HEAD_CI_REQUIRED", "M32_029_RAM_RESPONSE_HEAD_CI_REQUIRED", "M32_025_029_RAM_SHUTDOWN_HEAD_CI_REQUIRED", "M32_028_029_RAM_RECEIPT_HEAD_CI_REQUIRED", "M32_093_GLIB_LOCK_HEAD_CI_REQUIRED", "M32_029_RAM_PROGRESS_HEAD_CI_REQUIRED", "M32_092_093_SCOPED_CLOSURE_HEAD_CI_REQUIRED", "M32_064_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_015_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_019_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_017_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_014_INTERPROCESS_NATIVE_LOCKS_HEAD_CI_REQUIRED", "M32_014_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_020_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED", "M32_016_DISTINCT_SIDECARS_HEAD_CI_REQUIRED"))
             guard_dated_status(self.short, self.entry, self.leads, self.checklist)
             for patch in ({"m32_007_qualified_postmain": None}, {"main_closed": 22}, {"runtime_admitted": True},
                           {"current_phase": phase}, {"requirement_acceptance": True}):

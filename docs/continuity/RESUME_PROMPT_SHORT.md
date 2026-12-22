@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=93aa0bea73cb31b43d9c585c365007671151a0cf ; #528 MERGED CI #50713722469 PASS HEAD exact db9b7c5d568679f4fb130faf15af728b6fb842fa · postmain #50717973816 PASS SHA exact main · date=2026-12-21 · M32-020 scoped candidate · 52/52 branche, 51/53 main · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=fd2b515d667dbb35119b62e97a4c4bea222076e2 ; #529 MERGED CI #50728033065 PASS HEAD exact e38f78b56f0da08d2c61a1c0361dbd003cef343a · postmain #50732358578 PASS SHA exact main · date=2026-12-21 · M32-016 preuve candidate · 52/52 main et branche · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #528 postmain #50717973816 PASS job #156503422401 ; #38 #7900945389 ; 51/53 qualifiées. M32-014/017/019 clôturées. #160 CLOSED.
-2. M32-020 R4_EXPLICIT_ATOMIC_CUSTODY_LIMIT_WRITER_STOP_ONLY candidat blob 748002f78d2a779bbf6d5b5f5e3ba6cbd9171720, 8 cas PASS ; limite atomique explicite, writer STOP, aucun raccourci EXCLUSIVE/non-SHM ; M32-016 ouverte, M32-077 suspendue. M32-023/024/025/028/029/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. #529 postmain #50732358578 PASS job #156548956334 ; #38 #7907450545 ; 52/52 qualifiées. M32-020/014/017/019 clôturées. #160 CLOSED.
+2. M32-016 R4_DISTINCT_ROLLBACK_JOURNAL_WAL_SHM_STOCK_WIN32_DISPOSABLE_ONLY candidat blob 551b3240721f40bc595fcbfa18362180ffeb6786 ; journal réel et mapping externe prolongé, local NOT_RUN, reste ouverte ; M32-077 suspendue. M32-023/024/025/028/029/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité

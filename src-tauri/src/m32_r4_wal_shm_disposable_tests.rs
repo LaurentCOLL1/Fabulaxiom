@@ -44,9 +44,7 @@ impl Drop for OwnedFixture {
         fs::remove_dir_all(&self.0).expect("remove only owned fixture");
     }
 }
-fn pinned_identity(path:&Path)->Identity {
-    let file:File=OpenOptions::new().read(true).share_mode(1|2|4)
-        .open(path).expect("CI-owned file only");
+fn held_identity(file:&File)->Identity {
     let mut info=std::mem::MaybeUninit::<FileIdInfo>::uninit();
     let ok=unsafe{GetFileInformationByHandleEx(file.as_raw_handle().cast(),0x12,
         info.as_mut_ptr().cast(),std::mem::size_of::<FileIdInfo>() as u32)};
@@ -54,41 +52,106 @@ fn pinned_identity(path:&Path)->Identity {
     let info=unsafe{info.assume_init()};
     (info.volume,info.id)
 }
-// Only a live SQLite-created disposable SHM file; this is not the opaque
-// handle internally mapped by sqlite3_io_methods.xShmMap.
-fn observe_live_sqlite_shm_readonly_view(shm: &Path) {
-    let held = OpenOptions::new().read(true).share_mode(1|2|4)
-        .open(shm).expect("fresh SQLite-owned WAL-index only");
-    assert!(held.metadata().unwrap().len() >= 136);
-    let file_id = || {
-        let mut info = std::mem::MaybeUninit::<FileIdInfo>::uninit();
-        let ok = unsafe { GetFileInformationByHandleEx(
-            held.as_raw_handle().cast(), 0x12, info.as_mut_ptr().cast(),
-            std::mem::size_of::<FileIdInfo>() as u32) };
-        assert_ne!(ok, 0);
-        let info = unsafe { info.assume_init() };
-        (info.volume, info.id)
-    };
-    let before = file_id();
-    let mapping = unsafe { CreateFileMappingW(held.as_raw_handle().cast(),
-        std::ptr::null_mut(), 0x02, 0, 0, std::ptr::null()) };
-    assert!(!mapping.is_null(), "PAGE_READONLY mapping on held fixture SHM");
-    let view = unsafe { MapViewOfFile(mapping, 0x0004, 0, 0, 136) };
-    if view.is_null() {
-        assert_ne!(unsafe { CloseHandle(mapping) }, 0);
-        panic!("FILE_MAP_READ on live WAL-index");
+fn hold_read(path:&Path)->File {
+    OpenOptions::new().read(true).share_mode(1|2|4)
+        .open(path).expect("CI-owned file only")
+}
+fn pinned_identity(path:&Path)->Identity {
+    held_identity(&hold_read(path))
+}
+
+// External read-only view of a live SQLite-created disposable SHM.
+// NOT the opaque mapping privately owned by SQLite xShmMap. No concurrent
+// calls while sampling the header; this is not a WAL-index consistency proof.
+struct LiveShmView {
+    held: File,
+    identity: Identity,
+    mapping: *mut c_void,
+    view: *mut c_void,
+}
+impl LiveShmView {
+    fn open(shm: &Path) -> Self {
+        let held = hold_read(shm);
+        assert!(held.metadata().unwrap().len() >= 136);
+        let identity = held_identity(&held);
+        let mapping = unsafe { CreateFileMappingW(held.as_raw_handle().cast(),
+            std::ptr::null_mut(), 0x02, 0, 0, std::ptr::null()) };
+        assert!(!mapping.is_null(), "PAGE_READONLY mapping on held fixture SHM");
+        let view = unsafe { MapViewOfFile(mapping, 0x0004, 0, 0, 136) };
+        if view.is_null() {
+            assert_ne!(unsafe { CloseHandle(mapping) }, 0);
+            panic!("FILE_MAP_READ on live WAL-index");
+        }
+        Self { held, identity, mapping, view }
     }
-    let version = unsafe { std::ptr::read_unaligned(view.cast::<u32>()) };
-    let copy_version = unsafe {
-        std::ptr::read_unaligned(view.cast::<u8>().add(48).cast::<u32>())
-    };
-    let is_init = unsafe { std::ptr::read_volatile(view.cast::<u8>().add(12)) };
-    assert_ne!(unsafe { UnmapViewOfFile(view) }, 0);
-    assert_ne!(unsafe { CloseHandle(mapping) }, 0);
-    assert_eq!(version, 3_007_000);
-    assert_eq!(copy_version, 3_007_000);
-    assert_eq!(is_init, 1);
-    assert_eq!(before, file_id(), "held native FileId128 remains stable");
+    fn observe(&self, shm: &Path) {
+        assert_eq!(held_identity(&self.held), self.identity);
+        assert_eq!(pinned_identity(shm), self.identity);
+        let version = unsafe { std::ptr::read_volatile(self.view.cast::<u32>()) };
+        let copy_version = unsafe {
+            std::ptr::read_volatile(self.view.cast::<u8>().add(48).cast::<u32>())
+        };
+        let is_init = unsafe { std::ptr::read_volatile(self.view.cast::<u8>().add(12)) };
+        assert_eq!(version, 3_007_000);
+        assert_eq!(copy_version, 3_007_000);
+        assert_eq!(is_init, 1);
+    }
+    fn release(mut self) {
+        let unmap = unsafe { UnmapViewOfFile(self.view) };
+        if unmap != 0 { self.view = std::ptr::null_mut(); }
+        let close = unsafe { CloseHandle(self.mapping) };
+        if close != 0 { self.mapping = std::ptr::null_mut(); }
+        assert_ne!(unmap, 0, "external view released");
+        assert_ne!(close, 0, "external mapping handle released");
+        assert_eq!(held_identity(&self.held), self.identity);
+    }
+}
+impl Drop for LiveShmView {
+    fn drop(&mut self) {
+        if !self.view.is_null() { unsafe { UnmapViewOfFile(self.view) }; }
+        if !self.mapping.is_null() { unsafe { CloseHandle(self.mapping) }; }
+    }
+}
+
+// Separate fresh DELETE-mode fixture; not a hot journal or crash/recovery.
+fn observe_rollback_journal_identity_disposable() {
+    let owned = OwnedFixture::new();
+    owned.create_fresh_main();
+    let main = owned.main();
+    let journal = owned.sidecar("-journal");
+    let db = Connection::open(&main).unwrap();
+    let mode: String = db.query_row("PRAGMA journal_mode=DELETE", [], |r| r.get(0)).unwrap();
+    assert_eq!(mode.to_ascii_lowercase(), "delete");
+    let locking: String = db.query_row("PRAGMA locking_mode=NORMAL", [], |r| r.get(0)).unwrap();
+    assert_eq!(locking.to_ascii_lowercase(), "normal");
+    db.execute_batch("CREATE TABLE invented_journal (value INTEGER NOT NULL);
+        INSERT INTO invented_journal VALUES (41);").unwrap();
+    assert!(!journal.exists());
+    let held_main = hold_read(&main);
+    let main_id = held_identity(&held_main);
+    db.execute_batch("BEGIN IMMEDIATE; UPDATE invented_journal SET value=42;").unwrap();
+    let held_journal = hold_read(&journal);
+    assert!(held_journal.metadata().unwrap().len() > 0);
+    let journal_id = held_identity(&held_journal);
+    assert_ne!(main_id, journal_id, "rollback journal is a distinct native object");
+    assert_eq!(pinned_identity(&journal), journal_id);
+    assert_eq!(held_identity(&held_main), main_id);
+    assert_eq!(pinned_identity(&main), main_id);
+    assert_eq!(db.query_row("SELECT value FROM invented_journal", [], |r| r.get::<_, i64>(0)).unwrap(), 42);
+    assert_eq!(held_identity(&held_journal), journal_id);
+    assert_eq!(pinned_identity(&journal), journal_id);
+    assert!(!owned.sidecar("-wal").exists());
+    assert!(!owned.sidecar("-shm").exists());
+    // Release observer before SQLite deletes the journal on normal rollback.
+    drop(held_journal);
+    db.execute_batch("ROLLBACK;").unwrap();
+    assert_eq!(db.query_row("SELECT value FROM invented_journal", [], |r| r.get::<_, i64>(0)).unwrap(), 41);
+    assert!(!journal.exists(), "DELETE-mode rollback removes its journal");
+    assert_eq!(held_identity(&held_main), main_id);
+    drop(held_main);
+    drop(db);
+    assert!(!owned.sidecar("-wal").exists());
+    assert!(!owned.sidecar("-shm").exists());
 }
 
 #[test]
@@ -110,27 +173,48 @@ fn m32_r4_default_win32_wal_shm_sidecar_identity_and_reader_snapshot_disposable(
     reader.execute_batch("BEGIN").unwrap();
     let first:i64=reader.query_row("SELECT COUNT(*) FROM invented_r4",[],|r|r.get(0)).unwrap();
     assert_eq!(first,1);
+    let held_main=hold_read(&main);
+    let held_wal=hold_read(&wal);
+    let main_id=held_identity(&held_main);
+    let wal_id=held_identity(&held_wal);
+    let live=LiveShmView::open(&shm);
+    let shm_id=live.identity;
+    assert_ne!(main_id,wal_id);
+    assert_ne!(main_id,shm_id);
+    assert_ne!(wal_id,shm_id);
+    live.observe(&shm);
     writer.execute("INSERT INTO invented_r4(value) VALUES (2)",[]).unwrap();
+    live.observe(&shm);
     let old:i64=reader.query_row("SELECT COUNT(*) FROM invented_r4",[],|r|r.get(0)).unwrap();
     assert_eq!(old,1,"reader end-mark must remain unchanged after writer commit");
     let writer_count:i64=writer.query_row("SELECT COUNT(*) FROM invented_r4",[],|r|r.get(0)).unwrap();
     assert_eq!(writer_count,2);
     assert!(fs::metadata(&wal).unwrap().len()>0);
     assert!(fs::metadata(&shm).unwrap().len()>0);
-    let main_id=pinned_identity(&main);
-    let wal_id=pinned_identity(&wal);
-    let shm_id=pinned_identity(&shm);
+    assert_eq!(held_identity(&held_main),main_id);
+    assert_eq!(held_identity(&held_wal),wal_id);
     assert_eq!(pinned_identity(&main),main_id);
     assert_eq!(pinned_identity(&wal),wal_id);
     assert_eq!(pinned_identity(&shm),shm_id);
     assert_ne!(main_id,wal_id);
     assert_ne!(main_id,shm_id);
     assert_ne!(wal_id,shm_id);
-    observe_live_sqlite_shm_readonly_view(&shm);
+    live.observe(&shm);
     reader.execute_batch("COMMIT").unwrap();
     let new:i64=reader.query_row("SELECT COUNT(*) FROM invented_r4",[],|r|r.get(0)).unwrap();
     assert_eq!(new,2);
+    live.observe(&shm);
     drop(reader);
+    // Writer is still open; observe same mapping after reader close.
+    live.observe(&shm);
+    assert_eq!(held_identity(&held_main),main_id);
+    assert_eq!(held_identity(&held_wal),wal_id);
+    assert_eq!(pinned_identity(&main),main_id);
+    assert_eq!(pinned_identity(&wal),wal_id);
+    live.release();
+    drop(held_wal);
+    drop(held_main);
     drop(writer);
+    observe_rollback_journal_identity_disposable();
     // These observations are NOT custom xShm*, atomic custody, R4, or recovery admission.
 }

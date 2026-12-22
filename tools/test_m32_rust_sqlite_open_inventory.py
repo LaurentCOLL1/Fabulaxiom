@@ -652,13 +652,16 @@ class RustSqliteOpenInventoryTests(unittest.TestCase):
     def test_54_r4_default_win32_wal_shm_is_only_disposable_reference(self):
         p = "src-tauri/src/m32_r4_wal_shm_disposable_tests.rs"
         s = self.src[p]
-        self.assertEqual(counts(s), (2, 0, 0, 0, 0, 1, 0))
+        self.assertEqual(counts(s), (3, 0, 0, 0, 0, 1, 0))
         self.assertEqual(s.count("#[test]"), 1)
         for t in ("create_new(true)", "std::env::temp_dir()", "GetFileInformationByHandleEx",
                   "PRAGMA journal_mode=WAL", "PRAGMA wal_autocheckpoint=0",
                   'owned.sidecar("-wal")', 'owned.sidecar("-shm")',
                   "m32_r4_default_win32_wal_shm_sidecar_identity_and_reader_snapshot_disposable",
-                  "OpenFlags::SQLITE_OPEN_READ_ONLY", "drop(reader)", "drop(writer)"):
+                  "OpenFlags::SQLITE_OPEN_READ_ONLY", "drop(reader)", "drop(writer)",
+                  "observe_rollback_journal_identity_disposable()",
+                  "PRAGMA journal_mode=DELETE", 'owned.sidecar("-journal")',
+                  "drop(held_journal)", 'db.execute_batch("ROLLBACK;")'):
             self.assertIn(t, s)
         for t in ("#[tauri::command]", "database::open_database(",
                   "run_migrations(", "app_local_data_dir(", "migration_007"):
@@ -750,7 +753,7 @@ class RustSqliteOpenInventoryTests(unittest.TestCase):
         src = self.src[path]
         self.assertEqual(counts(src), EXPECTED[path])
         self.assertEqual(src.count("#[test]"), 1)
-        for token in ("observe_live_sqlite_shm_readonly_view(&shm)",
+        for token in ("LiveShmView::open(&shm)", "live.observe(&shm)", "live.release()",
                       "CreateFileMappingW", "MapViewOfFile", "UnmapViewOfFile",
                       "GetFileInformationByHandleEx", "3_007_000",
                       "std::env::temp_dir()", "create_new(true)",
