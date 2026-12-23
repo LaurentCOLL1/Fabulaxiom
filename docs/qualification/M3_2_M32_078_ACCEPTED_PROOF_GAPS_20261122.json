@@ -1,13 +1,13 @@
 {
   "schema": "M32_078_ACCEPTED_PROOF_GAPS_V1",
   "review_date": "2026-11-22",
-  "source_main": "1d646bd8f7c0be9093ceac4916cd1d6981a21628",
+  "source_main": "d4e0b513a21360ae2ca0e1f81eacebc8d9cabf01",
   "origin_matrix": "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json",
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 54,
-  "open_not_accepted": 50,
+  "closed_scoped": 55,
+  "open_not_accepted": 49,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 6,
     "DATA_AND_CHRONOLOGY": 1,
@@ -16,10 +16,10 @@
     "GH_PROTOCOL": 1,
     "HISTORICAL_ATTESTATION": 6,
     "REACT_FICTIONAL": 3,
-    "WRITER_R1_R9": 16
+    "WRITER_R1_R9": 15
   },
   "gate_open_counts": {
-    "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 32,
+    "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 31,
     "RUNTIME_NOT_ADMITTED": 11,
     "SCOPED_EVIDENCE_REQUIRED": 7
   },
@@ -31,6 +31,7 @@
     "M32-005",
     "M32-006",
     "M32-007",
+    "M32-013",
     "M32-014",
     "M32-015",
     "M32-016",
@@ -134,18 +135,6 @@
       "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
       "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
       "next_proof": "Renommage/remplacement entre observation et xOpen, identité parent FileId128 ; toute fenêtre non couverte explicitement NON PROVEN/STOP.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
-      "id": "M32-013",
-      "track": "WRITER_R1_R9",
-      "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
-      "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
-      "next_proof": "sqlite3_file.xFileControl / SQLITE_FCNTL_WIN32_GET_HANDLE et FileId128+volume à la frontière xOpen avant succès, aucun contrôle pathname présenté comme atomique.",
       "accepted_evidence": "NONE_ACCEPTED",
       "accepted_workflow_head_sha": null,
       "accepted_workflow_run_id": null,
