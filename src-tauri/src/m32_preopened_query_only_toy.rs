@@ -104,12 +104,15 @@ fn imagined_connection(version: i64) -> Result<Connection> {
     let source = Connection::open_in_memory()?;
     source.execute_batch(
         "PRAGMA foreign_keys=ON;
-         CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY);
+         CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, name TEXT NOT NULL);
          CREATE TABLE imaginary_events(id INTEGER PRIMARY KEY, description TEXT NOT NULL);
          INSERT INTO imaginary_events VALUES (1, 'completely invented');",
     )?;
     for n in 1..=version {
-        source.execute("INSERT INTO schema_migrations VALUES (?1)", params![n])?;
+        source.execute(
+            "INSERT INTO schema_migrations VALUES (?1, ?2)",
+            params![n, RAM_LINEAGE[(n - 1) as usize]],
+        )?;
     }
     source.execute_batch("PRAGMA query_only=ON;")?;
     Ok(source)
@@ -607,5 +610,114 @@ fn toy_26_repeated_dirty_read_stable_guards_do_not_prove_commit() -> Result<()> 
     assert_eq!(restored, original);
     assert_eq!(local_data_version(&reader)?, initial_version);
     assert_eq!(total_changes(&reader)?, initial_changes);
+    Ok(())
+}
+
+// M32-021. These labels describe invented RAM history, not executable migrations.
+// The expected profile and stable IDs come from the caller, never from the source.
+#[cfg(test)]
+const RAM_LINEAGE: [&str; 7] = [
+    "001_create_app_metadata",
+    "002_create_project_hierarchy",
+    "003_create_scene_text_revisions",
+    "004_create_narrative_entity_registry",
+    "005_create_narrative_fact_provenance",
+    "006_create_human_fact_review_log",
+    "fictional-chronology-extension",
+];
+
+#[cfg(test)]
+fn inspect_r5_fixture(
+    source: &Connection,
+    version: i64,
+    profile: &str,
+    database_id: &str,
+    event_id: i64,
+) -> Result<FictionalReading> {
+    if !source.is_autocommit() {
+        return Err(Error::InvalidQuery);
+    }
+    let reading = inspect_fictional_ram_source(source, version)?;
+    let fk: i64 = source.query_row("PRAGMA foreign_keys", [], |r| r.get(0))?;
+    let journal: String = source.query_row("PRAGMA main.journal_mode", [], |r| r.get(0))?;
+    let temp_objects: i64 = source.query_row("SELECT count(*) FROM temp.sqlite_schema", [], |r| r.get(0))?;
+    if fk != 1 || journal != "memory" || temp_objects != 0 {
+        return Err(Error::InvalidQuery);
+    }
+
+    let names = source
+        .prepare("SELECT name FROM main.schema_migrations ORDER BY version")?
+        .query_map([], |r| r.get::<_, String>(0))?
+        .collect::<Result<Vec<_>>>()?;
+    // The existing reader already requires the exact numeric sequence and version 6 or 7.
+    if !names.iter().map(String::as_str).eq(RAM_LINEAGE[..version as usize].iter().copied()) {
+        return Err(Error::InvalidQuery);
+    }
+    let bound: bool = source.query_row(
+        "SELECT (SELECT count(*) FROM main.imaginary_origin) = 1
+            AND EXISTS (SELECT 1 FROM main.imaginary_origin AS o
+                        JOIN main.imaginary_events AS e ON e.id = o.event_id
+                        WHERE o.owner = 'fictional-owner' AND o.profile = ?1
+                          AND o.database_id = ?2 AND e.id = ?3)
+            AND EXISTS (SELECT 1 FROM pragma_foreign_key_list('imaginary_origin', 'main')
+                        WHERE [table]='imaginary_events' AND [from]='event_id' AND [to]='id')",
+        params![profile, database_id, event_id],
+        |r| r.get(0),
+    )?;
+    if !bound {
+        return Err(Error::InvalidQuery);
+    }
+    Ok(reading)
+}
+
+#[test]
+fn m32_r5_intact_ram_database_requires_independent_profile_and_lineage() -> Result<()> {
+    for version in FICTIONAL_VERSIONS {
+        for (case, mutation) in [
+            ("baseline", ""),
+            ("owner", "UPDATE imaginary_origin SET owner='other';"),
+            ("profile", "UPDATE imaginary_origin SET profile='other';"),
+            ("database id", "UPDATE imaginary_origin SET database_id='other';"),
+            ("event key", "UPDATE imaginary_events SET id=2; UPDATE imaginary_origin SET event_id=2;"),
+            ("lineage", "UPDATE schema_migrations SET name='other' WHERE version=3;"),
+            ("missing step", "DELETE FROM schema_migrations WHERE version=3;"),
+            ("orphan", "UPDATE imaginary_origin SET event_id=2;"),
+            ("foreign keys disabled", "PRAGMA foreign_keys=OFF;"),
+            ("unknown journal", "PRAGMA journal_mode=OFF;"),
+        ] {
+            let db = imagined_connection(version)?;
+            // Construct a single private variant before lending the query-only handle.
+            db.execute_batch(
+                "PRAGMA query_only=OFF;
+                 CREATE TABLE imaginary_origin(
+                    owner TEXT NOT NULL, profile TEXT NOT NULL, database_id TEXT PRIMARY KEY NOT NULL,
+                    event_id INTEGER NOT NULL REFERENCES imaginary_events(id));
+                 INSERT INTO imaginary_origin VALUES ('fictional-owner','profile-A','db-A',1);",
+            )?;
+            if matches!(case, "event key" | "orphan") {
+                db.execute_batch("PRAGMA foreign_keys=OFF;")?;
+            }
+            if case == "unknown journal" {
+                let mode: String = db.query_row(mutation, [], |r| r.get(0))?;
+                assert_eq!(mode, "off");
+            } else if !mutation.is_empty() {
+                db.execute_batch(mutation)?;
+            }
+            if matches!(case, "event key" | "orphan") {
+                db.execute_batch("PRAGMA foreign_keys=ON;")?;
+            }
+            db.execute_batch("PRAGMA query_only=ON;")?;
+            let integrity: String = db.query_row("PRAGMA main.integrity_check", [], |r| r.get(0))?;
+            assert_eq!(integrity, "ok", "{case} at {version}");
+            let before = total_changes(&db)?;
+            let result = inspect_r5_fixture(&db, version, "profile-A", "db-A", 1);
+            if case == "baseline" {
+                assert_eq!(result?.version, version);
+            } else {
+                assert!(matches!(result, Err(Error::InvalidQuery)), "{case} at {version}");
+            }
+            assert_eq!(total_changes(&db)?, before, "{case} at {version}");
+        }
+    }
     Ok(())
 }
