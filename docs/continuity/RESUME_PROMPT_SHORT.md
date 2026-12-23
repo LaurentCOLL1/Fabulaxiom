@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=7bac34fefbd86bc2a6f9343429f91920ed71ebf9 ; #538 MERGED CI #51336684943 PASS HEAD exact 0d224d3aac1dd1610389f61f5c4f30a0627dc40c · postmain #51340041954 PENDING_UNQUALIFIED · date=2026-12-23 · M32-021 preuve candidate · 57/47 main et branche, 56/48 qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=30f0b890dfd02871cb51382a2ab95144265f8e54 ; #539 MERGED CI #51340874622 PASS HEAD exact 57dc6139e4e8f714d8a21b91e212147bed9451ce · postmain #51438525417 PENDING_UNQUALIFIED · date=2026-12-23 · M32-022 preuve candidate · 57/47 main et branche · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. Vérifier #538 postmain #51340041954 sur main exact puis #38 (relevé #7993783942). M32-011 MERGED_PENDING_POSTMAIN. M32-012 qualifiée après #537, #38 #7993766410. M32-013/018/016/020/014/017/019 clôturées. #160 CLOSED.
-2. M32-021 R5_PREOPENED_FICTIONAL_RAM_IDENTITY_AND_LINEAGE_ONLY candidate, blob 18eb3c626094972b9835f1308ceebde66ed1bd70. SQL RAM local 2 conformes et 18 refus. Rust local NOT_RUN. M32-021 et 022 ouvertes. M32-077 suspendue. M32-023/024/025/028/029/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. Vérifier #539 postmain #51438525417 sur main exact puis #38 (relevé #8008925099). M32-021 étape 85 PASS sur branche. M32-011 qualifiée après #538, #38 #8008903445. M32-012/013/018/016/020/014/017/019 clôturées. #160 CLOSED.
+2. M32-022 R5_RAM_AND_INERT_SIDECAR_REFUSAL_WITHOUT_REPAIR_ONLY candidate. SQL RAM local 5 refus. Windows à vérifier, journal et WAL factices. Rust local NOT_RUN. M32-021 et 022 ouvertes. M32-077 suspendue. M32-023/024/025/028/029/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité

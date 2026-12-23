@@ -333,4 +333,30 @@ fn m32_p1_r2_pinned_chain_refuses_unexpected_sidecar_without_editing_it() {
         assert_eq!(boundary(&root, &claim, &pins, expected), Err(Refusal::UnknownSidecar));
         assert_eq!(fs::read(&sentinel).unwrap(), b"untrusted-fixture-sentinel");
     }
+
+    // M32-022: reject an ambiguous pair before any SQLite open. Inert bytes
+    // only. No live WAL, valid hot journal or recovery is exercised here.
+    let root = Root::fresh();
+    let mut main = root.new_main();
+    main.write_all(b"fictional-main-only").unwrap();
+    let expected = file_id(&main).unwrap();
+    let claim = CooperativeClaim::new(&root);
+    let pins = PinnedChain::acquire(&root).unwrap();
+    assert_eq!(boundary(&root, &claim, &pins, expected), Ok(()));
+
+    let journal = root.db_dir().join(format!("{DB_FILE}-journal"));
+    let wal = root.db_dir().join(format!("{DB_FILE}-wal"));
+    let journal_bytes = [0x5a_u8; 1024];
+    let truncated_wal = b"incomplete-wal";
+    fs::write(&journal, journal_bytes).unwrap();
+    assert_eq!(boundary(&root, &claim, &pins, expected), Err(Refusal::UnknownSidecar));
+    assert_eq!(fs::read(&journal).unwrap(), journal_bytes.as_slice());
+    fs::write(&wal, truncated_wal).unwrap();
+    assert_eq!(stop_after_bound_fixture_prefix(&root, &claim, &pins, expected),
+        Refusal::UnknownSidecar);
+    assert_eq!(fs::read(&wal).unwrap(), truncated_wal.as_slice());
+    assert_eq!(fs::read(&journal).unwrap(), journal_bytes.as_slice());
+    assert_eq!(fs::read(root.main()).unwrap(), b"fictional-main-only");
+    assert_eq!(file_id(&File::open(root.main()).unwrap()), Ok(expected));
+    assert_eq!(fs::read_dir(root.db_dir()).unwrap().count(), 3);
 }
