@@ -175,19 +175,90 @@ fn toy_07_update_and_drop_rejected_by_query_only() -> Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
+fn imagined_r5_connection(version: i64) -> Result<Connection> {
+    let db = imagined_connection(version)?;
+    db.execute_batch(
+        "PRAGMA query_only=OFF;
+         CREATE TABLE imaginary_origin(
+            owner TEXT NOT NULL, profile TEXT NOT NULL, database_id TEXT PRIMARY KEY NOT NULL,
+            event_id INTEGER NOT NULL REFERENCES imaginary_events(id));
+         INSERT INTO imaginary_origin VALUES ('fictional-owner','profile-A','db-A',1);",
+    )?;
+    db.execute_batch("PRAGMA query_only=ON;")?;
+    Ok(db)
+}
+
+// M32-022: total_changes alone cannot establish that the schema was untouched.
+#[cfg(test)]
+#[derive(Debug, PartialEq, Eq)]
+struct R5ReadState {
+    changes: i64,
+    schema_version: i64,
+    user_version: i64,
+    query_only: i64,
+    migrations: Vec<(i64, String)>,
+    schemas: Vec<String>,
+}
+
+#[cfg(test)]
+fn r5_read_state(db: &Connection) -> Result<R5ReadState> {
+    let migrations = db
+        .prepare("SELECT version, name FROM main.schema_migrations ORDER BY version")?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<Result<Vec<_>>>()?;
+    let schemas = db
+        .prepare("PRAGMA database_list")?
+        .query_map([], |r| r.get(1))?
+        .collect::<Result<Vec<_>>>()?;
+    Ok(R5ReadState {
+        changes: total_changes(db)?,
+        schema_version: db.query_row("PRAGMA main.schema_version", [], |r| r.get(0))?,
+        user_version: db.query_row("PRAGMA main.user_version", [], |r| r.get(0))?,
+        query_only: db.query_row("PRAGMA query_only", [], |r| r.get(0))?,
+        migrations,
+        schemas,
+    })
+}
+
 #[test]
 fn toy_08_unexpected_attached_ram_schema_stops() -> Result<()> {
-    let c = imagined_connection(6)?;
+    let c = imagined_r5_connection(6)?;
+    let inspect = |version, id: &str| inspect_r5_fixture(&c, version, "profile-A", id, 1);
+    // A valid control rules out refusal due to an incomplete fixture.
+    assert_eq!(inspect(6, "db-A")?.version, 6);
+    let initial = r5_read_state(&c)?;
+    assert!(matches!(inspect(7, "db-A"), Err(Error::InvalidQuery)));
+    assert_eq!(r5_read_state(&c)?, initial);
+    assert!(matches!(inspect(6, "db-B"), Err(Error::InvalidQuery)));
+    assert_eq!(r5_read_state(&c)?, initial);
+
+    // Refusal must not end a transaction owned by the caller.
+    c.execute_batch("BEGIN DEFERRED;")?;
+    assert!(matches!(inspect(6, "db-A"), Err(Error::InvalidQuery)));
+    assert!(!c.is_autocommit());
+    assert_eq!(r5_read_state(&c)?, initial);
+    c.execute_batch("ROLLBACK;")?;
+
     c.execute_batch("ATTACH DATABASE ':memory:' AS extra;")?;
+    let attached = r5_read_state(&c)?;
+    assert!(attached.schemas.iter().any(|name| name == "extra"));
     assert!(PreopenedFictionalReader::new(&c, 6).is_err());
+    assert!(matches!(inspect(6, "db-A"), Err(Error::InvalidQuery)));
+    assert_eq!(r5_read_state(&c)?, attached);
     Ok(())
 }
 
 #[test]
 fn toy_09_missing_version_row_stops() -> Result<()> {
-    let c = imagined_connection(6)?;
+    let c = imagined_r5_connection(6)?;
+    assert_eq!(inspect_r5_fixture(&c, 6, "profile-A", "db-A", 1)?.version, 6);
     c.execute_batch("PRAGMA query_only=OFF; DELETE FROM schema_migrations WHERE version=6; PRAGMA query_only=ON;")?;
+    let incomplete = r5_read_state(&c)?;
+    assert_eq!(incomplete.migrations.len(), 5);
     assert!(PreopenedFictionalReader::new(&c, 6).is_err());
+    assert!(matches!(inspect_r5_fixture(&c, 6, "profile-A", "db-A", 1), Err(Error::InvalidQuery)));
+    assert_eq!(r5_read_state(&c)?, incomplete);
     Ok(())
 }
 
@@ -685,15 +756,8 @@ fn m32_r5_intact_ram_database_requires_independent_profile_and_lineage() -> Resu
             ("foreign keys disabled", "PRAGMA foreign_keys=OFF;"),
             ("unknown journal", "PRAGMA journal_mode=OFF;"),
         ] {
-            let db = imagined_connection(version)?;
-            // Construct a single private variant before lending the query-only handle.
-            db.execute_batch(
-                "PRAGMA query_only=OFF;
-                 CREATE TABLE imaginary_origin(
-                    owner TEXT NOT NULL, profile TEXT NOT NULL, database_id TEXT PRIMARY KEY NOT NULL,
-                    event_id INTEGER NOT NULL REFERENCES imaginary_events(id));
-                 INSERT INTO imaginary_origin VALUES ('fictional-owner','profile-A','db-A',1);",
-            )?;
+            let db = imagined_r5_connection(version)?;
+            db.execute_batch("PRAGMA query_only=OFF;")?;
             if matches!(case, "event key" | "orphan") {
                 db.execute_batch("PRAGMA foreign_keys=OFF;")?;
             }
