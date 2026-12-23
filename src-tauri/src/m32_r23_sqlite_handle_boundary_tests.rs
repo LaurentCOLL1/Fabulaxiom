@@ -132,7 +132,9 @@ impl Pins {
         Ok(Self(pins))
     }
     fn revalidate(&self, root: &OwnedRoot) -> Result<(), Refusal> {
-        for ((path, held, id), expected_path) in self.0.iter().zip(root.parent_paths()) {
+        let paths = root.parent_paths();
+        if self.0.len() != paths.len() { return Err(Refusal::AncestorChanged); }
+        for ((path, held, id), expected_path) in self.0.iter().zip(paths) {
             if path != &expected_path || file_id(held)? != *id {
                 return Err(Refusal::AncestorChanged);
             }
@@ -188,13 +190,88 @@ fn refuse_unverified_r4(root: &OwnedRoot, pins: &Pins, db: &Connection,
     }
 }
 
+// M32-012: retain a prior observation across a controlled gap in the
+// disposable fixture's pins. An observed mismatch revokes this observation.
+// A swap restored entirely between samples is NOT detected (R2 STOP).
+struct AncestorObservation {
+    ids: [Identity; 3],
+    revoked: bool,
+}
+
+impl AncestorObservation {
+    fn capture(root: &OwnedRoot) -> Result<Self, Refusal> {
+        let pins = Pins::acquire(root)?;
+        pins.revalidate(root)?;
+        let ids = std::array::from_fn(|i| pins.0[i].2);
+        Ok(Self { ids, revoked: false })
+    }
+
+    fn open(&mut self, root: &OwnedRoot, pins: &Pins, main: Identity)
+        -> Result<Connection, Refusal>
+    {
+        if self.revoked { return Err(Refusal::AncestorChanged); }
+        if pins.revalidate(root).is_err()
+            || pins.0.iter().zip(&self.ids).any(|(pin, expected)| pin.2 != *expected)
+        {
+            self.revoked = true;
+            return Err(Refusal::AncestorChanged);
+        }
+        // The caller retains these fresh no-delete-share pins through close.
+        open_after_fixture_preflight(root, pins, main, false)
+    }
+}
+
+fn observe_parent_replacement_before_open() {
+    // Replace exactly one ancestor at a time. Move its ORIGINAL child back
+    // under the replacement so that even the main FileId remains identical.
+    for target in [1usize, 2] {
+        let root = OwnedRoot::fresh();
+        let main = file_id(&root.create_empty_main()).unwrap();
+        let mut observed = AncestorObservation::capture(&root).unwrap();
+        let paths = root.parent_paths();
+        let parent = &paths[target];
+        let child = if target == 1 { paths[2].clone() } else { root.main() };
+        let original = parent.with_file_name("original-parent");
+        let saved_child = original.join(child.file_name().unwrap());
+
+        // No directory handle remains live here. Only this test's own
+        // profile/database directories are moved, never the TEMP root.
+        fs::rename(parent, &original).unwrap();
+        fs::create_dir(parent).unwrap();
+        fs::rename(&saved_child, &child).unwrap();
+        {
+            let replaced = Pins::acquire(&root).unwrap();
+            assert_eq!(file_id(&File::open(root.main()).unwrap()), Ok(main));
+            for (i, pin) in replaced.0.iter().enumerate() {
+                assert_eq!(pin.2 != observed.ids[i], i == target);
+            }
+            assert!(matches!(observed.open(&root, &replaced, main),
+                Err(Refusal::AncestorChanged)));
+            assert!(observed.revoked);
+        }
+
+        fs::rename(&child, &saved_child).unwrap();
+        fs::remove_dir(parent).unwrap();
+        fs::rename(&original, parent).unwrap();
+        let restored = Pins::acquire(&root).unwrap();
+        restored.revalidate(&root).unwrap();
+        assert_eq!(file_id(&File::open(root.main()).unwrap()), Ok(main));
+        for (i, pin) in restored.0.iter().enumerate() {
+            assert_eq!(pin.2, observed.ids[i]);
+        }
+        assert!(matches!(observed.open(&root, &restored, main),
+            Err(Refusal::AncestorChanged)), "restoration cannot rearm the observation");
+    }
+}
+
 #[test]
 fn m32_r23_pinned_ancestors_and_actual_sqlite_handle_match_on_fresh_fixture() {
     let root = OwnedRoot::fresh();
     let first = root.create_empty_main();
     let expected = file_id(&first).unwrap();
+    let mut observed = AncestorObservation::capture(&root).unwrap();
     let pins = Pins::acquire(&root).unwrap();
-    let db = open_after_fixture_preflight(&root, &pins, expected, false).unwrap();
+    let db = observed.open(&root, &pins, expected).unwrap();
     assert_eq!(sqlite_opened_id(&db), Ok(expected));
     assert_eq!(pins.revalidate(&root), Ok(()));
     // SQLite xOpen already ran, so positive equality cannot mint R3 admission.
@@ -203,6 +280,7 @@ fn m32_r23_pinned_ancestors_and_actual_sqlite_handle_match_on_fresh_fixture() {
     assert!(db.close().is_ok(), "test-only close, no SQL");
     drop(pins);
     drop(first);
+    observe_parent_replacement_before_open();
 }
 
 #[test]
