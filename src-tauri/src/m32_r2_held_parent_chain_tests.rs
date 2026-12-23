@@ -6,10 +6,10 @@
 //! pathname-based SQLite xOpen or attest a predecessor after crash.
 
 use std::{
-    ffi::{c_void, OsStr},
+    ffi::{c_void, OsStr, OsString},
     fs::{self, File, OpenOptions},
     io::{self, Write},
-    os::windows::{ffi::OsStrExt, fs::{MetadataExt, OpenOptionsExt}, io::AsRawHandle},
+    os::windows::{ffi::{OsStrExt, OsStringExt}, fs::{MetadataExt, OpenOptionsExt}, io::AsRawHandle},
     path::{Path, PathBuf},
     process,
     ptr,
@@ -32,6 +32,7 @@ const ERROR_ALREADY_EXISTS: u32 = 183;
 
 #[link(name = "kernel32")]
 unsafe extern "system" {
+    fn GetFinalPathNameByHandleW(handle: *mut c_void, path: *mut u16, size: u32, flags: u32) -> u32;
     fn GetFileInformationByHandleEx(handle: *mut c_void, class: i32, data: *mut c_void, size: u32) -> i32;
     fn CreateMutexW(attrs: *mut c_void, initial_owner: i32, name: *const u16) -> *mut c_void;
     fn WaitForSingleObject(handle: *mut c_void, timeout: u32) -> u32;
@@ -48,6 +49,7 @@ type Identity = (u64, [u8; 16]);
 enum Refusal {
     NotCooperativelyOwned,
     UnsafeDirectory,
+    UnexpectedPath,
     DirectoryChanged,
     MainFileChanged,
     UnknownSidecar,
@@ -63,6 +65,28 @@ fn file_id(file: &File) -> Result<Identity, Refusal> {
     if ok == 0 { return Err(Refusal::UnsafeDirectory); }
     let info = unsafe { info.assume_init() };
     Ok((info.volume, info.id))
+}
+
+// Normalized DOS name of this exact open object. Never open the returned
+// string. Unknown or truncated names cannot authorize a fixture path.
+fn final_name(file: &File) -> Result<PathBuf, Refusal> {
+    let mut buffer = vec![0u16; 32_768];
+    let len = unsafe {
+        GetFinalPathNameByHandleW(file.as_raw_handle().cast(), buffer.as_mut_ptr(),
+            buffer.len() as u32, 0)
+    } as usize;
+    if len == 0 || len >= buffer.len() { return Err(Refusal::UnexpectedPath); }
+    Ok(PathBuf::from(OsString::from_wide(&buffer[..len])))
+}
+
+fn check_name(file: &File, expected: &Path) -> Result<(), Refusal> {
+    let meta = file.metadata().map_err(|_| Refusal::UnexpectedPath)?;
+    if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
+        || final_name(file)?.as_os_str() != expected.as_os_str()
+    {
+        return Err(Refusal::UnexpectedPath);
+    }
+    Ok(())
 }
 
 struct Root(PathBuf);
@@ -144,17 +168,23 @@ impl PinnedChain {
             drop(reopened);
             pins.push((path, handle, id));
         }
-        Ok(Self(pins))
+        let chain = Self(pins);
+        chain.revalidate(root)?;
+        Ok(chain)
     }
     fn revalidate(&self, root: &Root) -> Result<(), Refusal> {
         if self.0.len() != 3 { return Err(Refusal::DirectoryChanged); }
         let expected_paths = root.parents();
-        for ((path, held, id), expected) in self.0.iter().zip(expected_paths.iter()) {
+        let anchor = final_name(&self.0[0].1)?;
+        let canonical = [anchor.clone(), anchor.join(PROFILE), anchor.join(PROFILE).join(DB_DIR)];
+        for (((path, held, id), expected), name) in self.0.iter().zip(&expected_paths).zip(&canonical) {
             if path != expected || file_id(held)? != *id {
                 return Err(Refusal::DirectoryChanged);
             }
+            check_name(held, name)?;
             let reopened = directory_handle(path).map_err(|_| Refusal::DirectoryChanged)?;
             if file_id(&reopened)? != *id { return Err(Refusal::DirectoryChanged); }
+            check_name(&reopened, name)?;
         }
         Ok(())
     }
@@ -170,12 +200,25 @@ fn sidecars_absent(path: &Path) -> bool {
 fn boundary(root: &Root, claim: &CooperativeClaim, pins: &PinnedChain,
     expected_main_id: Identity) -> Result<(), Refusal>
 {
+    boundary_at(root, claim, pins, expected_main_id, &root.main())
+}
+
+fn boundary_at(root: &Root, claim: &CooperativeClaim, pins: &PinnedChain,
+    expected_main_id: Identity, candidate: &Path) -> Result<(), Refusal>
+{
     if !claim.held { return Err(Refusal::NotCooperativelyOwned); }
+    // Only the exact generated spelling is allowed. No normalization of input,
+    // device lookup, or alternate data stream open before this comparison.
+    if candidate.as_os_str() != root.main().as_os_str() {
+        return Err(Refusal::UnexpectedPath);
+    }
     pins.revalidate(root)?;
-    if !sidecars_absent(&root.main()) { return Err(Refusal::UnknownSidecar); }
-    // This is just a native FileId handle read, never an SQLite open.
-    let main = File::open(root.main()).map_err(|_| Refusal::MainFileChanged)?;
+    if !sidecars_absent(candidate) { return Err(Refusal::UnknownSidecar); }
+    let main = OpenOptions::new().read(true).custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(candidate).map_err(|_| Refusal::MainFileChanged)?;
     if file_id(&main)? != expected_main_id { return Err(Refusal::MainFileChanged); }
+    let expected = final_name(&pins.0[0].1)?.join(PROFILE).join(DB_DIR).join(DB_FILE);
+    check_name(&main, &expected)?;
     pins.revalidate(root)?;
     Ok(())
 }
@@ -199,7 +242,37 @@ fn m32_p1_r2_held_parent_handles_and_main_id_stop_at_unmapped_shm() {
     assert_eq!(boundary(&root, &claim, &pins, expected), Ok(()));
     assert_eq!(stop_after_bound_fixture_prefix(&root, &claim, &pins, expected),
         Refusal::R4ShmMappingUnproven);
-    // The pins must outlive every revalidation and potential DB operation.
+    let mut stream = root.main().into_os_string();
+    stream.push(":fictional-stream");
+    for candidate in [PathBuf::from(stream), PathBuf::from(r"\\.\NUL"),
+        PathBuf::from(r"\\?\C:\fictional-profile\database\new.sqlite3")]
+    {
+        assert_eq!(boundary_at(&root, &claim, &pins, expected, &candidate),
+            Err(Refusal::UnexpectedPath));
+    }
+    // An identity alone must not make an unrelated path acceptable.
+    assert_eq!(check_name(&main, &final_name(&pins.0[2].1).unwrap().join("other.sqlite3")),
+        Err(Refusal::UnexpectedPath));
+    drop(pins);
+    drop(main);
+
+    // Both ends of the junction stay inside this fresh TEMP fixture. Use
+    // fixed relative names only. Never interpolate a path into the shell.
+    let target = root.0.join("owned-target");
+    fs::rename(root.profile(), &target).unwrap();
+    let cmd = PathBuf::from(std::env::var_os("SystemRoot").expect("Windows system root"))
+        .join("System32").join("cmd.exe");
+    let status = process::Command::new(cmd)
+        .current_dir(&root.0)
+        .args(["/D", "/C", "mklink", "/J", PROFILE, "owned-target"])
+        .status().expect("create a local, disposable junction");
+    assert!(status.success(), "fixture junction required");
+    let meta = fs::symlink_metadata(root.profile()).unwrap();
+    assert_ne!(meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT, 0);
+    let refused = matches!(PinnedChain::acquire(&root), Err(Refusal::UnsafeDirectory));
+    fs::remove_dir(root.profile()).expect("unlink only the disposable junction");
+    assert!(refused, "reject the junction before looking up its child");
+    assert_eq!(file_id(&File::open(target.join(DB_DIR).join(DB_FILE)).unwrap()), Ok(expected));
 }
 
 #[test]
