@@ -36,6 +36,7 @@ from m32_020_closure_contract import qualification_020
 from m32_016_closure_contract import qualification_016
 from m32_018_closure_contract import qualification_018
 from m32_013_closure_contract import qualification_013
+from m32_012_closure_contract import qualification_012
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = (ROOT / "docs/continuity/M3_2_COMPLETION_MASTER_CHECKLIST_20261109.md").read_text(encoding="utf-8")
@@ -139,6 +140,9 @@ if M32_014_PROOF is not None:
 M32_013_PROOF = qualification_013(CHECK, MATRIX)
 if M32_013_PROOF is not None:
     SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-013"}
+M32_012_PROOF = qualification_012(CHECK, MATRIX)
+if M32_012_PROOF is not None:
+    SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-012"}
 M32_018_PROOF = qualification_018(CHECK, MATRIX)
 if M32_018_PROOF is not None:
     SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-018"}
@@ -200,6 +204,15 @@ class TraceabilityAndScope(unittest.TestCase):
                     self.assertIs(M32_015_PROOF["disposable_readonly_only"], True)
                     for key in ("runtime_admission", "writer_admission", "operator_acceptance"):
                         self.assertIs(M32_015_PROOF[key], False)
+                elif n == 12 and M32_012_PROOF is not None:
+                    self.assertEqual(index["M32-012"]["status"], "CLOSED_SCOPED")
+                    self.assertEqual(index["M32-012"]["gate"], "REQUIRES_INDEPENDENT_R1_G2_PROOFS")
+                    for key in ("volume_and_parent_file_id_128", "initial_handles_released", "same_main_file_id",
+                                "refused_before_xopen", "observed_restoration_refused", "writer_stop"):
+                        self.assertIs(M32_012_PROOF[key], True)
+                    for key in ("atomic_custody_proven", "unobserved_aba_excluded", "global_r2_proven",
+                                "runtime_admission", "writer_admission", "operator_acceptance"):
+                        self.assertIs(M32_012_PROOF[key], False)
                 elif n == 13 and M32_013_PROOF is not None:
                     self.assertEqual(index["M32-013"]["status"], "CLOSED_SCOPED")
                     self.assertEqual(index["M32-013"]["gate"], "REQUIRES_INDEPENDENT_R1_G2_PROOFS")
@@ -418,12 +431,16 @@ class TraceabilityAndScope(unittest.TestCase):
         if M32_013_PROOF is not None:
             p = M32_013_PROOF
             expected["M32-013"] = (p["postmain_run"], p["postmain_sha"], p["workflow_date"], "push")
+        if M32_012_PROOF is not None:
+            p = M32_012_PROOF
+            expected["M32-012"] = (p["postmain_run"], p["postmain_sha"], p["workflow_date"], "push")
         self.assertEqual(MATRIX["provenance_review_date"], "2026-11-12")
         self.assertEqual(set(expected), {x["id"] for x in MATRIX["rows"] if x["status"]=="CLOSED_SCOPED"})
         for row in MATRIX["rows"]:
             proof = row["proof_audit"]
             with self.subTest(row=row["id"]):
                 self.assertEqual(proof["record_review_date"],
+                                 M32_012_PROOF["date"] if row["id"] == "M32-012" and M32_012_PROOF is not None else
                                  M32_013_PROOF["date"] if row["id"] == "M32-013" and M32_013_PROOF is not None else
                                  M32_018_PROOF["date"] if row["id"] == "M32-018" and M32_018_PROOF is not None else
                                  M32_016_PROOF["date"] if row["id"] == "M32-016" and M32_016_PROOF is not None else
@@ -597,11 +614,15 @@ class TraceabilityAndScope(unittest.TestCase):
         if M32_013_PROOF is not None:
             p = M32_013_PROOF
             expected["M32-013"] = (p["postmain_job"], p["step"], p["step_name"])
+        if M32_012_PROOF is not None:
+            p = M32_012_PROOF
+            expected["M32-012"] = (p["postmain_job"], p["step"], p["step_name"])
         self.assertEqual(MATRIX["workflow_step_review_date"], "2026-11-12")
         for row in MATRIX["rows"]:
             stage = row["workflow_step_audit"]
             with self.subTest(row=row["id"]):
                 self.assertEqual(stage["step_review_date"],
+                                 M32_012_PROOF["date"] if row["id"] == "M32-012" and M32_012_PROOF is not None else
                                  M32_013_PROOF["date"] if row["id"] == "M32-013" and M32_013_PROOF is not None else
                                  M32_018_PROOF["date"] if row["id"] == "M32-018" and M32_018_PROOF is not None else
                                  M32_016_PROOF["date"] if row["id"] == "M32-016" and M32_016_PROOF is not None else
