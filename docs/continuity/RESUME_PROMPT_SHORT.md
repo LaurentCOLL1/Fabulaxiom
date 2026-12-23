@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=b8ada83efad60c9959a259af40f9eb11fc2d6949 ; #536 MERGED CI #51301276265 PASS HEAD exact c0902a3e23318f2b61f3c2caed4e1d15c98482ec · postmain #51326709666 PENDING_UNQUALIFIED · date=2026-12-23 · M32-012 scoped candidate · 56/48 branche, 55/49 main · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=ebe50c77604020e7a20f55c3d5e5145441bcf05b ; #537 MERGED CI #51327731939 PASS HEAD exact a42d353000111ba10cca3ea0b1c3c9d24206d19b · postmain #51336083098 PENDING_UNQUALIFIED · date=2026-12-23 · M32-011 scoped candidate · 57/47 branche, 56/48 main, 55/49 qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. Vérifier #536 postmain #51326709666 sur main exact puis #38 (relevé #7991704274). M32-011 ouverte, test étendu PASS sur branche. M32-013/018/016/020/014/017/019 clôturées. #160 CLOSED.
-2. M32-012 R2_OBSERVED_ANCESTOR_REPLACEMENT_BEFORE_XOPEN_DISPOSABLE_ONLY candidate, #535 postmain #51300588930 PASS job #158474356559, #38 #7991686202, 3 cas. Refus maintenu après restauration observée. M32-077 suspendue. M32-023/024/025/028/029/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. Vérifier #537 postmain #51336083098 sur main exact puis #38 (relevé #7993164062). M32-012 MERGED_PENDING_POSTMAIN. M32-013/018/016/020/014/017/019 clôturées. #160 CLOSED.
+2. M32-011 R2_HELD_CHAIN_FINAL_PATH_REFUSALS_DISPOSABLE_ONLY candidate, #536 postmain #51326709666 PASS job #158563350200, #38 #7993149297. Trois dossiers tenus, jonction refusée. Aucune ouverture SQLite. M32-077 suspendue. M32-023/024/025/028/029/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
