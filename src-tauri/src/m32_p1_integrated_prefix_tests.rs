@@ -19,7 +19,7 @@ use std::{
 
 const ROOT_PREFIX: &str = "fabulaxiom-p1-prefix-fixture-";
 const WAIT_OBJECT_0: u32 = 0;
-const WAIT_TIMEOUT: u32 = 0x102;
+const WAIT_ABANDONED: u32 = 0x80;
 const ERROR_ALREADY_EXISTS: u32 = 183;
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
 
@@ -77,20 +77,101 @@ impl Drop for Disposable {
     }
 }
 
-struct ClaimedMutex { handle: *mut c_void, held: bool }
+// M32-010. Both principals are invented. The descriptors are parsed in memory
+// and never applied to the file, the mutex or any user account.
+const FIXTURE_OWNER: &str = "S-1-5-21-101-202-303-1001";
+const OTHER_OWNER: &str = "S-1-5-21-101-202-303-1002";
+const OWNER_INFO: u32 = 1;
+const DACL_INFO: u32 = 4;
+
+#[link(name = "advapi32")]
+unsafe extern "system" {
+    fn ConvertStringSecurityDescriptorToSecurityDescriptorW(
+        sddl: *const u16, revision: u32, descriptor: *mut *mut c_void, size: *mut u32,
+    ) -> i32;
+    fn ConvertSecurityDescriptorToStringSecurityDescriptorW(
+        descriptor: *mut c_void, revision: u32, fields: u32, sddl: *mut *mut u16, size: *mut u32,
+    ) -> i32;
+}
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn LocalFree(buffer: *mut c_void) -> *mut c_void;
+    fn lstrlenW(text: *const u16) -> i32;
+}
+
+struct LocalBuffer(*mut c_void);
+impl Drop for LocalBuffer {
+    fn drop(&mut self) {
+        // Only successful SDDL conversion outputs are wrapped here.
+        unsafe { LocalFree(self.0); }
+    }
+}
+
+fn descriptor_field(sddl: &str, fields: u32) -> Vec<u16> {
+    assert!(!sddl.contains('\0'));
+    let input: Vec<u16> = sddl.encode_utf16().chain(Some(0)).collect();
+    let mut raw = ptr::null_mut();
+    let ok = unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(input.as_ptr(), 1, &mut raw, ptr::null_mut())
+    };
+    assert!(ok != 0 && !raw.is_null(), "fixture descriptor must parse");
+    let descriptor = LocalBuffer(raw);
+    let mut output = ptr::null_mut();
+    let ok = unsafe {
+        ConvertSecurityDescriptorToStringSecurityDescriptorW(
+            descriptor.0, 1, fields, &mut output, ptr::null_mut(),
+        )
+    };
+    assert!(ok != 0 && !output.is_null(), "fixture field must convert");
+    let _text = LocalBuffer(output.cast());
+    // Win32 returns a NUL-terminated UTF-16 string. Copy before LocalFree.
+    let len = unsafe { lstrlenW(output) };
+    assert!(len > 0);
+    unsafe { std::slice::from_raw_parts(output, len as usize) }.to_vec()
+}
+
+fn fixture_sddl(owner: &str, trustee: &str, flags: &str) -> String {
+    format!("O:{owner}D:P(A;{flags};GA;;;{trustee})")
+}
+
+// Exact allow-list for a protected single-ACE fixture, not an access check
+// against the caller's token or a proof of the live object's security.
+fn check_fixture_claim(root: &Disposable, mutex: &ClaimedMutex, sddl: &str) -> Result<(), Refusal> {
+    if mutex.name != root.mutex_name() { return Err(Refusal::ForeignProfile); }
+    if mutex.preexisting { return Err(Refusal::SessionNameCollision); }
+    if !mutex.held { return Err(Refusal::MutexNotClaimed); }
+    let expected = fixture_sddl(FIXTURE_OWNER, FIXTURE_OWNER, "");
+    if descriptor_field(sddl, OWNER_INFO) != descriptor_field(&expected, OWNER_INFO) {
+        return Err(Refusal::ForeignOwner);
+    }
+    if descriptor_field(sddl, DACL_INFO) != descriptor_field(&expected, DACL_INFO) {
+        return Err(Refusal::UnexpectedDacl);
+    }
+    Ok(())
+}
+
+struct ClaimedMutex { handle: *mut c_void, held: bool, name: String, preexisting: bool }
 impl ClaimedMutex {
     fn fresh(name: &str) -> (Self, bool) {
         assert!(name.starts_with("Local\\Fabulaxiom-P1-Prefix-"));
+        let session_name = name.to_owned();
         let name: Vec<u16> = OsStr::new(name).encode_wide().chain(Some(0)).collect();
         let handle = unsafe { CreateMutexW(ptr::null_mut(), 0, name.as_ptr()) };
-        assert!(!handle.is_null(), "test-owned CreateMutexW");
         let preexisting = unsafe { GetLastError() == ERROR_ALREADY_EXISTS };
-        (Self { handle, held: false }, preexisting)
+        assert!(!handle.is_null(), "test-owned CreateMutexW");
+        (Self { handle, held: false, name: session_name, preexisting }, preexisting)
     }
-    fn claim(&mut self) -> u32 {
+    fn claim(&mut self) -> Result<u32, Refusal> {
+        if self.preexisting || self.held { return Err(Refusal::SessionNameCollision); }
         let code = unsafe { WaitForSingleObject(self.handle, 0) };
-        if code == WAIT_OBJECT_0 { self.held = true; }
-        code
+        if code == WAIT_ABANDONED {
+            // An abandoned wait transfers ownership, but cannot establish a clean claim.
+            assert_ne!(unsafe { ReleaseMutex(self.handle) }, 0);
+        }
+        if code != WAIT_OBJECT_0 { return Err(Refusal::MutexNotClaimed); }
+        self.held = true;
+        Ok(code)
     }
 }
 impl Drop for ClaimedMutex {
@@ -107,6 +188,7 @@ enum Refusal {
     UntrustedNamespace, Sidecar, IdentityMismatch, MutexNotClaimed,
     R2AncestorsNotPinned, R4MappingNotProven, R5SchemaUnverified,
     R7PredecessorUnknown,
+    ForeignProfile, SessionNameCollision, ForeignOwner, UnexpectedDacl,
 }
 
 fn safe_path(root: &Disposable, path: &Path) -> bool {
@@ -168,7 +250,7 @@ fn m32_p1_prefix_fresh_claim_fileid_still_stops_before_sqlite() {
     let id = file_id(&file).expect("native FILE_ID_INFO on created fixture main");
     let (mut mutex, existed) = ClaimedMutex::fresh(&root.mutex_name());
     assert!(!existed);
-    assert_eq!(mutex.claim(), WAIT_OBJECT_0);
+    assert_eq!(mutex.claim(), Ok(WAIT_OBJECT_0));
     assert_eq!(observed_prefix(&root, mutex.held, &file, id), Ok(()));
     assert_eq!(next_gate_after_observation(&root, mutex.held, &file, id),
         Refusal::R2AncestorsNotPinned);
@@ -187,7 +269,7 @@ fn m32_p1_prefix_file_identity_substitution_refuses_without_sqlite() {
     assert_ne!(file_id(&replacement).unwrap(), expected);
     let (mut mutex, existed) = ClaimedMutex::fresh(&root.mutex_name());
     assert!(!existed);
-    assert_eq!(mutex.claim(), WAIT_OBJECT_0);
+    assert_eq!(mutex.claim(), Ok(WAIT_OBJECT_0));
     assert_eq!(observed_prefix(&root, mutex.held, &replacement, expected),
         Err(Refusal::IdentityMismatch));
     assert_eq!(fs::read(&moved).unwrap(), Vec::<u8>::new());
@@ -203,7 +285,7 @@ fn m32_p1_prefix_unknown_sidecars_refuse_and_preserve_sentinel() {
         File::create(&sidecar).unwrap().write_all(b"unknown-provenance").unwrap();
         let (mut mutex, existed) = ClaimedMutex::fresh(&root.mutex_name());
         assert!(!existed);
-        assert_eq!(mutex.claim(), WAIT_OBJECT_0);
+        assert_eq!(mutex.claim(), Ok(WAIT_OBJECT_0));
         assert_eq!(observed_prefix(&root, mutex.held, &file, id),
             Err(Refusal::Sidecar));
         assert_eq!(fs::read(&sidecar).unwrap(), b"unknown-provenance");
@@ -220,11 +302,35 @@ fn m32_p1_prefix_unclaimed_or_destroyed_mutex_never_attests_previous_owner() {
     assert!(!existed);
     assert_eq!(observed_prefix(&root, first.held, &file, id),
         Err(Refusal::MutexNotClaimed));
-    assert_eq!(first.claim(), WAIT_OBJECT_0);
+    let valid = fixture_sddl(FIXTURE_OWNER, FIXTURE_OWNER, "");
+    assert_eq!(check_fixture_claim(&root, &first, &valid), Err(Refusal::MutexNotClaimed));
+    assert_eq!(first.claim(), Ok(WAIT_OBJECT_0));
+    assert_eq!(check_fixture_claim(&root, &first, &valid), Ok(()));
+    assert_eq!(check_fixture_claim(&Disposable::new(), &first, &valid), Err(Refusal::ForeignProfile));
+
+    let foreign = fixture_sddl(OTHER_OWNER, FIXTURE_OWNER, "");
+    assert_eq!(check_fixture_claim(&root, &first, &foreign), Err(Refusal::ForeignOwner));
+    for dacl in [
+        fixture_sddl(FIXTURE_OWNER, OTHER_OWNER, ""),
+        fixture_sddl(FIXTURE_OWNER, FIXTURE_OWNER, "ID"),
+        fixture_sddl(FIXTURE_OWNER, FIXTURE_OWNER, "OICI"),
+    ] {
+        assert_eq!(check_fixture_claim(&root, &first, &dacl), Err(Refusal::UnexpectedDacl));
+    }
+
+    // Reopening the same Local name returns a second handle. Never wait on it:
+    // Windows mutex acquisition on this same thread could succeed recursively.
+    let (mut collision, already_exists) = ClaimedMutex::fresh(&name);
+    assert!(already_exists);
+    assert_eq!(collision.claim(), Err(Refusal::SessionNameCollision));
+    assert_eq!(check_fixture_claim(&root, &collision, &valid), Err(Refusal::SessionNameCollision));
+    assert!(!collision.held);
+    drop(collision);
+    assert_eq!(check_fixture_claim(&root, &first, &valid), Ok(()));
     drop(first);
     let (mut successor, existed) = ClaimedMutex::fresh(&name);
     assert!(!existed, "a fresh free mutex cannot prove a predecessor cleanly closed SQLite");
-    assert_eq!(successor.claim(), WAIT_OBJECT_0);
+    assert_eq!(successor.claim(), Ok(WAIT_OBJECT_0));
     assert_eq!(restart_without_durable_predecessor_evidence(),
         Refusal::R7PredecessorUnknown);
     assert_eq!(next_gate_after_observation(&root, successor.held, &file, id),
@@ -238,7 +344,7 @@ fn m32_p1_prefix_rejects_path_escape_even_if_main_name_matches() {
     let id = file_id(&file).unwrap();
     let (mut mutex, existed) = ClaimedMutex::fresh(&root.mutex_name());
     assert!(!existed);
-    assert_eq!(mutex.claim(), WAIT_OBJECT_0);
+    assert_eq!(mutex.claim(), Ok(WAIT_OBJECT_0));
     assert!(!safe_path(&root, &root.0.join("outside").join("new.sqlite3")));
     assert_eq!(observed_prefix(&root, mutex.held, &file, id), Ok(()));
     assert_eq!(next_gate_after_observation(&root, mutex.held, &file, id),
