@@ -9,7 +9,7 @@
 use crate::{
     m32_manual_chronology as chronology,
     m32_p2_fixture_chronology_service::{
-        FixtureChronologyService, FixtureError, FixtureSnapshot, RelationDraft,
+        EventPage, FixtureChronologyService, FixtureError, FixtureSnapshot, RelationDraft,
     },
 };
 use rusqlite::Connection;
@@ -104,6 +104,9 @@ enum Operation {
     },
     Precedence {
         relation: RelationInput, reply: Reply<()>,
+    },
+    ListEvents {
+        universe: String, after_id: Option<String>, limit: u8, reply: Reply<EventPage>,
     },
     Snapshot {
         universe: String, reply: Reply<FixtureSnapshot>,
@@ -247,6 +250,11 @@ impl FixtureChronologyClient {
     pub(crate) fn create_precedence(&self, relation: RelationInput) -> Result<(), ActorError> {
         self.call(|reply| Operation::Precedence { relation, reply })
     }
+    pub(crate) fn list_events(
+        &self, universe: String, after_id: Option<String>, limit: u8,
+    ) -> Result<EventPage, ActorError> {
+        self.call(|reply| Operation::ListEvents { universe, after_id, limit, reply })
+    }
     pub(crate) fn snapshot(&self, universe: String) -> Result<FixtureSnapshot, ActorError> {
         self.call(|reply| Operation::Snapshot { universe, reply })
     }
@@ -361,6 +369,9 @@ fn run(mut connection: Connection, rx: Receiver<Command>, closing: Arc<AtomicBoo
             }
             Operation::Precedence { relation, reply } => {
                 respond!(reply, |s| s.create_precedence(relation.draft()));
+            }
+            Operation::ListEvents { universe, after_id, limit, reply } => {
+                respond!(reply, |s| s.list_events(&universe, after_id.as_deref(), limit));
             }
             Operation::Snapshot { universe, reply } => {
                 respond!(reply, |s| s.snapshot(&universe));
@@ -577,11 +588,32 @@ mod tests {
 
     #[test]
     fn p2b_two_clients_serialize_v7_fixture_without_total_order() {
-        let owner = FixtureChronologyActor::from_preopened_invented_v7(invented_v7()).unwrap();
+        let db = invented_v7();
+        db.execute_batch(
+            "INSERT INTO narrative_entities(id,universe_id,kind,name) VALUES
+             ('e1','u1','event','Eclipse'), ('e2','u1','event','Eclipse'),
+             ('e0','u2','event','Eclipse'), ('c0','u1','character','Eclipse');"
+        ).unwrap();
+        let mut owner = FixtureChronologyActor::from_preopened_invented_v7(db).unwrap();
         let first = owner.client();
         let second = owner.client();
         first.create_calendar("cal".into(),"u1".into(),"Cycles".into(),"Fiction".into()).unwrap();
-        let a = thread::spawn(move || first.create_anchor(anchor("a1","u1"), None));
+        let page = first.list_events("u1".into(), None, 1).unwrap();
+        assert!(page.has_more);
+        assert_eq!(page.events.len(), 1);
+        assert_eq!(page.events[0].id, "e1");
+        let last = second.list_events("u1".into(), Some(page.events[0].id.clone()), 1).unwrap();
+        assert!(!last.has_more);
+        assert_eq!(last.events.len(), 1);
+        assert_eq!(last.events[0].id, "e2");
+        assert_eq!(last.events[0].name, page.events[0].name);
+        for size in [0, 33] {
+            assert!(matches!(first.list_events("u1".into(), None, size),
+                             Err(ActorError::Domain(FixtureError::Stop("invalid event page")))));
+        }
+        let mut linked = anchor("a1", "u1");
+        linked.event_entity_id = Some(last.events[0].id.clone());
+        let a = thread::spawn(move || first.create_anchor(linked, None));
         let b = thread::spawn(move || second.create_anchor(anchor("a2","u1"), None));
         a.join().unwrap().unwrap();
         b.join().unwrap().unwrap();
@@ -592,7 +624,14 @@ mod tests {
         assert_eq!(view.precedences.len(), 1);
         assert!(view.anchors.iter().all(|a| a.source_revision_id.as_deref()==Some("r2")));
         assert!(client.snapshot("u2".into()).unwrap().anchors.is_empty());
+        let linked = view.anchors.iter().find(|a| a.id == "a1").unwrap();
+        assert_eq!(linked.event_entity_id.as_deref(), Some("e2"));
+        owner.renew_session().unwrap();
+        assert!(matches!(client.list_events("u1".into(), None, 1), Err(ActorError::StaleSession)));
+        let renewed = owner.client();
+        assert_eq!(renewed.list_events("u2".into(), None, 32).unwrap().events[0].id, "e0");
         owner.shutdown().unwrap();
+        assert!(matches!(renewed.list_events("u1".into(), None, 1), Err(ActorError::Disconnected)));
     }
 
 

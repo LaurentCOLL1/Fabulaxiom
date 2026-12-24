@@ -83,6 +83,19 @@ impl CorrectionPreview {
     }
 }
 
+/// Minimal event choices for a fictional anchor. Names are display-only.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct EventChoice {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug)]
+pub(crate) struct EventPage {
+    pub events: Vec<EventChoice>,
+    pub has_more: bool,
+}
+
 pub(crate) struct FixtureSnapshot {
     pub calendars: Vec<chronology::ManualCalendar>,
     pub anchors: Vec<chronology::ManualAnchor>,
@@ -447,6 +460,31 @@ impl<'a> FixtureChronologyService<'a> {
     ) -> Result<Vec<chronology::ActivePrecedence>, FixtureError> {
         self.require_p2d_overlay()?;
         Self::query_active_graph(self.db, universe)
+    }
+
+    // Continue after the last returned ID, never after a possibly duplicate label.
+    pub(crate) fn list_events(
+        &self, universe: &str, after_id: Option<&str>, limit: u8,
+    ) -> Result<EventPage, FixtureError> {
+        if !(1..=32).contains(&limit) || universe.trim().is_empty()
+            || after_id.is_some_and(|id| id.trim().is_empty())
+        {
+            return Err(FixtureError::Stop("invalid event page"));
+        }
+        let mut stmt = self.db.prepare(
+            "SELECT id, name FROM main.narrative_entities
+             WHERE universe_id = ?1 AND kind = 'event' AND (?2 IS NULL OR id > ?2)
+             ORDER BY id LIMIT ?3",
+        )?;
+        let mut rows = stmt.query(rusqlite::params![universe, after_id, i64::from(limit) + 1])?;
+        let mut events = Vec::with_capacity(usize::from(limit));
+        while let Some(row) = rows.next()? {
+            if events.len() == usize::from(limit) {
+                return Ok(EventPage { events, has_more: true });
+            }
+            events.push(EventChoice { id: row.get(0)?, name: row.get(1)? });
+        }
+        Ok(EventPage { events, has_more: false })
     }
 
     pub fn snapshot(&self, universe: &str) -> Result<FixtureSnapshot, FixtureError> {
