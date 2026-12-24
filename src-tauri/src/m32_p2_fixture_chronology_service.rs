@@ -84,13 +84,13 @@ impl CorrectionPreview {
 }
 
 /// Minimal event choices for a fictional anchor. Names are display-only.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
 pub(crate) struct EventChoice {
     pub id: String,
     pub name: String,
 }
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize)]
 pub(crate) struct EventPage {
     pub events: Vec<EventChoice>,
     pub has_more: bool,

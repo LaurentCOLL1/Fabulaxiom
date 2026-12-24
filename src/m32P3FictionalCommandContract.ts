@@ -91,6 +91,10 @@ function requireFields(value: unknown, required: string[], optional: string[] = 
   }
 }
 
+function validId(id: unknown): id is string {
+  return typeof id === "string" && id.length > 0 && id.length <= 160 && !/[^a-zA-Z0-9_-]/.test(id);
+}
+
 export type P3EventPageQuery = Readonly<{
   kind: "list_events";
   universe_id: string;
@@ -103,14 +107,50 @@ export type P3EventPageQuery = Readonly<{
 function eventPageQuery(state: P3State, input: unknown): P3EventPageQuery {
   requireFields(input, ["kind", "universe_id", "after_id", "limit"]);
   const { kind, universe_id, after_id, limit } = input as Record<string, unknown>;
-  const validId = (id: unknown): id is string =>
-    typeof id === "string" && id.length > 0 && id.length <= 160 && !/[^a-zA-Z0-9_-]/.test(id);
   if (kind !== "list_events" || !validId(universe_id) ||
       (after_id !== null && !validId(after_id)) ||
       typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 32)
     return refuse("Demande de page invalide.");
   verified(state, universe_id);
   return { kind, universe_id, after_id, limit };
+}
+
+export type P3EventPage = Readonly<{
+  events: readonly Readonly<{ id: string; name: string }>[];
+  has_more: boolean;
+}>;
+
+// Only accept a reply to the captured query. No session key is serialized.
+// The local reservation also rejects delivery after reset, timeout or reuse.
+function eventPageReply(state: P3State, expected: P3EventPageQuery, value: unknown): P3EventPage {
+  requireFields(value, ["query", "page"]);
+  const reply = value as { query: unknown; page: unknown };
+  const echo = eventPageQuery(state, reply.query);
+  if (echo.universe_id !== expected.universe_id || echo.after_id !== expected.after_id ||
+      echo.limit !== expected.limit)
+    return refuse("Réponse à une autre demande.");
+  requireFields(reply.page, ["events", "has_more"]);
+  const { events, has_more } = reply.page as Record<string, unknown>;
+  if (!Array.isArray(events) || Object.getPrototypeOf(events) !== Array.prototype ||
+      events.length > expected.limit || typeof has_more !== "boolean" ||
+      (has_more && events.length !== expected.limit) ||
+      Reflect.ownKeys(events).length !== events.length + 1)
+    return refuse("Page d’événements invalide.");
+  const copied: { id: string; name: string }[] = [];
+  let previous = expected.after_id;
+  for (let index = 0; index < events.length; ++index) {
+    const field = Object.getOwnPropertyDescriptor(events, String(index));
+    if (!field?.enumerable || !("value" in field)) return refuse("Événement invalide.");
+    requireFields(field.value, ["id", "name"]);
+    const { id, name } = field.value as Record<string, unknown>;
+    if (!validId(id) || (previous !== null && id <= previous) ||
+        typeof name !== "string" || name.length < 1 || name.length > 160 ||
+        /[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u.test(name))
+      return refuse("Événement invalide ou hors ordre.");
+    copied.push(Object.freeze({ id, name }));
+    previous = id;
+  }
+  return Object.freeze({ events: Object.freeze(copied), has_more });
 }
 
 function boundedText(value: unknown): void {
@@ -220,7 +260,7 @@ export function createP3Session(initial: P3State, now = () => performance.now())
   let closed = false;
   let active: { deadline: number } | undefined;
   const budgetMs = 5000;
-  function begin(expected: P3State) {
+  function reserve(expected: P3State) {
     if (expected !== current)
       return refuse("Session périmée. Vérifiez le journal avant de relancer la commande.");
     if (closed) return refuse("Session fictive fermée. Consultez le journal puis réinitialisez les données fictives pour reprendre.");
@@ -240,6 +280,10 @@ export function createP3Session(initial: P3State, now = () => performance.now())
       if (!Number.isFinite(time) || time >= token.deadline)
         refuse("Délai dépassé. La commande reste sans effet. Réessayez.");
     }
+    return { check, cancel };
+  }
+  function begin(expected: P3State) {
+    const { check, cancel } = reserve(expected);
     return {
       cancel,
       prepareEventPage(input: unknown): P3EventPageQuery {
@@ -267,6 +311,30 @@ export function createP3Session(initial: P3State, now = () => performance.now())
   }
   return {
     begin,
+    requestEventPage(expected: P3State, input: unknown) {
+      const { check, cancel } = reserve(expected);
+      try {
+        check();
+        const query = Object.freeze(eventPageQuery(expected, input));
+        check();
+        return {
+          query, cancel,
+          receive(value: unknown): P3EventPage {
+            try {
+              check();
+              const page = eventPageReply(expected, query, value);
+              check();
+              return page;
+            } finally {
+              cancel();
+            }
+          },
+        };
+      } catch (error) {
+        cancel();
+        throw error;
+      }
+    },
     close(expected: P3State) {
       if (expected !== current)
         return refuse("Session périmée. Vérifiez le journal avant de fermer la session fictive.");

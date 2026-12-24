@@ -91,6 +91,42 @@
       }
     ]
   },
+  "event_replies": {
+    "first": {
+      "query": {
+        "kind": "list_events",
+        "universe_id": "fiction-one",
+        "after_id": null,
+        "limit": 1
+      },
+      "page": {
+        "events": [
+          {
+            "id": "fiction-event-a",
+            "name": "Eclipse"
+          }
+        ],
+        "has_more": true
+      }
+    },
+    "next": {
+      "query": {
+        "kind": "list_events",
+        "universe_id": "fiction-one",
+        "after_id": "fiction-event-a",
+        "limit": 1
+      },
+      "page": {
+        "events": [
+          {
+            "id": "fiction-event-b",
+            "name": "Eclipse"
+          }
+        ],
+        "has_more": false
+      }
+    }
+  },
   "anchor_commands": [
     {
       "kind": "create_anchor_with_optional_relation",

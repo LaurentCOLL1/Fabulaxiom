@@ -216,7 +216,7 @@ struct FixtureEventReader {
     universe: String,
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct EventPageQuery {
     kind: String,
@@ -227,8 +227,15 @@ struct EventPageQuery {
     limit: u8,
 }
 
+// Carry the exact request with its page, never a generation or session token.
+#[derive(serde::Serialize)]
+struct EventPageReply {
+    query: EventPageQuery,
+    page: EventPage,
+}
+
 impl FixtureEventReader {
-    fn read(&self, query: EventPageQuery) -> Result<EventPage, ActorError> {
+    fn read(&self, query: EventPageQuery) -> Result<EventPageReply, ActorError> {
         let valid_id = |id: &str| {
             (1..=160).contains(&id.len())
                 && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
@@ -240,7 +247,22 @@ impl FixtureEventReader {
         {
             return Err(ActorError::Domain(FixtureError::Stop("invalid event query")));
         }
-        self.client.list_events(self.universe.clone(), query.after_id, query.limit)
+        let page = self.client.list_events(self.universe.clone(), query.after_id.clone(), query.limit)?;
+        let limit = usize::from(query.limit);
+        if page.events.len() > limit || (page.has_more && page.events.len() != limit) {
+            return Err(ActorError::Domain(FixtureError::Stop("invalid event reply")));
+        }
+        let mut previous = query.after_id.as_deref();
+        for event in &page.events {
+            if !valid_id(&event.id) || previous.is_some_and(|id| event.id.as_str() <= id)
+                || event.name.is_empty() || event.name.encode_utf16().take(161).count() > 160
+                || event.name.chars().any(char::is_control)
+            {
+                return Err(ActorError::Domain(FixtureError::Stop("invalid event reply")));
+            }
+            previous = Some(event.id.as_str());
+        }
+        Ok(EventPageReply { query, page })
     }
 }
 
@@ -1059,13 +1081,16 @@ mod tests {
         let pages = &spec["event_pages"];
         let decode = |key: &str| serde_json::from_value::<EventPageQuery>(pages[key].clone()).unwrap();
         let first = reader.read(decode("first")).unwrap();
-        assert!(first.has_more);
-        assert_eq!(first.events.len(), 1);
-        assert_eq!(first.events[0].id, "fiction-event-a");
+        let replies = &spec["event_replies"];
+        assert_eq!(serde_json::to_value(&first).unwrap(), replies["first"]);
+        assert!(first.page.has_more);
+        assert_eq!(first.page.events.len(), 1);
+        assert_eq!(first.page.events[0].id, "fiction-event-a");
         let next = reader.read(decode("next")).unwrap();
-        assert!(!next.has_more);
-        assert_eq!(next.events.len(), 1);
-        assert_eq!(next.events[0].id, "fiction-event-b");
+        assert_eq!(serde_json::to_value(&next).unwrap(), replies["next"]);
+        assert!(!next.page.has_more);
+        assert_eq!(next.page.events.len(), 1);
+        assert_eq!(next.page.events[0].id, "fiction-event-b");
         let refused = pages["refused"].as_array().unwrap();
         assert_eq!(refused.len(), 11);
         for value in refused {
