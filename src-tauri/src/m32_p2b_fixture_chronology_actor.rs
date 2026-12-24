@@ -209,6 +209,41 @@ pub(crate) struct FixtureChronologyClient {
     // own revoked flag, never a counter that can wrap back to a valid value.
     revoked: Arc<RwLock<bool>>,
 }
+// Only an existing fixture owner can hand out this read view. Its universe
+// and generation are captured separately from the untrusted query fields.
+struct FixtureEventReader {
+    client: FixtureChronologyClient,
+    universe: String,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EventPageQuery {
+    kind: String,
+    universe_id: String,
+    // A missing cursor is a malformed envelope. null explicitly starts page one.
+    #[serde(deserialize_with = "serde::Deserialize::deserialize")]
+    after_id: Option<String>,
+    limit: u8,
+}
+
+impl FixtureEventReader {
+    fn read(&self, query: EventPageQuery) -> Result<EventPage, ActorError> {
+        let valid_id = |id: &str| {
+            (1..=160).contains(&id.len())
+                && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+        };
+        if query.kind != "list_events" || query.universe_id != self.universe
+            || !self.universe.starts_with("fiction-") || !valid_id(&self.universe)
+            || query.after_id.as_deref().is_some_and(|id| !valid_id(id))
+            || !(1..=32).contains(&query.limit)
+        {
+            return Err(ActorError::Domain(FixtureError::Stop("invalid event query")));
+        }
+        self.client.list_events(self.universe.clone(), query.after_id, query.limit)
+    }
+}
+
 impl FixtureChronologyClient {
     fn call<T>(
         &self, make: impl FnOnce(Reply<T>) -> Operation,
@@ -250,7 +285,7 @@ impl FixtureChronologyClient {
     pub(crate) fn create_precedence(&self, relation: RelationInput) -> Result<(), ActorError> {
         self.call(|reply| Operation::Precedence { relation, reply })
     }
-    pub(crate) fn list_events(
+    fn list_events(
         &self, universe: String, after_id: Option<String>, limit: u8,
     ) -> Result<EventPage, ActorError> {
         self.call(|reply| Operation::ListEvents { universe, after_id, limit, reply })
@@ -464,6 +499,10 @@ impl FixtureChronologyActor {
             },
             finished: Some(finished),
         })
+    }
+
+    fn event_reader(&self, universe: &str) -> FixtureEventReader {
+        FixtureEventReader { client: self.client(), universe: universe.to_owned() }
     }
 
     pub(crate) fn client(&self) -> FixtureChronologyClient {
@@ -1010,9 +1049,34 @@ mod tests {
                VALUES ('fiction-r2','fiction-s1',1,'Earlier fiction'),
                       ('fiction-r3','fiction-s1',2,'Current fiction');
              INSERT INTO scene_revision_heads(scene_id,revision_id)
-               VALUES ('fiction-s1','fiction-r3');"
+               VALUES ('fiction-s1','fiction-r3');
+             INSERT INTO narrative_entities(id,universe_id,kind,name) VALUES
+               ('fiction-event-b','fiction-one','event','Eclipse'),
+               ('fiction-event-a','fiction-one','event','Eclipse');"
         ).unwrap();
-        let owner = FixtureChronologyActor::from_preopened_invented_v7(db).unwrap();
+        let mut owner = FixtureChronologyActor::from_preopened_invented_v7(db).unwrap();
+        let reader = owner.event_reader(universe);
+        let pages = &spec["event_pages"];
+        let decode = |key: &str| serde_json::from_value::<EventPageQuery>(pages[key].clone()).unwrap();
+        let first = reader.read(decode("first")).unwrap();
+        assert!(first.has_more);
+        assert_eq!(first.events.len(), 1);
+        assert_eq!(first.events[0].id, "fiction-event-a");
+        let next = reader.read(decode("next")).unwrap();
+        assert!(!next.has_more);
+        assert_eq!(next.events.len(), 1);
+        assert_eq!(next.events[0].id, "fiction-event-b");
+        let refused = pages["refused"].as_array().unwrap();
+        assert_eq!(refused.len(), 11);
+        for value in refused {
+            // Reject either at decoding or at the bound reader, before enqueue.
+            if let Ok(query) = serde_json::from_value::<EventPageQuery>(value.clone()) {
+                assert!(matches!(reader.read(query),
+                    Err(ActorError::Domain(FixtureError::Stop("invalid event query")))));
+            }
+        }
+        owner.renew_session().unwrap();
+        assert!(matches!(reader.read(decode("first")), Err(ActorError::StaleSession)));
         let client = owner.client();
         let commands = spec["anchor_commands"].as_array().unwrap();
         assert_eq!(commands.len(), 3);

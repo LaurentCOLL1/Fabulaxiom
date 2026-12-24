@@ -3,7 +3,7 @@ import fixture from "../fixtures/m32_p3b_typed_chronology_contract_v1.json";
 import type { M32ChronologyProjection } from "./M32ChronologyPreview";
 import type { FictionalRevision } from "./m32FictionalManualChronology";
 import {
-  P3_NEW_ANCHOR, applyP3FictionalCommand,
+  P3_NEW_ANCHOR, applyP3FictionalCommand, createP3Session,
   startP3FictionalState,
 } from "./m32P3FictionalCommandContract";
 
@@ -66,6 +66,23 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
     expect(fixture.production_ipc_authorized).toBe(false);
     expect(fixture.operator_data_authorized).toBe(false);
     expect(fixture.writer_admitted).toBe(false);
+    const state = synthetic();
+    const session = createP3Session(state);
+    const pages = fixture.event_pages;
+    expect(pages.refused).toHaveLength(11);
+    for (const invalid of pages.refused) {
+      expect(() => session.begin(state).prepareEventPage(invalid)).toThrow(/P3 fictif/);
+    }
+    for (const valid of [pages.first, pages.next]) {
+      const prepared = session.begin(state).prepareEventPage(valid);
+      expect(prepared).toEqual(valid);
+      expect(prepared).not.toBe(valid);
+    }
+    const pending = session.begin(state);
+    session.reset(state.draft.snapshot, state.draft.revisions);
+    expect(() => pending.prepareEventPage(pages.next)).toThrow(/périmée/);
+    expect(state.commands_committed).toBe(0);
+    expect(state.draft.audit).toHaveLength(0);
     expect(fixture.negative_cases).toEqual([
       "missing_predecessor_rollback", "reverse_cycle_refused",
       "foreign_universe_refused", "wrong_revision_source_refused",

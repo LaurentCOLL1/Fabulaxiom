@@ -7,6 +7,90 @@
   "scene_id": "fiction-s1",
   "historical_revision_id": "fiction-r2",
   "current_head_revision_id": "fiction-r3",
+  "event_pages": {
+    "first": {
+      "kind": "list_events",
+      "universe_id": "fiction-one",
+      "after_id": null,
+      "limit": 1
+    },
+    "next": {
+      "kind": "list_events",
+      "universe_id": "fiction-one",
+      "after_id": "fiction-event-a",
+      "limit": 1
+    },
+    "refused": [
+      {
+        "kind": "list_events",
+        "universe_id": "fiction-other",
+        "after_id": null,
+        "limit": 1
+      },
+      {
+        "kind": "list_events",
+        "universe_id": "fiction-one",
+        "after_id": null,
+        "limit": 0
+      },
+      {
+        "kind": "list_events",
+        "universe_id": "fiction-one",
+        "after_id": null,
+        "limit": 33
+      },
+      {
+        "kind": "list_events",
+        "universe_id": "fiction-one",
+        "after_id": null,
+        "limit": 1.5
+      },
+      {
+        "kind": "list_events",
+        "universe_id": "fiction-one",
+        "after_id": " ",
+        "limit": 1
+      },
+      {
+        "kind": "list_events",
+        "universe_id": "fiction-one",
+        "after_id": "fiction-event-a\n",
+        "limit": 1
+      },
+      {
+        "kind": "list_events",
+        "universe_id": "fiction-one",
+        "after_id": null,
+        "limit": 1,
+        "admission_token": "invented"
+      },
+      {
+        "kind": "list_events",
+        "universe_id": "fiction-one",
+        "after_id": null,
+        "limit": 1,
+        "path": "invented"
+      },
+      {
+        "kind": "list_events",
+        "universe_id": "fiction-one",
+        "after_id": null,
+        "limit": 1,
+        "sql": "invented"
+      },
+      {
+        "kind": "unknown",
+        "universe_id": "fiction-one",
+        "after_id": null,
+        "limit": 1
+      },
+      {
+        "kind": "list_events",
+        "universe_id": "fiction-one",
+        "limit": 1
+      }
+    ]
+  },
   "anchor_commands": [
     {
       "kind": "create_anchor_with_optional_relation",
