@@ -91,6 +91,28 @@ function requireFields(value: unknown, required: string[], optional: string[] = 
   }
 }
 
+export type P3EventPageQuery = Readonly<{
+  kind: "list_events";
+  universe_id: string;
+  after_id: string | null;
+  limit: number;
+}>;
+
+// Copy only validated scalars, without passing a session token or an object
+// owned by the caller across the fictional command boundary.
+function eventPageQuery(state: P3State, input: unknown): P3EventPageQuery {
+  requireFields(input, ["kind", "universe_id", "after_id", "limit"]);
+  const { kind, universe_id, after_id, limit } = input as Record<string, unknown>;
+  const validId = (id: unknown): id is string =>
+    typeof id === "string" && id.length > 0 && id.length <= 160 && !/[^a-zA-Z0-9_-]/.test(id);
+  if (kind !== "list_events" || !validId(universe_id) ||
+      (after_id !== null && !validId(after_id)) ||
+      typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 32)
+    return refuse("Demande de page invalide.");
+  verified(state, universe_id);
+  return { kind, universe_id, after_id, limit };
+}
+
 function boundedText(value: unknown): void {
   if (typeof value !== "string" || value.length > 160)
     refuse("Texte de commande invalide ou trop long.");
@@ -220,6 +242,16 @@ export function createP3Session(initial: P3State, now = () => performance.now())
     }
     return {
       cancel,
+      prepareEventPage(input: unknown): P3EventPageQuery {
+        try {
+          check();
+          const query = eventPageQuery(expected, input);
+          check();
+          return query;
+        } finally {
+          cancel();
+        }
+      },
       commit(command: P3Command) {
         try {
           check();

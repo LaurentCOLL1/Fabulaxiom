@@ -24,8 +24,10 @@ const staticMode = process.env.M32_CI_PRECOMPILED === "1";
 const port = "14279";
 const url = "http://127.0.0.1:" + port + "/m32-browser-lab.html";
 const cases = [];
-const errors = [];
-const unsafeNetwork = [];
+// Retain bounded diagnostics only. A page error or a URL can contain a draft.
+let failures = 0;
+let outsideRequests = 0;
+let phase = "startup";
 const env = { ...process.env, M32_CI_FIXTURE_STAGE: stage };
 const staticNonce = staticMode ? randomBytes(16).toString("hex") : null;
 if (staticMode) env.M32_CI_READY_NONCE = staticNonce;
@@ -35,8 +37,7 @@ if (staticMode) {
     "build", "--config", path.join(root, "vite.m32-ci-isolated.config.mts"),
   ], { cwd: root, env, shell: false, encoding: "utf8",
     windowsHide: true, timeout: 120000, maxBuffer: 10 * 1024 * 1024 });
-  assert.equal(build.status, 0, "STOP: fictional-only Vite build failed: " +
-    (build.stderr || build.stdout || build.error || "unknown"));
+  assert.equal(build.status, 0, "STOP: fictional-only Vite build failed");
   console.log("M32_CI_PRECOMPILED_FICTION_ONLY_BUILD_PASS");
 }
 const server = spawn(
@@ -49,7 +50,24 @@ const server = spawn(
   { cwd: root, stdio: staticMode ? ["ignore", "pipe", "pipe", "ipc"] : "pipe",
     shell: false, windowsHide: true, env },
 );
-server.on("error", e => errors.push(String(e)));
+server.on("error", () => { failures++; });
+// Consume the private pipe without logging raw Vite or child output.
+server.stderr.resume();
+const serverClosed = new Promise(resolve => server.once("close", resolve));
+async function stopFixtureServer() {
+  if (server.exitCode === null && server.signalCode === null) server.kill();
+  let timeout;
+  try {
+    await Promise.race([
+      serverClosed,
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error("STOP: fixture child close unconfirmed")), 5000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 const ownedReady = staticMode ? createOwnedReadyGate(server.pid, staticNonce) : null;
 if (staticMode) server.on("message", msg => ownedReady.observe(msg));
 // The fixture-only child logs its RAM pinning marker. Pipe it through the
@@ -67,7 +85,7 @@ server.stdout.on("data", chunk => {
 
 async function awaitLocalServer() {
   for (let n = 0; n < 70; n += 1) {
-    if (server.exitCode !== null || server.signalCode !== null || errors.length) {
+    if (server.exitCode !== null || server.signalCode !== null || failures) {
       throw new Error("STOP: own fixture child exited or failed before browser test");
     }
     if (staticMode) {
@@ -76,7 +94,8 @@ async function awaitLocalServer() {
       if (!witness.ready) { await sleep(350); continue; }
     }
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(900) });
+      const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(900) });
+      await response.body?.cancel();
       if (response.ok) {
         if (staticMode && (!ownedReady.status().ready || server.exitCode !== null)) {
           throw Error("STOP: own server no longer owns a live IPC witness");
@@ -101,6 +120,7 @@ async function assertNormalAppNotServed() {
     const response = await fetch("http://127.0.0.1:" + port + suffix, {
       redirect: "manual", signal: AbortSignal.timeout(5000),
     });
+    await response.body?.cancel();
     assert.notEqual(response.status, 200,
       "STOP: normal App content reachable through isolated Vite root at " + suffix);
   }
@@ -174,7 +194,7 @@ async function assertNormalAppNotServed() {
     console.log("M32_CI_HTTP_RAW_DUPLICATE_DENIAL_PASS: 3 real loopback raw header vetoes");
 
   }
-  const allowed = await fetch(url, { signal: AbortSignal.timeout(5000) });
+  const allowed = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(5000) });
   assert.equal(allowed.status, 200, "STOP: fictional lab unavailable");
   const csp = allowed.headers.get("content-security-policy");
   assert.ok(csp, "STOP: fictional HTML served WITHOUT CSP");
@@ -209,7 +229,7 @@ async function assertNormalAppNotServed() {
     const jsRef = html.match(/\/assets\/[A-Za-z0-9_.-]+\.js/);
     assert.ok(jsRef, "STOP: no compiled JS source in fictional HTML");
     const jsResponse = await fetch("http://127.0.0.1:" + port + jsRef[0], {
-      signal: AbortSignal.timeout(5000),
+      redirect: "error", signal: AbortSignal.timeout(5000),
     });
     assert.equal(jsResponse.status, 200, "STOP: compiled script absent");
     const scriptBody = Buffer.from(await jsResponse.arrayBuffer());
@@ -241,13 +261,24 @@ async function run() {
     }
     await assertNormalAppNotServed();
     browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage();
-    page.on("pageerror", err => errors.push(err.message));
-    page.on("request", req => {
-      if (!req.url().startsWith("http://127.0.0.1:" + port + "/")) {
-        unsafeNetwork.push(req.url());
-      }
+    phase = "isolation";
+    const context = await browser.newContext({ serviceWorkers: "block" });
+    const origin = new URL(url).origin;
+    // The existing CSP challenge must still be vetoed by Chromium itself.
+    // Reaching either fallback below counts as failure, even if aborted.
+    await context.route(target => target.origin !== origin, route => {
+      outsideRequests++;
+      return route.abort("blockedbyclient");
     });
+    await context.routeWebSocket(target => target.origin !== "ws://127.0.0.1:" + port, socket => {
+      outsideRequests++;
+      return socket.close();
+    });
+    context.on("request", req => {
+      if (!req.url().startsWith(origin + "/")) outsideRequests++;
+    });
+    const page = await context.newPage();
+    page.on("pageerror", () => { failures++; });
     const first = () => page.getByRole("combobox", { name: "Premier événement" });
     const second = () => page.getByRole("combobox", { name: "Deuxième événement" });
     async function fresh() {
@@ -257,12 +288,10 @@ async function run() {
       assert.equal(await second().inputValue(), "");
     }
     async function caseRun(name, action) {
+      phase = "case-" + (cases.length + 1);
       await fresh();
       await action();
-      if (errors.length || unsafeNetwork.length) {
-        throw new Error("JS/runtime/network failure: " +
-          JSON.stringify({ errors, unsafeNetwork }));
-      }
+      if (failures || outsideRequests) throw new Error("STOP: browser or isolation failure");
       cases.push(name);
       console.log("M32_BROWSER_CASE_PASS " + name);
     }
@@ -2290,8 +2319,8 @@ async function run() {
       assert.equal(await detail.locator("script").count(),0);
       assert.equal(await page.evaluate(()=>Boolean(window.__fictionInjected)),false);
       // M32-075: already loaded fictional RAM history only, browser offline.
-      const offlineRequests = [];
-      const recordOfflineRequest = req => offlineRequests.push(req.url());
+      let offlineRequests = 0;
+      const recordOfflineRequest = () => { offlineRequests++; };
       page.on("request", recordOfflineRequest);
       try {
         await page.context().setOffline(true);
@@ -2309,7 +2338,7 @@ async function run() {
         assert.ok((await detail.innerText()).includes("<script>window.__fictionInjected=1</script>"));
         assert.equal(await detail.locator("script").count(),0);
         assert.equal(await page.evaluate(()=>Boolean(window.__fictionInjected)),false);
-        assert.deepEqual(offlineRequests, [], "STOP: fictional history requested network while offline");
+        assert.equal(offlineRequests, 0, "STOP: fictional history requested network while offline");
         console.log("M32_075_OFFLINE_HISTORY_KEYBOARD_PASS: loaded fictional RAM only");
       } finally {
         page.off("request",recordOfflineRequest);
@@ -2641,6 +2670,7 @@ async function run() {
 
     // Actual Chromium enforced-CSP veto, separate from the 36
     // fictional interaction cases. Never make an off-loopback network call.
+    phase = "csp";
     const cspVeto = await page.evaluate(async () => {
       const notices = [];
       const handler = event => notices.push({
@@ -2658,7 +2688,7 @@ async function run() {
     assert.ok(cspVeto.notices.some(x =>
       x.directive === "connect-src" && x.blocked.includes("example.invalid")),
       "STOP: missing actual browser CSP connect-src enforcement");
-    assert.deepEqual(unsafeNetwork, [], "STOP: remote request escaped local CSP");
+    assert.equal(outsideRequests, 0, "STOP: remote request escaped local CSP");
     console.log("M32_CI_CHROMIUM_CSP_CONNECT_BLOCK_PASS: external fetch denied by CSP");
     if (staticMode) {
       const scriptVeto = await page.evaluate(() => {
@@ -2676,13 +2706,21 @@ async function run() {
     // Historical marker: M32_CI_FIXTURE_ONLY_BROWSER_PASS: 98/98; no normal source pages
     // Historical #463 baseline: M32_CI_FIXTURE_ONLY_BROWSER_PASS: 117/117; no normal source pages
     console.log("M32_CI_FIXTURE_ONLY_BROWSER_PASS: 119/119; no normal source pages");
+    phase = "cleanup";
+    await context.close();
   } finally {
-    if (browser) await browser.close();
-    server.kill();
+    try {
+      if (browser) await browser.close();
+    } finally {
+      await stopFixtureServer();
+    }
   }
+  assert.equal(failures, 0, "STOP: late browser or child error");
+  assert.equal(outsideRequests, 0, "STOP: late request outside fixture");
+  console.log("M32_091_CONTEXT_AND_CHILD_CLOSED_PASS " + (staticMode ? "precompiled" : "vite"));
 }
-run().catch(error => {
-  console.error("M32_BROWSER_REAL_CHROMIUM_FAIL " + error.stack);
+run().catch(() => {
+  console.error("M32_BROWSER_REAL_CHROMIUM_FAIL phase=" + phase +
+    " errors=" + failures + " networkViolations=" + outsideRequests);
   process.exitCode = 1;
-  server.kill();
 });
