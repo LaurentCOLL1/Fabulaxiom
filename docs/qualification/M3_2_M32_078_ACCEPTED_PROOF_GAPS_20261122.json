@@ -1,13 +1,13 @@
 {
   "schema": "M32_078_ACCEPTED_PROOF_GAPS_V1",
   "review_date": "2026-11-22",
-  "source_main": "201a138f090e716b69e18c131a068e10725a31cd",
+  "source_main": "38ce3074e95915ddaa10e7a9aeacfe3ce7093c74",
   "origin_matrix": "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json",
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 59,
-  "open_not_accepted": 45,
+  "closed_scoped": 61,
+  "open_not_accepted": 43,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 6,
     "DATA_AND_CHRONOLOGY": 1,
@@ -16,10 +16,10 @@
     "GH_PROTOCOL": 1,
     "HISTORICAL_ATTESTATION": 6,
     "REACT_FICTIONAL": 3,
-    "WRITER_R1_R9": 12
+    "WRITER_R1_R9": 10
   },
   "gate_open_counts": {
-    "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 28,
+    "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 26,
     "RUNTIME_NOT_ADMITTED": 10,
     "SCOPED_EVIDENCE_REQUIRED": 7
   },
@@ -42,6 +42,8 @@
     "M32-018",
     "M32-019",
     "M32-020",
+    "M32-024",
+    "M32-029",
     "M32-037",
     "M32-049",
     "M32-050",
@@ -146,18 +148,6 @@
       "accepted_operator_runtime": false
     },
     {
-      "id": "M32-024",
-      "track": "WRITER_R1_R9",
-      "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
-      "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
-      "next_proof": "Processus A/B, génération révoquée, double writer, claim abandonné, timeout/WAIT_ABANDONED, refus dès l'entrée et pas de faux succès.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
       "id": "M32-025",
       "track": "WRITER_R1_R9",
       "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
@@ -199,18 +189,6 @@
       "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
       "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
       "next_proof": "pMethods versions, xFileControl, xClose, mémoire/libération, cancellation, queue bornée, races shutdown, échec avec révocation.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
-      "id": "M32-029",
-      "track": "WRITER_R1_R9",
-      "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
-      "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
-      "next_proof": "Pas de lock au travers await ou d'inférence Ollama ; timeout, réponses typées, fail-closed, aucun accès direct SQLite donné à l'UI ou au modèle.",
       "accepted_evidence": "NONE_ACCEPTED",
       "accepted_workflow_head_sha": null,
       "accepted_workflow_run_id": null,
