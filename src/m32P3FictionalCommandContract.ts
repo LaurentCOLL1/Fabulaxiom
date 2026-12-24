@@ -75,10 +75,71 @@ export function readP3FictionalSnapshot(
 ): M32ChronologyProjection {
   return verified(state, universe_id).snapshot;
 }
+// TypeScript's structural types allow extra properties on an assigned object.
+// Only plain data is accepted. Never echo a rejected field or read a getter.
+function requireFields(value: unknown, required: string[], optional: string[] = []): void {
+  if (!value || typeof value !== "object" ||
+      (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null))
+    refuse("Format de commande invalide.");
+  const keys = Reflect.ownKeys(value);
+  if (required.some(key => !keys.includes(key))) refuse("Champ obligatoire absent.");
+  for (const key of keys) {
+    const field = Object.getOwnPropertyDescriptor(value, key);
+    if (typeof key !== "string" || (!required.includes(key) && !optional.includes(key)) ||
+        !field?.enumerable || !("value" in field))
+      refuse("Champ de commande non autorisé.");
+  }
+}
+
+function boundedText(value: unknown): void {
+  if (typeof value !== "string" || value.length > 160)
+    refuse("Texte de commande invalide ou trop long.");
+}
+
+function checkTime(time: FictionalTimeInput): void {
+  requireFields(time, ["kind", "calendar", "label", "precision"],
+    ["source_revision_id", "source_scene_id"]);
+  for (const value of [time.kind, time.calendar, time.label, time.precision]) boundedText(value);
+  for (const ref of [time.source_revision_id, time.source_scene_id]) {
+    if (ref !== undefined && ref !== null) boundedText(ref);
+  }
+}
+
+function checkCommand(command: P3Command): void {
+  if (!command || typeof command !== "object") refuse("Format de commande invalide.");
+  const kind = Object.getOwnPropertyDescriptor(command, "kind");
+  if (!kind || !("value" in kind)) refuse("Type de commande invalide.");
+  const base = ["kind", "universe_id"];
+  switch (command.kind) {
+    case "create_anchor_with_optional_relation":
+      requireFields(command, [...base, "time", "relation"]);
+      checkTime(command.time);
+      if (command.relation !== null) checkRelation(command.relation);
+      break;
+    case "create_precedence":
+      requireFields(command, [...base, "relation"]);
+      checkRelation(command.relation);
+      break;
+    case "revoke_precedence":
+      requireFields(command, [...base, "precedence_id", "reason"]);
+      boundedText(command.precedence_id);
+      boundedText(command.reason);
+      break;
+    case "supersede_anchor":
+      requireFields(command, [...base, "anchor_id", "time"]);
+      boundedText(command.anchor_id);
+      checkTime(command.time);
+      break;
+    default:
+      refuse("commande inconnue");
+  }
+  boundedText(command.universe_id);
+}
+
 function checkRelation(relation: P3Relation): void {
-  if (!relation || typeof relation.before_anchor_id !== "string" ||
-      typeof relation.after_anchor_id !== "string")
-    refuse("Choisissez les deux ancres de la relation.");
+  requireFields(relation, ["before_anchor_id", "after_anchor_id", "reason"]);
+  boundedText(relation.before_anchor_id);
+  boundedText(relation.after_anchor_id);
   if (typeof relation.reason !== "string" ||
       relation.reason.trim() === "" || relation.reason.length > 160)
     refuse("Saisissez une justification du lien de 1 à 160 caractères.");
@@ -87,8 +148,7 @@ function checkRelation(relation: P3Relation): void {
  * anchor exists only in a discarded intermediate JS object.
  */
 export function applyP3FictionalCommand(state: P3State, command: P3Command): P3State {
-  if (!command || typeof command.universe_id !== "string")
-    return refuse("commande invalide");
+  checkCommand(command);
   const prior = verified(state, command.universe_id);
   if (state.commands_committed >= MAX_COMMANDS)
     refuse("Limite de commandes atteinte. Consultez le journal avant de réinitialiser les données fictives.");
@@ -97,7 +157,6 @@ export function applyP3FictionalCommand(state: P3State, command: P3Command): P3S
     case "create_anchor_with_optional_relation": {
       draft = createFictionalAnchor(prior, command.time);
       if (command.relation !== null) {
-        checkRelation(command.relation);
         const created = draft.snapshot.anchors[draft.snapshot.anchors.length - 1];
         const resolve = (id: string) => id === P3_NEW_ANCHOR ? created.id : id;
         const before = resolve(command.relation.before_anchor_id);
@@ -111,7 +170,6 @@ export function applyP3FictionalCommand(state: P3State, command: P3Command): P3S
       break;
     }
     case "create_precedence":
-      checkRelation(command.relation);
       if ([command.relation.before_anchor_id, command.relation.after_anchor_id].includes(P3_NEW_ANCHOR))
         return refuse("marqueur de nouvelle ancre interdit sans création");
       draft = createFictionalPrecedence(prior,
@@ -119,14 +177,9 @@ export function applyP3FictionalCommand(state: P3State, command: P3Command): P3S
         command.relation.reason);
       break;
     case "revoke_precedence":
-      if (typeof command.precedence_id !== "string" ||
-          typeof command.reason !== "string")
-        return refuse("révocation invalide");
       draft = revokeFictionalPrecedence(prior, command.precedence_id, command.reason);
       break;
     case "supersede_anchor":
-      if (typeof command.anchor_id !== "string")
-        return refuse("correction invalide");
       // The underlying fictional reducer refuses active dependencies and
       // preserves historical source provenance when no new source is supplied.
       draft = supersedeFictionalAnchor(prior, command.anchor_id, command.time);

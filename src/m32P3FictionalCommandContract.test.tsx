@@ -136,6 +136,20 @@ describe("M3.2 P3a browser-only typed chronology command contract",()=>{
     expect(()=>readP3FictionalSnapshot(s,"u1")).toThrow();
     expect(()=>readP3FictionalSnapshot({...s,data_origin:"sqlite"} as never,"fiction-one")).toThrow();
     expect(()=>applyP3FictionalCommand({...s,real_g3_authorized:true} as never,anchor())).toThrow();
+    const session = createP3Session(s);
+    const relation = { before_anchor_id:"A", after_anchor_id:"B", reason:"Ordre explicite" };
+    for (const command of [
+      { ...anchor(), admission_token:"unexpected" },
+      { ...anchor(), time:{ ...unknown, path:"unexpected" } },
+      { ...edge("A","B"), relation:{ ...relation, sql:"unexpected" } },
+      { ...anchor(), time:{ ...unknown, precision:"x".repeat(161) } },
+      { ...anchor(), get universe_id(): string { throw new Error("getter executed"); } },
+    ]) {
+      expect(() => session.begin(s).commit(command as P3Command)).toThrow(/non autorisé|trop long/);
+    }
+    expect(s.commands_committed).toBe(0);
+    expect(s.draft.audit).toHaveLength(0);
+    expect(session.begin(s).commit(anchor()).commands_committed).toBe(1);
   });
   it("07 exact historical revision is selected by immutable r2, not guessed r3",()=>{
     const next=applyP3FictionalCommand(start(),{
