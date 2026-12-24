@@ -132,19 +132,22 @@ EXPECTED = json.loads(r'''{
 
 
 def qualification_refusals(checklist, task, matrix=None):
+    return verify_fixture_evidence(checklist, task, matrix, EXPECTED[task], "bounded_refusal_qualification")
+
+
+def verify_fixture_evidence(checklist, task, matrix, expected, field):
     """Match the exact task, named log observations and workflow provenance."""
     def need(ok, reason):
         if not ok:
             raise ValueError(f"STOP {task} Windows evidence {reason}")
 
-    expected = EXPECTED[task]
     matrix = json.loads(MATRIX.read_text(encoding="utf-8")) if matrix is None else matrix
     rows = [r for r in matrix["rows"] if r["id"] == task]
     blocks = re.findall(r"(?ms)^- \[([ x])\] \*\*" + re.escape(task)
                         + r"\*\*(.*?)(?=^- \[[ x]\] \*\*M32-|\Z)", checklist)
     need(len(rows) == len(blocks) == 1, "unique task")
     row, (state, block) = rows[0], blocks[0]
-    observed = row.get("bounded_refusal_qualification")
+    observed = row.get(field)
     need(row["gate"] == expected["gate"], "gate drift")
     if state == " ":
         need(row["status"] == "OPEN_NOT_ACCEPTED" and row["evidence"] == "NONE_ACCEPTED"

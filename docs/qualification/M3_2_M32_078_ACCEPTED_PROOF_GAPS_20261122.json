@@ -1,13 +1,13 @@
 {
   "schema": "M32_078_ACCEPTED_PROOF_GAPS_V1",
   "review_date": "2026-11-22",
-  "source_main": "38ce3074e95915ddaa10e7a9aeacfe3ce7093c74",
+  "source_main": "b0de431f9a908067ebb99e3977fc2e3c56e112a5",
   "origin_matrix": "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json",
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 61,
-  "open_not_accepted": 43,
+  "closed_scoped": 63,
+  "open_not_accepted": 41,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 6,
     "DATA_AND_CHRONOLOGY": 1,
@@ -16,10 +16,10 @@
     "GH_PROTOCOL": 1,
     "HISTORICAL_ATTESTATION": 6,
     "REACT_FICTIONAL": 3,
-    "WRITER_R1_R9": 10
+    "WRITER_R1_R9": 8
   },
   "gate_open_counts": {
-    "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 26,
+    "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 24,
     "RUNTIME_NOT_ADMITTED": 10,
     "SCOPED_EVIDENCE_REQUIRED": 7
   },
@@ -42,7 +42,9 @@
     "M32-018",
     "M32-019",
     "M32-020",
+    "M32-023",
     "M32-024",
+    "M32-028",
     "M32-029",
     "M32-037",
     "M32-049",
@@ -136,18 +138,6 @@
       "accepted_operator_runtime": false
     },
     {
-      "id": "M32-023",
-      "track": "WRITER_R1_R9",
-      "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
-      "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
-      "next_proof": "Un Rust actor, une seule connexion admissible, registration VFS bornée, autorité privée, mutex/DACL coopératifs explicitement limités.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
       "id": "M32-025",
       "track": "WRITER_R1_R9",
       "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
@@ -177,18 +167,6 @@
       "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
       "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
       "next_proof": "Recovery permis seulement après preuve de source et autorisation spécifique ; pas de nouveau marqueur durable ni réouverture EXISTING_PROFILE par défaut.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
-      "id": "M32-028",
-      "track": "WRITER_R1_R9",
-      "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
-      "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
-      "next_proof": "pMethods versions, xFileControl, xClose, mémoire/libération, cancellation, queue bornée, races shutdown, échec avec révocation.",
       "accepted_evidence": "NONE_ACCEPTED",
       "accepted_workflow_head_sha": null,
       "accepted_workflow_run_id": null,

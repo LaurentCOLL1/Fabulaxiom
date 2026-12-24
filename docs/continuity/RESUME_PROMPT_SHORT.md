@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=38ce3074e95915ddaa10e7a9aeacfe3ce7093c74 ; #542 MERGED CI #51519816430 PASS HEAD exact fcd5bb8808f4b1326cb4ce002cb8e2b01427dccc · postmain #51536710402 PENDING_UNQUALIFIED · date=2026-12-24 · M32-024/029 scoped candidates · 61/43 branche, 59/45 main, 57/47 qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=b0de431f9a908067ebb99e3977fc2e3c56e112a5 ; #543 MERGED CI #51537761753 PASS HEAD exact 234f13d939021ca28239a2fdb3ec188b2bd1bb7b · postmain #51573329938 PENDING_UNQUALIFIED · date=2026-12-24 · M32-023/028 scoped candidates · 63/41 branche, 61/43 main, 59/45 qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. Vérifier #542 postmain #51536710402 sur main exact puis #38 (relevé #8025102988). M32-010/084 fusionnées en attente. #541 postmain #51519073177 PASS #38 #8025088016. M32-011 à 020 clôturées. #160 CLOSED.
-2. M32-024 et 029 candidates sur fixtures uniquement. Sept cas distincts confirmés sur #541 et CI #542. Aucune borne dure. Grouper 2–3 exigences prouvées. M32-009/021/022 ouvertes. M32-077 suspendue. M32-023/025/028/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. Vérifier #543 postmain #51573329938 sur main exact puis #38 (relevé #8031018753). M32-024/029 fusionnées en attente. #542 postmain #51536710402 PASS #38 #8031006180. M32-010 à 020 et 084 clôturées. #160 CLOSED.
+2. M32-023 et 028 candidates sur fixtures séparées. Huit cas distincts confirmés sur #542 et CI #543. M32-025 ouverte faute de provenance durable. Grouper 2–3 exigences prouvées. M32-009/021/022 ouvertes. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
