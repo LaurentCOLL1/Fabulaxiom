@@ -1,0 +1,196 @@
+"""M32-010 / M32-084. Independent, test-only Windows observations."""
+import json
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+MATRIX = ROOT / "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json"
+EXPECTED = json.loads(r'''{
+    "M32-010": {
+        "proof": {
+            "scope": "R1_WINDOWS_FIXTURE_OWNER_DACL_AND_SESSION_REFUSALS_ONLY",
+            "date": "2026-12-24",
+            "workflow_date": "2026-12-23",
+            "workflow_event": "pull_request",
+            "sha": "11256b731f1b717310d0e5b0259767f64d98d3ea",
+            "run": 51462103879,
+            "job": 159029769552,
+            "step": 55,
+            "step_name": "Rust tests from lockfile",
+            "journal_comment": 8022201595,
+            "cases": [
+                {
+                    "topic": "owner_dacl",
+                    "step": 55,
+                    "name": "m32_p1_integrated_prefix_tests::m32_p1_prefix_unclaimed_or_destroyed_mutex_never_attests_previous_owner",
+                    "path": "src-tauri/src/m32_p1_integrated_prefix_tests.rs",
+                    "blob": "e6e690e19a8031b701195510d25674f20a83ad24"
+                }
+            ],
+            "observed_in_log": "ok",
+            "disposable_only": true,
+            "live_profile_verified": false,
+            "writer_admission": false,
+            "runtime_admission": false,
+            "operator_acceptance": false,
+            "synthetic_security_descriptors": true,
+            "acl_applied": false,
+            "win32_mutex_collision": true,
+            "global_r1_proven": false
+        },
+        "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
+        "evidence": "R1_WINDOWS_FIXTURE_OWNER_DACL_AND_SESSION_REFUSALS_ONLY EVENT=pull_request SHA=11256b731f1b717310d0e5b0259767f64d98d3ea RUN=#51462103879 JOB=#159029769552 STEP=55 SUCCESS NAMED_CASES=1 JOURNAL=#8022201595 NO_RUNTIME_ADMISSION"
+    },
+    "M32-084": {
+        "proof": {
+            "scope": "WINDOWS_NEGATIVE_FILE_AND_RIGHTS_TESTS_DISPOSABLE_ONLY",
+            "date": "2026-12-24",
+            "workflow_date": "2026-12-23",
+            "workflow_event": "push",
+            "sha": "6e4e316b4e1f2e084f38b8756ea5052e6247b658",
+            "run": 51461321883,
+            "job": 159027133227,
+            "step": 55,
+            "step_name": "Rust tests from lockfile",
+            "journal_comment": 8022183094,
+            "cases": [
+                {
+                    "topic": "toctou",
+                    "step": 55,
+                    "name": "m32_r23_sqlite_handle_boundary_tests::m32_r23_controlled_swap_after_precheck_vetoes_real_sqlite_handle",
+                    "path": "src-tauri/src/m32_r23_sqlite_handle_boundary_tests.rs",
+                    "blob": "4a371ec391e1cda8983505d8bf62c60b5b5d26b6"
+                },
+                {
+                    "topic": "reparse",
+                    "step": 55,
+                    "name": "m32_r2_held_parent_chain_tests::m32_p1_r2_held_parent_handles_and_main_id_stop_at_unmapped_shm",
+                    "path": "src-tauri/src/m32_r2_held_parent_chain_tests.rs",
+                    "blob": "a362ca34ffd906a4ac7fc2add780d001437f6483"
+                },
+                {
+                    "topic": "wal_shm",
+                    "step": 55,
+                    "name": "m32_r4_registered_owned_shm_vfs_disposable_tests::r4_preheld_wal_main_shm_native_identity_triad_aba_poison_disposable",
+                    "path": "src-tauri/src/m32_r4_registered_owned_shm_vfs_disposable_tests.rs",
+                    "blob": "9189c8c50b4e474e3be8afa0df8896bd33221a51"
+                },
+                {
+                    "topic": "attach",
+                    "step": 85,
+                    "name": "m32_preopened_query_only_toy::toy_08_unexpected_attached_ram_schema_stops",
+                    "path": "src-tauri/src/m32_preopened_query_only_toy.rs",
+                    "blob": "994c9bd9d3a2b40fef0030519499d06cb6cbe46a"
+                },
+                {
+                    "topic": "other_process",
+                    "step": 55,
+                    "name": "m32_r23_sqlite_handle_boundary_tests::m32_r3_other_process_rename_is_refused_before_and_during_sqlite_xopen",
+                    "path": "src-tauri/src/m32_r23_sqlite_handle_boundary_tests.rs",
+                    "blob": "4a371ec391e1cda8983505d8bf62c60b5b5d26b6"
+                },
+                {
+                    "topic": "tampering",
+                    "step": 55,
+                    "name": "m32_r23_sqlite_handle_boundary_tests::m32_r23_replaced_main_name_refuses_before_sqlite_open",
+                    "path": "src-tauri/src/m32_r23_sqlite_handle_boundary_tests.rs",
+                    "blob": "4a371ec391e1cda8983505d8bf62c60b5b5d26b6"
+                },
+                {
+                    "topic": "stale_generation",
+                    "step": 55,
+                    "name": "m32_p2b_fixture_chronology_actor::tests::p2b_actor_shutdown_and_drop_revoke_cloned_clients",
+                    "path": "src-tauri/src/m32_p2b_fixture_chronology_actor.rs",
+                    "blob": "9588ee57197aeb5f5392f391f3fb1032f822427a"
+                },
+                {
+                    "topic": "crash",
+                    "step": 55,
+                    "name": "m32_sqlite_vfs_preopen_tests::d3b_p1_disposable_crash_refusal::m32_d3b_committed_wal_abandoned_mutex_refuses_unattested_reopen",
+                    "path": "src-tauri/src/m32_sqlite_vfs_preopen_tests.rs",
+                    "blob": "0447dfe43f40a7ce3da1eb0ff6e206e154fc86a5"
+                }
+            ],
+            "observed_in_log": "ok",
+            "disposable_only": true,
+            "live_profile_verified": false,
+            "writer_admission": false,
+            "runtime_admission": false,
+            "operator_acceptance": false,
+            "additional_step": 85,
+            "additional_step_name": "M3.2 TEST-ONLY borrowed nonmigrating query-only RAM owner 13 Rust cases",
+            "corroborating_pr_541": {
+                "head": "11256b731f1b717310d0e5b0259767f64d98d3ea",
+                "run": 51462103879,
+                "job": 159029769552,
+                "rights_case": {
+                    "topic": "owner_dacl",
+                    "step": 55,
+                    "name": "m32_p1_integrated_prefix_tests::m32_p1_prefix_unclaimed_or_destroyed_mutex_never_attests_previous_owner",
+                    "path": "src-tauri/src/m32_p1_integrated_prefix_tests.rs",
+                    "blob": "e6e690e19a8031b701195510d25674f20a83ad24"
+                },
+                "all_eight_reconfirmed": true
+            },
+            "live_wal_index_proven": false,
+            "recovery_authorized": false,
+            "global_r1_r9_proven": false
+        },
+        "gate": "RUNTIME_NOT_ADMITTED",
+        "evidence": "WINDOWS_NEGATIVE_FILE_AND_RIGHTS_TESTS_DISPOSABLE_ONLY EVENT=push SHA=6e4e316b4e1f2e084f38b8756ea5052e6247b658 RUN=#51461321883 JOB=#159027133227 STEP=55+85 SUCCESS NAMED_CASES=8 JOURNAL=#8022183094 NO_RUNTIME_ADMISSION"
+    }
+}''')
+
+
+def qualification_windows(checklist, task, matrix=None):
+    """Match the exact task, named log observations and workflow provenance."""
+    def need(ok, reason):
+        if not ok:
+            raise ValueError(f"STOP {task} Windows evidence {reason}")
+
+    expected = EXPECTED[task]
+    matrix = json.loads(MATRIX.read_text(encoding="utf-8")) if matrix is None else matrix
+    rows = [r for r in matrix["rows"] if r["id"] == task]
+    blocks = re.findall(r"(?ms)^- \[([ x])\] \*\*" + re.escape(task)
+                        + r"\*\*(.*?)(?=^- \[[ x]\] \*\*M32-|\Z)", checklist)
+    need(len(rows) == len(blocks) == 1, "unique task")
+    row, (state, block) = rows[0], blocks[0]
+    observed = row.get("windows_negative_qualification")
+    need(row["gate"] == expected["gate"], "gate drift")
+    if state == " ":
+        need(row["status"] == "OPEN_NOT_ACCEPTED" and row["evidence"] == "NONE_ACCEPTED"
+             and observed is None, "premature promotion")
+        return None
+
+    need(json.dumps(observed, sort_keys=True) == json.dumps(expected["proof"], sort_keys=True),
+         "case, blob or scope drift")
+    need(row["status"] == "CLOSED_SCOPED" and row["evidence"] == expected["evidence"]
+         and block.count(expected["evidence"]) == 1
+         and row["verification_target"] == observed["cases"][0]["path"], "scoped evidence")
+    cases = list(observed["cases"])
+    if task == "M32-084":
+        supplement = observed["corroborating_pr_541"]
+        cases.append(supplement["rights_case"])
+        need(all(str(supplement[k]) in block for k in ("head", "run", "job")),
+             "missing corroborating workflow")
+    need(all(case["name"].split("::")[-1] in block for case in cases), "missing named case")
+    need(all(token in block for token in ("Writer STOP", "FUTURE_POSTMAIN_REQUIRED",
+                                          "Aucune admission opérateur")), "limits")
+    audit = row["proof_audit"]
+    step = row["workflow_step_audit"]
+    url = f"https://github.com/LaurentCOLL1/Fabulaxiom/actions/runs/{observed['run']}"
+    need(audit["record_review_date"] == step["step_review_date"] == observed["date"]
+         and audit["workflow_run_date"] == observed["workflow_date"]
+         and audit["workflow_head_sha"] == observed["sha"]
+         and audit["workflow_run_id"] == observed["run"]
+         and audit["workflow_event"] == observed["workflow_event"] and audit["workflow_attempt"] == 1
+         and audit["workflow_log_reference"] == url and audit["execution_scope"] == observed["scope"]
+         and audit["workflow_result"] == "COMPLETED_SUCCESS_WORKFLOW_ONLY"
+         and audit["operator_runtime_acceptance"] is False and audit["individual_test_step_result"] is None
+         and step["job_id"] == observed["job"] and step["step_number"] == observed["step"]
+         and step["step_name"] == observed["step_name"]
+         and step["step_conclusion"] == "SUCCESS_OBSERVED_IN_TERMINAL_JOB"
+         and step["step_log_locator"] == f"{url}/job/{observed['job']}#step:{observed['step']}:1"
+         and step["Windows_operator_workflow_admission"] is False
+         and step["CI_step_does_not_equal_individual_test_assertion"] is True, "workflow attribution")
+    return observed
