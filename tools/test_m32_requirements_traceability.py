@@ -40,6 +40,7 @@ from m32_012_closure_contract import qualification_012
 from m32_011_closure_contract import qualification_011
 from m32_010_084_closure_contract import qualification_windows
 from m32_024_029_closure_contract import qualification_refusals
+from m32_023_028_closure_contract import qualification_lifetime
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = (ROOT / "docs/continuity/M3_2_COMPLETION_MASTER_CHECKLIST_20261109.md").read_text(encoding="utf-8")
@@ -158,6 +159,10 @@ for task in ("M32-024", "M32-029"):
     observed = qualification_refusals(CHECK, task, MATRIX)
     if observed is not None:
         WINDOWS_PROOFS[task] = observed
+for task in ("M32-023", "M32-028"):
+    observed = qualification_lifetime(CHECK, task, MATRIX)
+    if observed is not None:
+        WINDOWS_PROOFS[task] = observed
 SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | frozenset(WINDOWS_PROOFS)
 M32_018_PROOF = qualification_018(CHECK, MATRIX)
 if M32_018_PROOF is not None:
@@ -220,13 +225,15 @@ class TraceabilityAndScope(unittest.TestCase):
                     self.assertIs(M32_015_PROOF["disposable_readonly_only"], True)
                     for key in ("runtime_admission", "writer_admission", "operator_acceptance"):
                         self.assertIs(M32_015_PROOF[key], False)
-                elif n in (24, 29) and f"M32-{n:03d}" in WINDOWS_PROOFS:
+                elif n in (23, 24, 28, 29) and f"M32-{n:03d}" in WINDOWS_PROOFS:
                     task = f"M32-{n:03d}"
                     refusal = WINDOWS_PROOFS[task]
                     self.assertEqual(index[task]["status"], "CLOSED_SCOPED")
                     self.assertEqual(index[task]["gate"], "REQUIRES_INDEPENDENT_R1_G2_PROOFS")
                     self.assertIs(refusal["disposable_only"], True)
-                    limit = "global_r6_proven" if n == 24 else "global_r8_proven"
+                    limit = "global_r6_proven" if n in (23, 24) else "global_r8_proven"
+                    if n in (23, 28):
+                        self.assertIs(refusal["separate_fixtures"], True)
                     for key in (limit, "live_profile_verified", "runtime_admission",
                                 "writer_admission", "operator_acceptance"):
                         self.assertIs(refusal[key], False)
