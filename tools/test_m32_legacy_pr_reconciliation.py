@@ -22,6 +22,7 @@ from m32_081_closure_contract import qualification_081
 from m32_059_closure_contract import qualification_059
 from m32_061_closure_contract import qualification_061
 from m32_053_closure_contract import qualification_053
+from m32_052_closure_contract import qualification_052
 from m32_079_closure_contract import qualification_079
 from m32_060_closure_contract import qualification_060
 from m32_058_closure_contract import qualification_058
@@ -141,6 +142,8 @@ class LegacyPRReconciliationTests(unittest.TestCase):
             expected_closed.add("M32-061")
         if qualification_053(self.checklist) is not None:
             expected_closed.add("M32-053")
+        if qualification_052(self.checklist) is not None:
+            expected_closed.add("M32-052")
         if qualification_079(self.checklist) is not None:
             expected_closed.add("M32-079")
         if qualification_060(self.checklist) is not None:
