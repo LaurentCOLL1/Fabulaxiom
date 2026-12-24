@@ -38,6 +38,7 @@ from m32_018_closure_contract import qualification_018
 from m32_013_closure_contract import qualification_013
 from m32_012_closure_contract import qualification_012
 from m32_011_closure_contract import qualification_011
+from m32_010_084_closure_contract import qualification_windows
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = (ROOT / "docs/continuity/M3_2_COMPLETION_MASTER_CHECKLIST_20261109.md").read_text(encoding="utf-8")
@@ -147,6 +148,12 @@ if M32_012_PROOF is not None:
 M32_011_PROOF = qualification_011(CHECK, MATRIX)
 if M32_011_PROOF is not None:
     SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-011"}
+WINDOWS_PROOFS = {}
+for task in ("M32-010", "M32-084"):
+    observed = qualification_windows(CHECK, task, MATRIX)
+    if observed is not None:
+        WINDOWS_PROOFS[task] = observed
+SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | frozenset(WINDOWS_PROOFS)
 M32_018_PROOF = qualification_018(CHECK, MATRIX)
 if M32_018_PROOF is not None:
     SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-018"}
@@ -208,6 +215,15 @@ class TraceabilityAndScope(unittest.TestCase):
                     self.assertIs(M32_015_PROOF["disposable_readonly_only"], True)
                     for key in ("runtime_admission", "writer_admission", "operator_acceptance"):
                         self.assertIs(M32_015_PROOF[key], False)
+                elif n == 10 and "M32-010" in WINDOWS_PROOFS:
+                    owner = WINDOWS_PROOFS["M32-010"]
+                    self.assertEqual(index["M32-010"]["status"], "CLOSED_SCOPED")
+                    self.assertEqual(index["M32-010"]["gate"], "REQUIRES_INDEPENDENT_R1_G2_PROOFS")
+                    self.assertIs(owner["synthetic_security_descriptors"], True)
+                    self.assertIs(owner["win32_mutex_collision"], True)
+                    for key in ("acl_applied", "global_r1_proven", "live_profile_verified",
+                                "runtime_admission", "writer_admission", "operator_acceptance"):
+                        self.assertIs(owner[key], False)
                 elif n == 11 and M32_011_PROOF is not None:
                     self.assertEqual(index["M32-011"]["status"], "CLOSED_SCOPED")
                     self.assertEqual(index["M32-011"]["gate"], "REQUIRES_INDEPENDENT_R1_G2_PROOFS")
@@ -452,12 +468,15 @@ class TraceabilityAndScope(unittest.TestCase):
         if M32_011_PROOF is not None:
             p = M32_011_PROOF
             expected["M32-011"] = (p["postmain_run"], p["postmain_sha"], p["workflow_date"], "push")
+        for task, p in WINDOWS_PROOFS.items():
+            expected[task] = (p["run"], p["sha"], p["workflow_date"], p["workflow_event"])
         self.assertEqual(MATRIX["provenance_review_date"], "2026-11-12")
         self.assertEqual(set(expected), {x["id"] for x in MATRIX["rows"] if x["status"]=="CLOSED_SCOPED"})
         for row in MATRIX["rows"]:
             proof = row["proof_audit"]
             with self.subTest(row=row["id"]):
                 self.assertEqual(proof["record_review_date"],
+                                 WINDOWS_PROOFS[row["id"]]["date"] if row["id"] in WINDOWS_PROOFS else
                                  M32_011_PROOF["date"] if row["id"] == "M32-011" and M32_011_PROOF is not None else
                                  M32_012_PROOF["date"] if row["id"] == "M32-012" and M32_012_PROOF is not None else
                                  M32_013_PROOF["date"] if row["id"] == "M32-013" and M32_013_PROOF is not None else
@@ -639,11 +658,14 @@ class TraceabilityAndScope(unittest.TestCase):
         if M32_011_PROOF is not None:
             p = M32_011_PROOF
             expected["M32-011"] = (p["postmain_job"], p["step"], p["step_name"])
+        for task, p in WINDOWS_PROOFS.items():
+            expected[task] = (p["job"], p["step"], p["step_name"])
         self.assertEqual(MATRIX["workflow_step_review_date"], "2026-11-12")
         for row in MATRIX["rows"]:
             stage = row["workflow_step_audit"]
             with self.subTest(row=row["id"]):
                 self.assertEqual(stage["step_review_date"],
+                                 WINDOWS_PROOFS[row["id"]]["date"] if row["id"] in WINDOWS_PROOFS else
                                  M32_011_PROOF["date"] if row["id"] == "M32-011" and M32_011_PROOF is not None else
                                  M32_012_PROOF["date"] if row["id"] == "M32-012" and M32_012_PROOF is not None else
                                  M32_013_PROOF["date"] if row["id"] == "M32-013" and M32_013_PROOF is not None else

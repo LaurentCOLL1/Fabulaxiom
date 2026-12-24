@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=6e4e316b4e1f2e084f38b8756ea5052e6247b658 ; #540 MERGED CI #51439237650 PASS HEAD exact cc30abba2cbe5b5b11a8541be9c5d4cb3aec1e21 · postmain #51461321883 PENDING_UNQUALIFIED · date=2026-12-24 · M32-010 preuve candidate · 57/47 main et branche · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=201a138f090e716b69e18c131a068e10725a31cd ; #541 MERGED CI #51462103879 PASS HEAD exact 11256b731f1b717310d0e5b0259767f64d98d3ea · postmain #51519073177 PENDING_UNQUALIFIED · date=2026-12-24 · M32-010/084 scoped candidates · 59/45 branche, 57/47 main · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. Vérifier #540 postmain #51461321883 sur main exact puis #38 (relevé #8012594056). M32-022 étapes 55/85 PASS sur branche. M32-021 postmain #51438525417 PASS, #38 #8012578279. M32-011 à 020 clôturées. #160 CLOSED.
-2. M32-010 R1_WINDOWS_FIXTURE_OWNER_DACL_AND_SESSION_REFUSALS_ONLY candidate, e6e690e19a8031b701195510d25674f20a83ad24. SID/DACL fictifs, mutex Win32. Rust local NOT_RUN. M32-009/010/021/022 ouvertes. M32-077 suspendue. M32-023/024/025/028/029/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. Vérifier #541 postmain #51519073177 sur main exact puis #38 (relevé #8022201595). M32-022 postmain #51461321883 PASS #38 #8022183094. M32-011 à 020 clôturées. #160 CLOSED.
+2. M32-010 et 084 candidates distinctes. SID/DACL fictifs et mutex Win32, huit cas négatifs #540 reconfirmés sur #541. Grouper 2–3 exigences prouvées. M32-009/021/022 ouvertes. M32-077 suspendue. M32-023/024/025/028/029/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité

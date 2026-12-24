@@ -1,26 +1,26 @@
 {
   "schema": "M32_078_ACCEPTED_PROOF_GAPS_V1",
   "review_date": "2026-11-22",
-  "source_main": "ebe50c77604020e7a20f55c3d5e5145441bcf05b",
+  "source_main": "201a138f090e716b69e18c131a068e10725a31cd",
   "origin_matrix": "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json",
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 57,
-  "open_not_accepted": 47,
+  "closed_scoped": 59,
+  "open_not_accepted": 45,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 6,
     "DATA_AND_CHRONOLOGY": 1,
-    "EVIDENCE_AND_TESTS": 7,
+    "EVIDENCE_AND_TESTS": 6,
     "G2_TO_G6": 10,
     "GH_PROTOCOL": 1,
     "HISTORICAL_ATTESTATION": 6,
     "REACT_FICTIONAL": 3,
-    "WRITER_R1_R9": 13
+    "WRITER_R1_R9": 12
   },
   "gate_open_counts": {
-    "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 29,
-    "RUNTIME_NOT_ADMITTED": 11,
+    "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 28,
+    "RUNTIME_NOT_ADMITTED": 10,
     "SCOPED_EVIDENCE_REQUIRED": 7
   },
   "closed_ids": [
@@ -31,6 +31,7 @@
     "M32-005",
     "M32-006",
     "M32-007",
+    "M32-010",
     "M32-011",
     "M32-012",
     "M32-013",
@@ -73,6 +74,7 @@
     "M32-081",
     "M32-082",
     "M32-083",
+    "M32-084",
     "M32-086",
     "M32-092",
     "M32-093",
@@ -101,18 +103,6 @@
       "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
       "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
       "next_proof": "SID, session, propriétaire/DACL/intégrité, portée NEW_ONLY versus EXISTING_PROFILE ; menace same-SID coopérative explicitement bornée.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
-      "id": "M32-010",
-      "track": "WRITER_R1_R9",
-      "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
-      "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
-      "next_proof": "Principal différent, conflit de nom de session, héritage de DACL, mutex non possédé : refus reproductible, fixtures Windows.",
       "accepted_evidence": "NONE_ACCEPTED",
       "accepted_workflow_head_sha": null,
       "accepted_workflow_run_id": null,
@@ -492,18 +482,6 @@
       "accepted_operator_runtime": false
     },
     {
-      "id": "M32-084",
-      "track": "EVIDENCE_AND_TESTS",
-      "gate": "RUNTIME_NOT_ADMITTED",
-      "verification_target": "tools/test_m32_completion_master_checklist.py",
-      "next_proof": "TOCTOU, symlinks/reparse, WAL/SHM, ATTACH, processus concurrents, tampering, stale generation et crash.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
       "id": "M32-085",
       "track": "EVIDENCE_AND_TESTS",
       "gate": "RUNTIME_NOT_ADMITTED",
@@ -648,5 +626,5 @@
       "accepted_operator_runtime": false
     }
   ],
-  "reconciliation_date": "2026-12-23"
+  "reconciliation_date": "2026-12-24"
 }
