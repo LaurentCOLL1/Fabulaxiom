@@ -89,6 +89,14 @@ test("08 empty or unexpected asset type is refused before listening", () => {
   const root = fixture();
   fs.writeFileSync(path.join(root, "assets", "main.abcdef.js"), "");
   assert.throws(() => pinStaticBytes(root), /empty static resource/);
+  // Reject an oversized scratch file before reading its body.
+  const js = path.join(root, "assets", "main.abcdef.js");
+  fs.truncateSync(js, 64 * 1024 * 1024 + 1);
+  try {
+    assert.throws(() => pinStaticBytes(root), /static byte budget exceeded/);
+  } finally {
+    fs.truncateSync(js, 0);
+  }
   const second = fixture();
   fs.writeFileSync(path.join(second, "assets", "unknown.svg"), "no");
   assert.throws(() => pinStaticBytes(second), /unlisted static file/);

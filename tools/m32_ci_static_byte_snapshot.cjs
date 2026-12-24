@@ -15,7 +15,35 @@ function allowed(relative) {
     /^assets\/[A-Za-z0-9_.-]+\.(?:js|css)$/.test(relative);
 }
 
+// CI fixture limits on pinned input, not a process memory guarantee.
+const MAX_PINNED_BYTES = 64 * 1024 * 1024;
+const MAX_PINNED_FILES = 256;
+
+function readExact(file, stat) {
+  const fd = fs.openSync(file, "r");
+  try {
+    function verifySource() {
+      const current = fs.fstatSync(fd);
+      assert.ok(current.isFile() && current.size === stat.size &&
+        current.dev === stat.dev && current.ino === stat.ino &&
+        current.mtimeMs === stat.mtimeMs, "STOP: changed static source during snapshot");
+    }
+    verifySource();
+    const bytes = Buffer.alloc(stat.size);
+    for (let offset = 0; offset < bytes.length;) {
+      const count = fs.readSync(fd, bytes, offset, bytes.length - offset, offset);
+      assert.ok(count > 0, "STOP: truncated static resource");
+      offset += count;
+    }
+    verifySource();
+    return bytes;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 function pinStaticBytes(directory) {
+  let totalBytes = 0;
   const entries = new Map();
   const root = fs.realpathSync(directory);
   assert.ok(fs.statSync(root).isDirectory(), "STOP: no static asset directory");
@@ -33,8 +61,11 @@ function pinStaticBytes(directory) {
       const relative = path.relative(root, file).replaceAll("\\", "/");
       assert.ok(allowed(relative), "STOP: unlisted static file " + relative);
       assert.ok(!entries.has(relative), "STOP: duplicate static resource");
-      const bytes = fs.readFileSync(file);
-      assert.ok(bytes.length > 0, "STOP: empty static resource");
+      assert.ok(entries.size < MAX_PINNED_FILES, "STOP: too many static resources");
+      assert.ok(stat.size > 0, "STOP: empty static resource");
+      assert.ok(stat.size <= MAX_PINNED_BYTES - totalBytes, "STOP: static byte budget exceeded");
+      const bytes = readExact(file, stat);
+      totalBytes += bytes.length;
       // Verify content still corresponds to the file just inspected, before
       // pinning. No filesystem paths will be reopened by the HTTP handler.
       const after = fs.lstatSync(file);

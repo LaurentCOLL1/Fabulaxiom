@@ -19,6 +19,7 @@ from m32_081_closure_contract import qualification_081
 from m32_059_closure_contract import qualification_059
 from m32_061_closure_contract import qualification_061
 from m32_053_closure_contract import qualification_053
+from m32_052_closure_contract import qualification_052
 from m32_079_closure_contract import qualification_079
 from m32_060_closure_contract import qualification_060
 from m32_058_closure_contract import qualification_058
@@ -163,6 +164,9 @@ for task in ("M32-023", "M32-028"):
     observed = qualification_lifetime(CHECK, task, MATRIX)
     if observed is not None:
         WINDOWS_PROOFS[task] = observed
+observed = qualification_052(CHECK, MATRIX)
+if observed is not None:
+    WINDOWS_PROOFS["M32-052"] = observed
 SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | frozenset(WINDOWS_PROOFS)
 M32_018_PROOF = qualification_018(CHECK, MATRIX)
 if M32_018_PROOF is not None:
@@ -237,6 +241,15 @@ class TraceabilityAndScope(unittest.TestCase):
                     for key in (limit, "live_profile_verified", "runtime_admission",
                                 "writer_admission", "operator_acceptance"):
                         self.assertIs(refusal[key], False)
+                elif n == 52 and "M32-052" in WINDOWS_PROOFS:
+                    service = WINDOWS_PROOFS["M32-052"]
+                    self.assertEqual(index["M32-052"]["status"], "CLOSED_SCOPED")
+                    self.assertEqual(index["M32-052"]["gate"], "RUNTIME_NOT_ADMITTED")
+                    self.assertIs(service["disposable_only"], True)
+                    self.assertIs(service["fixture_gate_only"], True)
+                    for key in ("production_authority_proven", "live_profile_verified",
+                                "runtime_admission", "writer_admission", "operator_acceptance"):
+                        self.assertIs(service[key], False)
                 elif n == 10 and "M32-010" in WINDOWS_PROOFS:
                     owner = WINDOWS_PROOFS["M32-010"]
                     self.assertEqual(index["M32-010"]["status"], "CLOSED_SCOPED")
