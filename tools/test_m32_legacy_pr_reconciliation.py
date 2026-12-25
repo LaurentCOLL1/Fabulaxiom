@@ -183,7 +183,7 @@ class LegacyPRReconciliationTests(unittest.TestCase):
             expected_closed.add("M32-012")
         if qualification_011(self.checklist) is not None:
             expected_closed.add("M32-011")
-        for task in ("M32-010", "M32-021", "M32-084"):
+        for task in ("M32-009", "M32-010", "M32-021", "M32-084"):
             if qualification_windows(self.checklist, task) is not None:
                 expected_closed.add(task)
         for task in ("M32-024", "M32-029"):
@@ -1449,7 +1449,9 @@ class Pr215TerminalDispositionCandidate(unittest.TestCase):
             elif mutation == "initial_ci":
                 d["initial_registry_ci"]["head"] = "0"*40
             else:
-                next(r for r in m["rows"] if r["id"] == "M32-009")["status"] = "CLOSED_SCOPED"
+                # A scoped closure must also fail when its evidence is stripped.
+                next(r for r in m["rows"] if r["id"] == "M32-009").update(
+                    status="CLOSED_SCOPED", evidence="NONE_ACCEPTED")
             with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, "STOP M32-007 residual"):
                 self.guard_residual_mapping(d, m)
 

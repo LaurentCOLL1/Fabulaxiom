@@ -1,4 +1,4 @@
-"""M32-010 / M32-021 / M32-084. Independent, test-only Windows observations."""
+"""M32-009 / M32-010 / M32-021 / M32-084. Independent, test-only Windows observations."""
 import json
 from pathlib import Path
 import re
@@ -6,6 +6,50 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = ROOT / "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json"
 EXPECTED = json.loads(r'''{
+    "M32-009": {
+        "proof": {
+            "scope": "R1_HOSTED_NEW_FILE_PRINCIPAL_ONLY",
+            "date": "2026-12-25",
+            "workflow_date": "2026-12-25",
+            "workflow_event": "pull_request",
+            "sha": "cdae380f32690c726f93c2699204291d5e3a2f1f",
+            "run": 51839152667,
+            "job": 160265628943,
+            "step": 55,
+            "step_name": "Rust tests from lockfile",
+            "journal_comment": 8076552379,
+            "cases": [
+                {
+                    "topic": "hosted_new_file_owner",
+                    "step": 55,
+                    "name": "m32_p1_integrated_prefix_tests::m32_p1_prefix_fresh_claim_fileid_still_stops_before_sqlite",
+                    "path": "src-tauri/src/m32_p1_integrated_prefix_tests.rs",
+                    "blob": "24f651aff24e2f5b0a3162fb8e18545b5bbc0347"
+                }
+            ],
+            "observed_in_log": "ok",
+            "marker": "M32_009_HOSTED_NEW_FILE_DACL_R2_STOP_PASS",
+            "disposable_only": true,
+            "hosted_process_token": true,
+            "process_session_checked": true,
+            "integrity_sid_stable": true,
+            "protected_file_dacl_verified": true,
+            "existing_profile_refused_before_create": true,
+            "foreign_principal_cases_synthetic": true,
+            "cooperative_same_sid_only": true,
+            "hostile_same_sid_isolation_proven": false,
+            "live_profile_verified": false,
+            "operator_identity_proven": false,
+            "global_r1_proven": false,
+            "sqlite_openers": 0,
+            "writer_stop": true,
+            "writer_admission": false,
+            "runtime_admission": false,
+            "operator_acceptance": false
+        },
+        "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
+        "evidence": "R1_HOSTED_NEW_FILE_PRINCIPAL_ONLY EVENT=pull_request SHA=cdae380f32690c726f93c2699204291d5e3a2f1f RUN=#51839152667 JOB=#160265628943 STEP=55 SUCCESS NAMED_CASES=1 JOURNAL=#8076552379 NO_RUNTIME_ADMISSION"
+    },
     "M32-010": {
         "proof": {
             "scope": "R1_WINDOWS_FIXTURE_OWNER_DACL_AND_SESSION_REFUSALS_ONLY",
@@ -231,6 +275,11 @@ def qualification_windows(checklist, task, matrix=None):
          and block.count(expected["evidence"]) == 1
          and row["verification_target"] == observed["cases"][0]["path"], "scoped evidence")
     cases = list(observed["cases"])
+    if task == "M32-009":
+        need(all(token in block for token in (
+            cases[0]["blob"], observed["marker"], "NEW_ONLY", "EXISTING_PROFILE",
+            "SID", "session", "intégrité", "DACL protégée", "same-SID coopérative",
+            "R2 STOP avant SQLite", "R1 global NON PROVEN")), "missing hosted owner limits")
     if task == "M32-021":
         need(cases[0]["blob"] in block and "39 refus" in block
              and "Historique réel non authentifié" in block, "missing RAM provenance limits")
