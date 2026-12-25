@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=34e400a1d3d0a6ad7ae27139742712fbdeab1005 ; #548 MERGED CI #51670740384 PASS HEAD exact cab1ae715a3be5393c092959582afc4c16e6a5e3 · postmain #51769285973 PENDING_UNQUALIFIED · date=2026-12-25 · M32-052 QUALIFIED_SCOPED · 64/40 branche et main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=09c8e43b235cfe0ecba3a859281fa13535e1323c ; #549 MERGED CI #51770012505 PASS HEAD exact 76abaa4b8396143533c4832ec3a920ab0894676b · postmain #51788913271 PENDING_UNQUALIFIED · date=2026-12-25 · M32-021 scoped candidate · 65/39 branche, 64/40 main · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. Vérifier #548 postmain #51769285973 sur main exact puis #38 (relevé #8063314988). #547 postmain #51669945293 PASS #38 #8063300188. M32-052 qualifiée RAM. #160 CLOSED.
-2. M32-021/022 vérifier étapes 55 et 85 sur HEAD exact. Lignées fictives 3/6/7 et FileId inertes, SQL local 3 conformes et 39 refus. M32-009/068 ouvertes après #548, M32-091 CSP/racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. Vérifier #549 postmain #51788913271 sur main exact puis #38 (relevé #8066929011). #548 postmain #51769285973 PASS #38 #8066913844. M32-052 qualifiée RAM. #160 CLOSED.
+2. M32-021 candidate RAM 3/6/7, étape 85. M32-022 ouverte, journal chaud et WAL actif NON PROVEN. M32-068 vérifier réponse tardive P3b, étapes 35 et 55. M32-009/091 ouvertes. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité

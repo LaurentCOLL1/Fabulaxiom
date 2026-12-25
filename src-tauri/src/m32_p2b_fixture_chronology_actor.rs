@@ -230,12 +230,18 @@ struct EventPageQuery {
 // Carry the exact request with its page, never a generation or session token.
 #[derive(serde::Serialize)]
 struct EventPageReply {
+    // Public correlation number only. Generation checks stay with the owner.
+    request_id: u64,
     query: EventPageQuery,
     page: EventPage,
 }
 
 impl FixtureEventReader {
-    fn read(&self, query: EventPageQuery) -> Result<EventPageReply, ActorError> {
+    fn read(&self, request_id: u64, query: EventPageQuery) -> Result<EventPageReply, ActorError> {
+        // Match the exact positive integer range of the TypeScript caller.
+        if !(1..=9_007_199_254_740_991).contains(&request_id) {
+            return Err(ActorError::Domain(FixtureError::Stop("invalid request id")));
+        }
         let valid_id = |id: &str| {
             (1..=160).contains(&id.len())
                 && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
@@ -262,7 +268,7 @@ impl FixtureEventReader {
             }
             previous = Some(event.id.as_str());
         }
-        Ok(EventPageReply { query, page })
+        Ok(EventPageReply { request_id, query, page })
     }
 }
 
@@ -1080,13 +1086,17 @@ mod tests {
         let reader = owner.event_reader(universe);
         let pages = &spec["event_pages"];
         let decode = |key: &str| serde_json::from_value::<EventPageQuery>(pages[key].clone()).unwrap();
-        let first = reader.read(decode("first")).unwrap();
+        for invalid_id in [0_u64, 9_007_199_254_740_992] {
+            assert!(matches!(reader.read(invalid_id, decode("first")),
+                Err(ActorError::Domain(FixtureError::Stop("invalid request id")))));
+        }
+        let first = reader.read(1, decode("first")).unwrap();
         let replies = &spec["event_replies"];
         assert_eq!(serde_json::to_value(&first).unwrap(), replies["first"]);
         assert!(first.page.has_more);
         assert_eq!(first.page.events.len(), 1);
         assert_eq!(first.page.events[0].id, "fiction-event-a");
-        let next = reader.read(decode("next")).unwrap();
+        let next = reader.read(2, decode("next")).unwrap();
         assert_eq!(serde_json::to_value(&next).unwrap(), replies["next"]);
         assert!(!next.page.has_more);
         assert_eq!(next.page.events.len(), 1);
@@ -1096,12 +1106,12 @@ mod tests {
         for value in refused {
             // Reject either at decoding or at the bound reader, before enqueue.
             if let Ok(query) = serde_json::from_value::<EventPageQuery>(value.clone()) {
-                assert!(matches!(reader.read(query),
+                assert!(matches!(reader.read(3, query),
                     Err(ActorError::Domain(FixtureError::Stop("invalid event query")))));
             }
         }
         owner.renew_session().unwrap();
-        assert!(matches!(reader.read(decode("first")), Err(ActorError::StaleSession)));
+        assert!(matches!(reader.read(4, decode("first")), Err(ActorError::StaleSession)));
         let client = owner.client();
         let commands = spec["anchor_commands"].as_array().unwrap();
         assert_eq!(commands.len(), 3);

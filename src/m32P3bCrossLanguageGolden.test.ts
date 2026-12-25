@@ -82,10 +82,12 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
     for (const key of ["first", "next"] as const) {
       const pendingRead = session.requestEventPage(state, pages[key]);
       expect(pendingRead.query).toEqual(replies[key].query);
-      const page = pendingRead.receive(replies[key]);
+      const reply = replies[key];
+      expect(pendingRead.request_id).toBe(reply.request_id);
+      const page = pendingRead.receive(reply);
       expect(page).toEqual(replies[key].page);
       expect(page.events[0]).not.toBe(replies[key].page.events[0]);
-      expect(() => pendingRead.receive(replies[key])).toThrow(/périmée/);
+      expect(() => pendingRead.receive(reply)).toThrow(/périmée/);
     }
     const first = replies.first;
     const event = first.page.events[0]!;
@@ -97,14 +99,21 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
       { ...first, page: { ...first.page, events: [{ ...event, sql: "invented" }] } },
     ]) {
       const pendingRead = session.requestEventPage(state, pages.first);
-      expect(() => pendingRead.receive(invalid)).toThrow(/P3 fictif/);
+      expect(() => pendingRead.receive({ ...invalid, request_id: pendingRead.request_id }))
+        .toThrow(/P3 fictif/);
     }
     const repeated = session.requestEventPage(state, pages.next);
-    expect(() => repeated.receive({ ...replies.next, page: first.page })).toThrow(/hors ordre/);
+    expect(() => repeated.receive({ ...replies.next, request_id: repeated.request_id, page: first.page })).toThrow(/hors ordre/);
     const late = session.requestEventPage(state, pages.first);
     const reset = session.reset(state.draft.snapshot, state.draft.revisions);
+    const stale = { ...first, request_id: late.request_id };
+    const again = session.requestEventPage(reset, pages.first);
+    expect(again.query).toEqual(late.query);
+    expect(again.request_id).toBeGreaterThan(late.request_id);
+    expect(() => late.receive(stale)).toThrow(/périmée/);
+    // Misrouting the old reply to the new receiver must fail too.
+    expect(() => again.receive(stale)).toThrow(/Réponse périmée/);
     const pending = session.begin(reset);
-    expect(() => late.receive(first)).toThrow(/périmée/);
     session.reset(state.draft.snapshot, state.draft.revisions);
     expect(() => pending.prepareEventPage(pages.next)).toThrow(/périmée/);
     expect(state.commands_committed).toBe(0);

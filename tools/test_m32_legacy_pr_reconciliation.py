@@ -183,7 +183,7 @@ class LegacyPRReconciliationTests(unittest.TestCase):
             expected_closed.add("M32-012")
         if qualification_011(self.checklist) is not None:
             expected_closed.add("M32-011")
-        for task in ("M32-010", "M32-084"):
+        for task in ("M32-010", "M32-021", "M32-084"):
             if qualification_windows(self.checklist, task) is not None:
                 expected_closed.add(task)
         for task in ("M32-024", "M32-029"):
