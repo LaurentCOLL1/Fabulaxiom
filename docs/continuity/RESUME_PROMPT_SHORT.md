@@ -1,14 +1,14 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=867e343a44f27ed9586a05483a5b0cff32fc2eb8 ; #550 MERGED CI #51789659467 PASS HEAD exact 49218bda343bdd1698f4cb2fecd60ed100414d5b · postmain #51808246138 PENDING_UNQUALIFIED · date=2026-12-25 · M32-021 MERGED_PENDING_POSTMAIN · 65/39 branche, 65/39 main au registre, 64/40 qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=867e343a44f27ed9586a05483a5b0cff32fc2eb8 ; #550 MERGED CI #51789659467 PASS HEAD exact 49218bda343bdd1698f4cb2fecd60ed100414d5b · postmain #51808246138 PASS SHA exact main · date=2026-12-25 · M32-021 QUALIFIED_SCOPED · 65/39 branche, 65/39 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. Vérifier #550 postmain #51808246138 sur main exact puis #38 (relevé #8070086117). #549 postmain #51788913271 PASS #38 #8070071126. M32-052 qualifiée RAM. #160 CLOSED.
+1. #550 postmain #51808246138 PASS job #160166992795, #38 #8074563149. #551 DRAFT CI #51809306726 FAIL étape 31, compteurs corrigés. Vérifier la nouvelle CI HEAD. #160 CLOSED.
 2. M32-021 limitée RAM. M32-009 vérifier le propriétaire et la DACL du fichier neuf du runner à l’étape 55. M32-091 vérifier la sortie propre du serveur statique à l’étape 44. M32-022/068 ouvertes. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 

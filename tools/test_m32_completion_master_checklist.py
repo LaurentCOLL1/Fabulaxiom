@@ -705,7 +705,7 @@ def guard_lineage_candidate(entry, checklist):
         mark = "x" if closing else " "
         status = "SCOPED_CLOSURE_CANDIDATE" if closing else "OPEN_NOT_ACCEPTED"
         if closing and entry.get("current_phase") == HOSTED_PHASE:
-            status = "MERGED_PENDING_POSTMAIN"
+            status = "QUALIFIED_SCOPED"
         block = checklist.partition(f"- [{mark}] **M32-{task}**")[2].partition("\n- [")[0]
         if (entry.get(f"m32_{task}_status") != status
                 or not all(token in block for token in (*tokens, candidate["scope"],
@@ -802,6 +802,31 @@ def guard_r5_closure(entry, checklist):
 
 def guard_hosted(entry, checklist):
     expected = json.loads(r'''{
+    "m32_021_qualified_postmain": {
+        "sha": "867e343a44f27ed9586a05483a5b0cff32fc2eb8",
+        "run": 51808246138,
+        "job": 160166992795,
+        "step": 85,
+        "status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "journal": 8074563149,
+        "case": "m32_preopened_query_only_toy::m32_r5_intact_ram_database_requires_independent_profile_and_lineage",
+        "blob": "18a15e4f79fdde9f0ffe4243dd5b885e003ddf1c",
+        "real_history_authenticated": false,
+        "global_r5_proven": false
+    },
+    "m32_551_failed_head": {
+        "head": "19ff44ba31dc61f97fef790ad81042bfb57415d1",
+        "run": 51809306726,
+        "job": 160170339605,
+        "step": 31,
+        "status": "FAILURE",
+        "failed_test": "test_17_false_short_counter_or_source_outcome_refused",
+        "skipped_steps": [
+            44,
+            55
+        ],
+        "journal": 8074563149
+    },
     "m32_549_postmain_observation": {
         "sha": "09c8e43b235cfe0ecba3a859281fa13535e1323c",
         "run": 51788913271,
@@ -825,7 +850,7 @@ def guard_hosted(entry, checklist):
         "p3b_ts_suite_passed": 4,
         "individual_ts_title_logged": false,
         "ipc_added": false,
-        "postmain_at_checkpoint": "PENDING_UNQUALIFIED"
+        "postmain_at_checkpoint": "COMPLETED_SUCCESS_EXACT_MAIN"
     },
     "m32_009_hosted_candidate": {
         "scope": "R1_HOSTED_NEW_FILE_PRINCIPAL_ONLY",
@@ -857,6 +882,14 @@ def guard_hosted(entry, checklist):
     for key, value in expected.items():
         if json.dumps(entry.get(key), sort_keys=True) != json.dumps(value, sort_keys=True):
             raise ValueError("STOP hosted fixture evidence drift " + key)
+    attestation = expected["m32_021_qualified_postmain"]
+    failed = expected["m32_551_failed_head"]
+    lineage = checklist.partition("- [x] **M32-021**")[2].partition("\n- [")[0]
+    if (failed["run"] not in entry.get("prior_failed_ci_runs", [])
+            or not all(t in lineage for t in ("M32-021 QUALIFIED_SCOPED", attestation["sha"],
+                attestation["case"], attestation["blob"], f'postmain #{attestation["run"]} PASS',
+                f'job #{attestation["job"]}', f'#38 #{attestation["journal"]}'))):
+        raise ValueError("STOP M32-021 postmain evidence drift")
     owner = expected["m32_009_hosted_candidate"]
     drain = expected["m32_091_drain_candidate"]
     for task, tokens in (("009", (owner["scope"], owner["blob"], owner["test"],
@@ -867,14 +900,15 @@ def guard_hosted(entry, checklist):
         if (entry.get(f"m32_{task}_status") != "OPEN_NOT_ACCEPTED"
                 or not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED"))):
             raise ValueError("STOP premature admission M32-" + task)
-    parent = (550, "867e343a44f27ed9586a05483a5b0cff32fc2eb8", 51808246138, None, 160107797331, 8070086117)
+    parent = (550, "867e343a44f27ed9586a05483a5b0cff32fc2eb8", 51808246138, 160166992795, 160107797331, 8074563149)
     source = ("49218bda343bdd1698f4cb2fecd60ed100414d5b", 51789659467)
     markers = ("M32-052 QUALIFIED_SCOPED", "M32-009 ouverte", "M32-068 ouverte",
-               "M32-021 MERGED_PENDING_POSTMAIN", "M32-022 ouverte", "M32-025 ouverte",
+               "M32-021 QUALIFIED_SCOPED", "M32-022 ouverte", "M32-025 ouverte",
                "M32-091 ouverte", owner["scope"], "Historique réel non authentifié", drain["scope"],
                "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
-               "#8070071126", "#8070086117", "#160107797331", "#160105454984",
-               "PENDING_UNQUALIFIED", "NON PROVEN/STOP", "Aucune récupération")
+               "#8070071126", "#8074563149", "#160107797331", "#160105454984",
+               "postmain #51808246138 PASS", "#160166992795", "#51809306726 FAIL",
+               "NON PROVEN/STOP", "Aucune récupération")
     return parent, source, markers
 
 
@@ -891,9 +925,18 @@ def guard_dated_status(short, entry, leads, checklist):
     for path, lead in leads.items():
         if not lead.startswith(f"**{stamp} — "):
             raise ValueError("STOP checkpoint date drift " + path)
-    if f"{closed}/{104-closed}" not in line:
-        raise ValueError("STOP short count drift")
     phase = entry.get("current_phase")
+    # The first count belongs to the branch. A matching main count cannot
+    # stand in for it when both values happen to be identical.
+    counts_in_short = re.findall(r"(?<![\d/])(\d+/\d+)(?![\d/])", line)
+    branch_count = f"{closed}/{104-closed}"
+    if not counts_in_short or counts_in_short[0] != branch_count:
+        raise ValueError("STOP short count drift")
+    if phase == HOSTED_PHASE:
+        main_count = f"{entry.get('qualified_closed')}/{entry.get('qualified_open')}"
+        if (counts_in_short != [branch_count, main_count]
+                or f"· {branch_count} branche, {main_count} main qualifiées ·" not in line):
+            raise ValueError("STOP short count drift")
     scoped_phase = "SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
     if phase in (*REPLY_PHASES, SERVICE_PHASE, READER_PHASE, COMMAND_PHASE, LIFETIME_PHASE, "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED", "M32_010_084_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED",
                  "M32_010_R1_FIXTURE_CLAIM_REFUSAL_HEAD_CI_REQUIRED",
@@ -979,6 +1022,8 @@ def guard_dated_status(short, entry, leads, checklist):
                             qualified_counts = (61, 43)
                         elif phase in (READER_PHASE, SERVICE_PHASE, *REPLY_PHASES):
                             qualified_counts = (64, 40) if phase in LINEAGE_PHASES else (63, 41)
+                            if phase == HOSTED_PHASE:
+                                qualified_counts = (65, 39)
                         chain_status = "QUALIFIED_SCOPED"
                     elif provenance:
                         chain_status = "MERGED_PENDING_POSTMAIN"
@@ -1003,7 +1048,7 @@ def guard_dated_status(short, entry, leads, checklist):
                             closing_r5 = phase in R5_CLOSURE_PHASES
                             lineage_status = "SCOPED_CLOSURE_CANDIDATE" if closing_r5 else "OPEN_NOT_ACCEPTED"
                             if phase == HOSTED_PHASE:
-                                lineage_status = "MERGED_PENDING_POSTMAIN"
+                                lineage_status = "QUALIFIED_SCOPED"
                             lineage_mark = "x" if closing_r5 else " "
                             if (entry.get("m32_012_qualified_postmain") != {"sha":"ebe50c77604020e7a20f55c3d5e5145441bcf05b","run":51336083098,"job":158595232255,"status":"COMPLETED_SUCCESS_EXACT_MAIN","journal":7993766410}
                                     or entry.get("m32_021_status") != lineage_status
@@ -2654,7 +2699,10 @@ def guard_dated_status(short, entry, leads, checklist):
             raise ValueError("STOP postmain success without same SHA attestation")
     else:
         raise ValueError("STOP postmain status unrecognized")
-    if phase in (*REPLY_PHASES, SERVICE_PHASE, READER_PHASE, COMMAND_PHASE, LIFETIME_PHASE, "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED", "M32_010_084_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED",
+    if phase == HOSTED_PHASE:
+        if post_state != "COMPLETED_SUCCESS_EXACT_MAIN":
+            raise ValueError("STOP #550 postmain proof required")
+    elif phase in (*REPLY_PHASES, SERVICE_PHASE, READER_PHASE, COMMAND_PHASE, LIFETIME_PHASE, "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED", "M32_010_084_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED",
                  "M32_010_R1_FIXTURE_CLAIM_REFUSAL_HEAD_CI_REQUIRED",
                  "M32_022_R5_REFUSAL_WITHOUT_REPAIR_HEAD_CI_REQUIRED",
                  "M32_021_FICTIONAL_RAM_PROVENANCE_HEAD_CI_REQUIRED",
