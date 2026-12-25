@@ -59,22 +59,29 @@ async function stopFixtureServer() {
   let timeout;
   try {
     if (staticMode) {
-      // Only our direct static child has the private control channel.
-      // Closing it asks the child to drain HTTP and exit on its own.
+      // Keep reading the private channel until the child closes its end.
+      // Parent-side disconnect can leave ChildProcess 'close' pending after exit.
       assert.ok(server.connected && server.exitCode === null && server.signalCode === null,
         "STOP: static child already disconnected");
-      server.disconnect();
+      server.send({ type: "M32_CI_STATIC_DRAIN", nonce: staticNonce });
     } else if (server.exitCode === null && server.signalCode === null) {
       server.kill();
     }
     const result = await Promise.race([
       serverClosed,
       new Promise((_, reject) => {
-        timeout = setTimeout(() => reject(new Error("STOP: fixture child close unconfirmed")), 5000);
+        timeout = setTimeout(() => {
+          if (staticMode) {
+            console.error("M32_091_STATIC_CLOSE_TIMEOUT",
+              "drained=" + staticDrained, "exited=" + (server.exitCode !== null),
+              "connected=" + server.connected);
+          }
+          reject(new Error("STOP: fixture child close unconfirmed"));
+        }, 5000);
       }),
     ]);
     if (staticMode) {
-      assert.ok(result.code === 0 && result.signal === null && staticDrained,
+      assert.ok(result.code === 0 && result.signal === null && staticDrained && !server.connected,
         "STOP: missing clean static HTTP shutdown");
       console.log("M32_091_STATIC_HTTP_DRAIN_AND_EXIT_PASS");
     }

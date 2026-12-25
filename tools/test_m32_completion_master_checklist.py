@@ -814,6 +814,21 @@ def guard_hosted(entry, checklist):
         "real_history_authenticated": false,
         "global_r5_proven": false
     },
+    "m32_551_cleanup_failure": {
+        "head": "8d7983c2a7734095e11051607481bfdebeb04008",
+        "run": 51836596939,
+        "job": 160257470334,
+        "status": "FAILURE",
+        "step": 44,
+        "phase": "cleanup",
+        "checklist_tests_passed": 24,
+        "chromium_per_mode": 119,
+        "static_drain_and_exit_pass": false,
+        "rust_step_55": "SKIPPED",
+        "driver": "c5f27b464ec4205a6cdc112ffc15336279e4877d",
+        "server": "c2c46d625dc10935e9700a7ba9802a55680121fb",
+        "journal": 8074992071
+    },
     "m32_551_failed_head": {
         "head": "19ff44ba31dc61f97fef790ad81042bfb57415d1",
         "run": 51809306726,
@@ -867,8 +882,8 @@ def guard_hosted(entry, checklist):
     },
     "m32_091_drain_candidate": {
         "scope": "STATIC_CI_HTTP_GRACEFUL_SHUTDOWN_ONLY",
-        "driver": "c5f27b464ec4205a6cdc112ffc15336279e4877d",
-        "server": "c2c46d625dc10935e9700a7ba9802a55680121fb",
+        "driver": "74fdce7dba3beb247a47caf0d49485185d777771",
+        "server": "9671de9645489b3e26f6123623a614bee19b3cd4",
         "marker": "M32_091_STATIC_HTTP_DRAIN_AND_EXIT_PASS",
         "step": 44,
         "timeout_ms": 5000,
@@ -876,7 +891,11 @@ def guard_hosted(entry, checklist):
         "signal_allowed": false,
         "real_launch_authorized": false,
         "runtime_stability_proven": false,
-        "new_standalone_tests": 0
+        "new_standalone_tests": 0,
+        "shutdown_request": "M32_CI_STATIC_DRAIN",
+        "disconnect_owner": "STATIC_CHILD",
+        "isolated_node_reproduction": "24.24.0",
+        "windows_proven": false
     }
 }''')
     for key, value in expected.items():
@@ -884,6 +903,9 @@ def guard_hosted(entry, checklist):
             raise ValueError("STOP hosted fixture evidence drift " + key)
     attestation = expected["m32_021_qualified_postmain"]
     failed = expected["m32_551_failed_head"]
+    cleanup = expected["m32_551_cleanup_failure"]
+    if cleanup["run"] not in entry.get("prior_failed_ci_runs", []):
+        raise ValueError("STOP missing static cleanup failure")
     lineage = checklist.partition("- [x] **M32-021**")[2].partition("\n- [")[0]
     if (failed["run"] not in entry.get("prior_failed_ci_runs", [])
             or not all(t in lineage for t in ("M32-021 QUALIFIED_SCOPED", attestation["sha"],
@@ -895,7 +917,8 @@ def guard_hosted(entry, checklist):
     for task, tokens in (("009", (owner["scope"], owner["blob"], owner["test"],
                                   owner["marker"], "R2 STOP avant SQLite")),
                          ("091", (drain["scope"], drain["driver"], drain["server"],
-                                  drain["marker"], "Aucun lancement Tauri"))):
+                                  drain["marker"], drain["shutdown_request"],
+                                  f'#{cleanup["run"]} FAIL', "Aucun lancement Tauri"))):
         block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
         if (entry.get(f"m32_{task}_status") != "OPEN_NOT_ACCEPTED"
                 or not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED"))):
@@ -908,6 +931,7 @@ def guard_hosted(entry, checklist):
                "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
                "#8070071126", "#8074563149", "#160107797331", "#160105454984",
                "postmain #51808246138 PASS", "#160166992795", "#51809306726 FAIL",
+               f'#{cleanup["run"]} FAIL', f'#{cleanup["journal"]}',
                "NON PROVEN/STOP", "Aucune récupération")
     return parent, source, markers
 

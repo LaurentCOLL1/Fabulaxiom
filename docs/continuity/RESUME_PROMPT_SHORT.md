@@ -8,7 +8,7 @@ Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #550 postmain #51808246138 PASS job #160166992795, #38 #8074563149. #551 DRAFT CI #51809306726 FAIL étape 31, compteurs corrigés. Vérifier la nouvelle CI HEAD. #160 CLOSED.
+1. #550 postmain #51808246138 PASS job #160166992795, #38 #8074563149. #551 DRAFT CI #51809306726 FAIL étape 31, corrigée. #51836596939 FAIL nettoyage étape 44, #38 #8074992071. Vérifier la nouvelle CI HEAD. #160 CLOSED.
 2. M32-021 limitée RAM. M32-009 vérifier le propriétaire et la DACL du fichier neuf du runner à l’étape 55. M32-091 vérifier la sortie propre du serveur statique à l’étape 44. M32-022/068 ouvertes. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
