@@ -53,19 +53,35 @@ const server = spawn(
 server.on("error", () => { failures++; });
 // Consume the private pipe without logging raw Vite or child output.
 server.stderr.resume();
-const serverClosed = new Promise(resolve => server.once("close", resolve));
+const serverClosed = new Promise(resolve =>
+  server.once("close", (code, signal) => resolve({ code, signal })));
 async function stopFixtureServer() {
-  if (server.exitCode === null && server.signalCode === null) server.kill();
   let timeout;
   try {
-    await Promise.race([
+    if (staticMode) {
+      // Only our direct static child has the private control channel.
+      // Closing it asks the child to drain HTTP and exit on its own.
+      assert.ok(server.connected && server.exitCode === null && server.signalCode === null,
+        "STOP: static child already disconnected");
+      server.disconnect();
+    } else if (server.exitCode === null && server.signalCode === null) {
+      server.kill();
+    }
+    const result = await Promise.race([
       serverClosed,
       new Promise((_, reject) => {
         timeout = setTimeout(() => reject(new Error("STOP: fixture child close unconfirmed")), 5000);
       }),
     ]);
+    if (staticMode) {
+      assert.ok(result.code === 0 && result.signal === null && staticDrained,
+        "STOP: missing clean static HTTP shutdown");
+      console.log("M32_091_STATIC_HTTP_DRAIN_AND_EXIT_PASS");
+    }
   } finally {
     clearTimeout(timeout);
+    // Last-resort cleanup of this child only. A timeout still fails the run.
+    if (server.exitCode === null && server.signalCode === null) server.kill();
   }
 }
 const ownedReady = staticMode ? createOwnedReadyGate(server.pid, staticNonce) : null;
@@ -73,6 +89,7 @@ if (staticMode) server.on("message", msg => ownedReady.observe(msg));
 // The fixture-only child logs its RAM pinning marker. Pipe it through the
 // Chromium CI driver so acceptance never relies on hidden subprocess output.
 let staticPinMarkerSeen = false;
+let staticDrained = false;
 let staticPinOutput = "";
 server.stdout.on("data", chunk => {
   if (!staticMode) return;
@@ -80,6 +97,7 @@ server.stdout.on("data", chunk => {
   if (staticPinOutput.includes("M32_CI_STATIC_BYTES_PINNED_PASS")) {
     staticPinMarkerSeen = true;
   }
+  if (staticPinOutput.includes("M32_091_STATIC_HTTP_DRAINED")) staticDrained = true;
   if (staticPinOutput.length > 16000) staticPinOutput = staticPinOutput.slice(-8000);
 });
 

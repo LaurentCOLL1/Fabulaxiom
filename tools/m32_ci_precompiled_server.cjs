@@ -112,6 +112,17 @@ const server = http.createServer((req, res) => {
   res.end(req.method === "HEAD" ? undefined : resource.body);
 });
 server.on("error", error => { console.error("M32_STATIC_SERVER_FAIL", error.code); process.exitCode = 1; });
+// Private CI child only. The parent closes the channel after closing
+// Chromium. Drain outstanding responses before reporting completion.
+process.once("disconnect", () => {
+  server.close(error => {
+    if (error || server.listening) {
+      process.exitCode = 1;
+      return;
+    }
+    console.log("M32_091_STATIC_HTTP_DRAINED");
+  });
+});
 server.listen(14279, "127.0.0.1", () => {
   process.send({
     type: "M32_CI_STATIC_LISTENING", host: "127.0.0.1",
