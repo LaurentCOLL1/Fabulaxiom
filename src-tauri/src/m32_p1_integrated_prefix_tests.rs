@@ -275,12 +275,160 @@ fn check_new_principal(caller: FixturePrincipal) -> Result<(), Refusal> {
     Ok(())
 }
 
+// M32-009: separate observation on the hosted Windows worker. No token,
+// SID, descriptor or pathname is logged. Only CREATE_NEW receives a DACL.
+// No existing object is updated, and no SQLite connection is created.
+mod hosted_owner {
+    use super::*;
+    use std::os::windows::io::{FromRawHandle, OwnedHandle};
+
+    const TOKEN_QUERY: u32 = 8;
+    const TOKEN_USER: u32 = 1;
+    const TOKEN_SESSION_ID: u32 = 12;
+    const TOKEN_INTEGRITY_LEVEL: u32 = 25;
+    const FILE_ALL_ACCESS: u32 = 0x001f01ff;
+
+    #[repr(C)]
+    struct SecurityAttributes {
+        length: u32,
+        descriptor: *mut c_void,
+        inherit_handle: i32,
+    }
+
+    #[repr(C)]
+    #[derive(Default)]
+    struct AclSize { count: u32, used: u32, free: u32 }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetCurrentProcess() -> *mut c_void;
+        fn ProcessIdToSessionId(pid: u32, session: *mut u32) -> i32;
+        fn CreateFileW(name: *const u16, access: u32, share: u32,
+            attributes: *mut SecurityAttributes, disposition: u32, flags: u32,
+            template: *mut c_void) -> *mut c_void;
+    }
+
+    #[link(name = "advapi32")]
+    unsafe extern "system" {
+        fn OpenProcessToken(process: *mut c_void, access: u32, token: *mut *mut c_void) -> i32;
+        fn GetTokenInformation(token: *mut c_void, kind: u32, data: *mut c_void,
+            capacity: u32, length: *mut u32) -> i32;
+        fn ConvertSidToStringSidW(sid: *mut c_void, text: *mut *mut u16) -> i32;
+        fn GetSecurityInfo(handle: *mut c_void, kind: u32, fields: u32,
+            owner: *mut *mut c_void, group: *mut *mut c_void, dacl: *mut *mut c_void,
+            sacl: *mut *mut c_void, descriptor: *mut *mut c_void) -> u32;
+        fn GetSecurityDescriptorControl(sd: *mut c_void, control: *mut u16, revision: *mut u32) -> i32;
+        fn GetAclInformation(acl: *mut c_void, data: *mut c_void, len: u32, kind: u32) -> i32;
+        fn GetAce(acl: *mut c_void, index: u32, ace: *mut *mut c_void) -> i32;
+    }
+
+    // Only Windows-owned, valid SID pointers, with the backing buffer alive.
+    unsafe fn sid_text(sid: *mut c_void) -> String {
+        assert!(!sid.is_null());
+        let mut text = ptr::null_mut();
+        assert_ne!(unsafe { ConvertSidToStringSidW(sid, &mut text) }, 0);
+        let _owned = LocalBuffer(text.cast());
+        let len = unsafe { lstrlenW(text) };
+        assert!((1..=256).contains(&len));
+        String::from_utf16(unsafe { std::slice::from_raw_parts(text, len as usize) })
+            .expect("invalid Windows SID encoding")
+    }
+
+    fn token_sid(token: &OwnedHandle, kind: u32) -> String {
+        assert!(matches!(kind, TOKEN_USER | TOKEN_INTEGRITY_LEVEL));
+        // Both structures begin with SID_AND_ATTRIBUTES. A bounded aligned
+        // buffer holds that structure and its SID until conversion is complete.
+        let mut storage = [0_usize; 128];
+        let mut len = 0;
+        let capacity = std::mem::size_of_val(&storage) as u32;
+        assert_ne!(unsafe { GetTokenInformation(token.as_raw_handle(), kind,
+            storage.as_mut_ptr().cast(), capacity, &mut len) }, 0);
+        assert!(len >= std::mem::size_of::<usize>() as u32 && len <= capacity);
+        unsafe { sid_text(storage.as_ptr().cast::<*mut c_void>().read()) }
+    }
+
+    #[derive(PartialEq, Eq)]
+    pub(super) struct Principal { user: String, session: u32, integrity: String }
+
+    impl Principal {
+        pub(super) fn current() -> Self {
+            let mut raw = ptr::null_mut();
+            assert_ne!(unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut raw) }, 0);
+            let token = unsafe { OwnedHandle::from_raw_handle(raw) };
+            let mut session = 0_u32;
+            let mut length = 0;
+            assert_ne!(unsafe { GetTokenInformation(token.as_raw_handle(), TOKEN_SESSION_ID,
+                ptr::addr_of_mut!(session).cast(), 4, &mut length) }, 0);
+            assert_eq!(length, 4);
+            let mut process_session = 0;
+            assert_ne!(unsafe { ProcessIdToSessionId(process::id(), &mut process_session) }, 0);
+            assert!(session == process_session);
+            let integrity = token_sid(&token, TOKEN_INTEGRITY_LEVEL);
+            assert!(integrity.starts_with("S-1-16-"));
+            Self { user: token_sid(&token, TOKEN_USER), session, integrity }
+        }
+
+        pub(super) fn create(&self, root: &Disposable) -> File {
+            let sddl = format!("O:{}D:P(A;;FA;;;{})", self.user, self.user);
+            let input: Vec<u16> = sddl.encode_utf16().chain(Some(0)).collect();
+            let mut raw = ptr::null_mut();
+            assert_ne!(unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                input.as_ptr(), 1, &mut raw, ptr::null_mut()) }, 0);
+            let sd = LocalBuffer(raw);
+            let mut attributes = SecurityAttributes {
+                length: std::mem::size_of::<SecurityAttributes>() as u32,
+                descriptor: sd.0, inherit_handle: 0,
+            };
+            let name: Vec<u16> = root.main().as_os_str().encode_wide().chain(Some(0)).collect();
+            // GENERIC_READ | GENERIC_WRITE, no sharing, CREATE_NEW, NORMAL.
+            let handle = unsafe { CreateFileW(name.as_ptr(), 0xc0000000, 0,
+                &mut attributes, 1, 0x80, ptr::null_mut()) };
+            assert!(handle as isize != -1 && !handle.is_null(), "fixture CREATE_NEW failed");
+            let file = unsafe { File::from_raw_handle(handle) };
+            self.verify(&file);
+            file
+        }
+
+        pub(super) fn verify(&self, file: &File) {
+            assert!(self == &Self::current(), "process principal changed");
+            let (mut owner, mut acl, mut raw) = (ptr::null_mut(), ptr::null_mut(), ptr::null_mut());
+            // SE_FILE_OBJECT. All returned sub-pointers borrow the descriptor.
+            assert_eq!(unsafe { GetSecurityInfo(file.as_raw_handle(), 1, OWNER_INFO | DACL_INFO,
+                &mut owner, ptr::null_mut(), &mut acl, ptr::null_mut(), &mut raw) }, 0);
+            let sd = LocalBuffer(raw);
+            assert!(!acl.is_null() && unsafe { sid_text(owner) } == self.user);
+            let (mut control, mut revision) = (0_u16, 0_u32);
+            assert_ne!(unsafe { GetSecurityDescriptorControl(sd.0, &mut control, &mut revision) }, 0);
+            assert_eq!(control & 0x1004, 0x1004, "DACL must be present and protected");
+            let mut info = AclSize::default();
+            assert_ne!(unsafe { GetAclInformation(acl, ptr::addr_of_mut!(info).cast(),
+                std::mem::size_of::<AclSize>() as u32, 2) }, 0);
+            assert_eq!(info.count, 1);
+            let mut ace = ptr::null_mut();
+            assert_ne!(unsafe { GetAce(acl, 0, &mut ace) }, 0);
+            // ACCESS_ALLOWED_ACE: 4-byte header, 4-byte mask, then inline SID.
+            let bytes = ace.cast::<u8>();
+            assert!(!bytes.is_null());
+            unsafe {
+                assert_eq!(bytes.read(), 0);
+                assert_eq!(bytes.add(1).read(), 0);
+                let size = bytes.add(2).cast::<u16>().read_unaligned();
+                assert!(size >= 16 && u32::from(size) + 8 <= info.used);
+                assert_eq!(16 + usize::from(bytes.add(9).read()) * 4, usize::from(size));
+                assert_eq!(bytes.add(4).cast::<u32>().read_unaligned(), FILE_ALL_ACCESS);
+                assert!(sid_text(bytes.add(8).cast()) == self.user);
+            }
+        }
+    }
+}
+
 // Keep the original file and borrowed mutex together for the entire check.
 // Success advances only to the next refusal, never to an SQLite opener.
 struct NewFixtureOwner<'a> {
     root: &'a Disposable,
     mutex: &'a ClaimedMutex,
     creator: std::thread::ThreadId,
+    hosted: Option<hosted_owner::Principal>,
     file: File,
     identity: Identity,
 }
@@ -291,9 +439,20 @@ impl<'a> NewFixtureOwner<'a> {
     {
         check_new_principal(caller)?;
         check_fixture_claim(root, mutex, descriptor)?;
-        let file = root.new_main(); // CREATE_NEW, no adoption of an existing profile
+        let hosted = if std::env::var_os("GITHUB_ACTIONS").is_some() {
+            assert!(std::env::var("GITHUB_ACTIONS").as_deref() == Ok("true"));
+            assert!(std::env::var("RUNNER_OS").as_deref() == Ok("Windows"));
+            assert!(std::env::var("RUNNER_ENVIRONMENT").as_deref() == Ok("github-hosted"));
+            Some(hosted_owner::Principal::current())
+        } else {
+            None // local runs exercise the original invented model only
+        };
+        let file = match &hosted {
+            Some(principal) => principal.create(root),
+            None => root.new_main(),
+        };
         let identity = file_id(&file).expect("native FILE_ID_INFO on created fixture main");
-        Ok(Self { root, mutex, creator: std::thread::current().id(), file, identity })
+        Ok(Self { root, mutex, creator: std::thread::current().id(), hosted, file, identity })
     }
 
     fn next_gate(&self, caller: FixturePrincipal, descriptor: &str) -> Refusal {
@@ -302,6 +461,7 @@ impl<'a> NewFixtureOwner<'a> {
         if let Err(reason) = check_fixture_claim(self.root, self.mutex, descriptor) {
             return reason;
         }
+        if let Some(principal) = &self.hosted { principal.verify(&self.file); }
         next_gate_after_observation(self.root, self.mutex.held, &self.file, self.identity)
     }
 }
@@ -321,6 +481,9 @@ fn m32_p1_prefix_fresh_claim_fileid_still_stops_before_sqlite() {
     let owner = NewFixtureOwner::create(&root, &mutex, valid, &descriptor).unwrap();
     assert_eq!(observed_prefix(&root, mutex.held, &owner.file, owner.identity), Ok(()));
     assert_eq!(owner.next_gate(valid, &descriptor), Refusal::R2AncestorsNotPinned);
+    if owner.hosted.is_some() {
+        writeln!(io::stdout().lock(), "M32_009_HOSTED_NEW_FILE_DACL_R2_STOP_PASS").unwrap();
+    }
     for (caller, refusal) in [
         (existing, Refusal::ExistingProfileDenied),
         (FixturePrincipal { sid: OTHER_OWNER, ..valid }, Refusal::ForeignOwner),

@@ -112,6 +112,31 @@ const server = http.createServer((req, res) => {
   res.end(req.method === "HEAD" ? undefined : resource.body);
 });
 server.on("error", error => { console.error("M32_STATIC_SERVER_FAIL", error.code); process.exitCode = 1; });
+// This direct child owns the final disconnect. The parent needs the
+// channel EOF as well as process exit and closed output pipes.
+let draining = false;
+process.once("disconnect", () => {
+  // A lost parent is cleanup only, never evidence of a requested drain.
+  if (!draining) {
+    process.exitCode = 1;
+    server.close();
+  }
+});
+process.once("message", message => {
+  const requested = message && typeof message === "object" && !Array.isArray(message)
+    && Object.keys(message).sort().join(",") === "nonce,type"
+    && message.type === "M32_CI_STATIC_DRAIN"
+    && message.nonce === process.env.M32_CI_READY_NONCE;
+  draining = true;
+  server.close(error => {
+    if (!requested || error || server.listening || !process.connected) {
+      process.exitCode = 1;
+    } else {
+      console.log("M32_091_STATIC_HTTP_DRAINED");
+    }
+    if (process.connected) process.disconnect();
+  });
+});
 server.listen(14279, "127.0.0.1", () => {
   process.send({
     type: "M32_CI_STATIC_LISTENING", host: "127.0.0.1",
