@@ -349,11 +349,23 @@ fn m32_p1_r2_pinned_chain_refuses_unexpected_sidecar_without_editing_it() {
     let journal_bytes = [0x5a_u8; 1024];
     let truncated_wal = b"incomplete-wal";
     fs::write(&journal, journal_bytes).unwrap();
+    // Matching bytes alone would miss replacement with a different object.
+    // Keep the original file objects alive across both refusal decisions.
+    let journal_handle = File::open(&journal).unwrap();
+    let journal_id = file_id(&journal_handle).unwrap();
+    assert_ne!(journal_id, expected);
     assert_eq!(boundary(&root, &claim, &pins, expected), Err(Refusal::UnknownSidecar));
+    assert_eq!(file_id(&File::open(&journal).unwrap()), Ok(journal_id));
     assert_eq!(fs::read(&journal).unwrap(), journal_bytes.as_slice());
     fs::write(&wal, truncated_wal).unwrap();
+    let wal_handle = File::open(&wal).unwrap();
+    let wal_id = file_id(&wal_handle).unwrap();
+    assert_ne!(wal_id, expected);
+    assert_ne!(wal_id, journal_id);
     assert_eq!(stop_after_bound_fixture_prefix(&root, &claim, &pins, expected),
         Refusal::UnknownSidecar);
+    assert_eq!(file_id(&File::open(&wal).unwrap()), Ok(wal_id));
+    assert_eq!(file_id(&File::open(&journal).unwrap()), Ok(journal_id));
     assert_eq!(fs::read(&wal).unwrap(), truncated_wal.as_slice());
     assert_eq!(fs::read(&journal).unwrap(), journal_bytes.as_slice());
     assert_eq!(fs::read(root.main()).unwrap(), b"fictional-main-only");
