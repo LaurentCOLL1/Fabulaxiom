@@ -31,6 +31,19 @@ fn inspect_fictional_ram_source(source: &Connection, version: i64) -> Result<Fic
     if !FICTIONAL_VERSIONS.contains(&version) {
         return Err(Error::InvalidQuery);
     }
+    inspect_ram_lineage(source, version)
+}
+
+// M1.5 used schema version 3. Only the R5 synthetic audit may request
+// this prefix. The ordinary fictional reader remains limited to 6 and 7.
+#[cfg(test)]
+const R5_LINEAGES: [i64; 3] = [3, 6, 7];
+
+#[cfg(test)]
+fn inspect_ram_lineage(source: &Connection, version: i64) -> Result<FictionalReading> {
+    if !R5_LINEAGES.contains(&version) {
+        return Err(Error::InvalidQuery);
+    }
     let query_only: i64 = source.query_row("PRAGMA query_only", [], |r| r.get(0))?;
     if query_only != 1 {
         return Err(Error::InvalidQuery);
@@ -99,6 +112,14 @@ impl<'a> PreopenedFictionalReader<'a> {
 #[cfg(test)]
 fn imagined_connection(version: i64) -> Result<Connection> {
     if !FICTIONAL_VERSIONS.contains(&version) {
+        return Err(Error::InvalidQuery);
+    }
+    build_ram_lineage(version)
+}
+
+#[cfg(test)]
+fn build_ram_lineage(version: i64) -> Result<Connection> {
+    if !R5_LINEAGES.contains(&version) {
         return Err(Error::InvalidQuery);
     }
     let source = Connection::open_in_memory()?;
@@ -177,9 +198,11 @@ fn toy_07_update_and_drop_rejected_by_query_only() -> Result<()> {
 
 #[cfg(test)]
 fn imagined_r5_connection(version: i64) -> Result<Connection> {
-    let db = imagined_connection(version)?;
+    let db = build_ram_lineage(version)?;
     db.execute_batch(
         "PRAGMA query_only=OFF;
+         CREATE TABLE app_metadata(key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+         INSERT INTO app_metadata VALUES ('schema_owner','fictional-fabulaxiom');
          CREATE TABLE imaginary_origin(
             owner TEXT NOT NULL, profile TEXT NOT NULL, database_id TEXT PRIMARY KEY NOT NULL,
             event_id INTEGER NOT NULL REFERENCES imaginary_events(id));
@@ -197,6 +220,8 @@ struct R5ReadState {
     schema_version: i64,
     user_version: i64,
     query_only: i64,
+    temp_schema_version: i64,
+    read_uncommitted: i64,
     migrations: Vec<(i64, String)>,
     schemas: Vec<String>,
 }
@@ -207,6 +232,8 @@ fn r5_read_state(db: &Connection) -> Result<R5ReadState> {
         .prepare("SELECT version, name FROM main.schema_migrations ORDER BY version")?
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<Result<Vec<_>>>()?;
+    // Materialize the TEMP schema before recording the list of schemas.
+    let temp_schema_version = db.query_row("PRAGMA temp.schema_version", [], |r| r.get(0))?;
     let schemas = db
         .prepare("PRAGMA database_list")?
         .query_map([], |r| r.get(1))?
@@ -216,6 +243,8 @@ fn r5_read_state(db: &Connection) -> Result<R5ReadState> {
         schema_version: db.query_row("PRAGMA main.schema_version", [], |r| r.get(0))?,
         user_version: db.query_row("PRAGMA main.user_version", [], |r| r.get(0))?,
         query_only: db.query_row("PRAGMA query_only", [], |r| r.get(0))?,
+        temp_schema_version,
+        read_uncommitted: db.query_row("PRAGMA read_uncommitted", [], |r| r.get(0))?,
         migrations,
         schemas,
     })
@@ -239,6 +268,25 @@ fn toy_08_unexpected_attached_ram_schema_stops() -> Result<()> {
     assert!(!c.is_autocommit());
     assert_eq!(r5_read_state(&c)?, initial);
     c.execute_batch("ROLLBACK;")?;
+
+    c.execute_batch("PRAGMA read_uncommitted=ON;")?;
+    let dirty = r5_read_state(&c)?;
+    assert!(matches!(inspect(6, "db-A"), Err(Error::InvalidQuery)));
+    assert_eq!(r5_read_state(&c)?, dirty);
+    assert_eq!(c.query_row("PRAGMA read_uncommitted", [], |r| r.get::<_, i64>(0))?, 1);
+    c.execute_batch("PRAGMA read_uncommitted=OFF;")?;
+
+    // A shadow returning exactly the right rows still invalidates admission.
+    c.execute_batch("PRAGMA query_only=OFF;
+        CREATE TEMP VIEW schema_migrations AS SELECT * FROM main.schema_migrations;
+        PRAGMA query_only=ON;")?;
+    let shadowed = r5_read_state(&c)?;
+    assert!(matches!(inspect(6, "db-A"), Err(Error::InvalidQuery)));
+    assert_eq!(r5_read_state(&c)?, shadowed);
+    assert_eq!(c.query_row("SELECT count(*) FROM temp.schema_migrations", [],
+        |r| r.get::<_, i64>(0))?, 6);
+    c.execute_batch("PRAGMA query_only=OFF; DROP VIEW temp.schema_migrations; PRAGMA query_only=ON;")?;
+    assert_eq!(inspect(6, "db-A")?.version, 6);
 
     c.execute_batch("ATTACH DATABASE ':memory:' AS extra;")?;
     let attached = r5_read_state(&c)?;
@@ -697,6 +745,46 @@ const RAM_LINEAGE: [&str; 7] = [
     "fictional-chronology-extension",
 ];
 
+// This allow-list is deliberately exact for the tiny RAM schema. Do not
+// resolve an application object before ruling out views and TEMP shadows.
+// Matching DDL alone does not authenticate a source or a durable history.
+#[cfg(test)]
+fn r5_schema_matches(db: &Connection) -> Result<bool> {
+    let query_only: i64 = db.query_row("PRAGMA query_only", [], |r| r.get(0))?;
+    let dirty: i64 = db.query_row("PRAGMA read_uncommitted", [], |r| r.get(0))?;
+    let user_version: i64 = db.query_row("PRAGMA main.user_version", [], |r| r.get(0))?;
+    if query_only != 1 || dirty != 0 || user_version != 0 {
+        return Ok(false);
+    }
+    let shadow: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM temp.sqlite_schema)", [], |r| r.get(0),
+    )?;
+    if shadow {
+        return Ok(false);
+    }
+    let mut statement = db.prepare(
+        "SELECT type, name, sql FROM main.sqlite_schema
+         WHERE name NOT GLOB 'sqlite_*' ORDER BY name",
+    )?;
+    let mut rows = statement.query([])?;
+    for (name, ddl) in [
+        ("app_metadata", "CREATE TABLE app_metadata(key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)"),
+        ("imaginary_events", "CREATE TABLE imaginary_events(id INTEGER PRIMARY KEY, description TEXT NOT NULL)"),
+        ("imaginary_origin", "CREATE TABLE imaginary_origin(
+            owner TEXT NOT NULL, profile TEXT NOT NULL, database_id TEXT PRIMARY KEY NOT NULL,
+            event_id INTEGER NOT NULL REFERENCES imaginary_events(id))"),
+        ("schema_migrations", "CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, name TEXT NOT NULL)"),
+    ] {
+        let Some(row) = rows.next()? else { return Ok(false); };
+        if row.get::<_, String>(0)? != "table" || row.get::<_, String>(1)? != name
+            || row.get::<_, String>(2)? != ddl
+        {
+            return Ok(false);
+        }
+    }
+    Ok(rows.next()?.is_none())
+}
+
 #[cfg(test)]
 fn inspect_r5_fixture(
     source: &Connection,
@@ -708,11 +796,13 @@ fn inspect_r5_fixture(
     if !source.is_autocommit() {
         return Err(Error::InvalidQuery);
     }
-    let reading = inspect_fictional_ram_source(source, version)?;
+    if !R5_LINEAGES.contains(&version) || !r5_schema_matches(source)? {
+        return Err(Error::InvalidQuery);
+    }
+    let reading = inspect_ram_lineage(source, version)?;
     let fk: i64 = source.query_row("PRAGMA foreign_keys", [], |r| r.get(0))?;
     let journal: String = source.query_row("PRAGMA main.journal_mode", [], |r| r.get(0))?;
-    let temp_objects: i64 = source.query_row("SELECT count(*) FROM temp.sqlite_schema", [], |r| r.get(0))?;
-    if fk != 1 || journal != "memory" || temp_objects != 0 {
+    if fk != 1 || journal != "memory" {
         return Err(Error::InvalidQuery);
     }
 
@@ -725,7 +815,10 @@ fn inspect_r5_fixture(
         return Err(Error::InvalidQuery);
     }
     let bound: bool = source.query_row(
-        "SELECT (SELECT count(*) FROM main.imaginary_origin) = 1
+        "SELECT (SELECT count(*) FROM main.app_metadata) = 1
+            AND EXISTS (SELECT 1 FROM main.app_metadata
+                        WHERE key='schema_owner' AND value='fictional-fabulaxiom')
+            AND (SELECT count(*) FROM main.imaginary_origin) = 1
             AND EXISTS (SELECT 1 FROM main.imaginary_origin AS o
                         JOIN main.imaginary_events AS e ON e.id = o.event_id
                         WHERE o.owner = 'fictional-owner' AND o.profile = ?1
@@ -743,9 +836,19 @@ fn inspect_r5_fixture(
 
 #[test]
 fn m32_r5_intact_ram_database_requires_independent_profile_and_lineage() -> Result<()> {
-    for version in FICTIONAL_VERSIONS {
+    for version in R5_LINEAGES {
         for (case, mutation) in [
             ("baseline", ""),
+            ("schema owner", "UPDATE app_metadata SET value='other';"),
+            ("ambiguous version", "PRAGMA user_version=9;"),
+            ("migration view", "ALTER TABLE schema_migrations RENAME TO stored_migrations;
+                CREATE VIEW schema_migrations AS SELECT * FROM stored_migrations;"),
+            ("origin without key", "ALTER TABLE imaginary_origin RENAME TO old_origin;
+                CREATE TABLE imaginary_origin(
+                    owner TEXT NOT NULL, profile TEXT NOT NULL, database_id TEXT NOT NULL,
+                    event_id INTEGER NOT NULL REFERENCES imaginary_events(id));
+                INSERT INTO imaginary_origin SELECT * FROM old_origin;
+                DROP TABLE old_origin;"),
             ("owner", "UPDATE imaginary_origin SET owner='other';"),
             ("profile", "UPDATE imaginary_origin SET profile='other';"),
             ("database id", "UPDATE imaginary_origin SET database_id='other';"),
@@ -773,14 +876,17 @@ fn m32_r5_intact_ram_database_requires_independent_profile_and_lineage() -> Resu
             db.execute_batch("PRAGMA query_only=ON;")?;
             let integrity: String = db.query_row("PRAGMA main.integrity_check", [], |r| r.get(0))?;
             assert_eq!(integrity, "ok", "{case} at {version}");
-            let before = total_changes(&db)?;
+            if version == 3 && case == "baseline" {
+                assert!(PreopenedFictionalReader::new(&db, 3).is_err());
+            }
+            let before = r5_read_state(&db)?;
             let result = inspect_r5_fixture(&db, version, "profile-A", "db-A", 1);
             if case == "baseline" {
                 assert_eq!(result?.version, version);
             } else {
                 assert!(matches!(result, Err(Error::InvalidQuery)), "{case} at {version}");
             }
-            assert_eq!(total_changes(&db)?, before, "{case} at {version}");
+            assert_eq!(r5_read_state(&db)?, before, "{case} at {version}");
         }
     }
     Ok(())
