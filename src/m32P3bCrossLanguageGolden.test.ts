@@ -78,7 +78,33 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
       expect(prepared).toEqual(valid);
       expect(prepared).not.toBe(valid);
     }
-    const pending = session.begin(state);
+    const replies = fixture.event_replies;
+    for (const key of ["first", "next"] as const) {
+      const pendingRead = session.requestEventPage(state, pages[key]);
+      expect(pendingRead.query).toEqual(replies[key].query);
+      const page = pendingRead.receive(replies[key]);
+      expect(page).toEqual(replies[key].page);
+      expect(page.events[0]).not.toBe(replies[key].page.events[0]);
+      expect(() => pendingRead.receive(replies[key])).toThrow(/périmée/);
+    }
+    const first = replies.first;
+    const event = first.page.events[0]!;
+    for (const invalid of [
+      replies.next, { ...first, path: "invented" },
+      { ...first, page: { ...first.page, events: [event, event] } },
+      { ...first, page: { ...first.page, events: [] } },
+      { ...first, page: { ...first.page, events: [{ ...event, name: "x".repeat(161) }] } },
+      { ...first, page: { ...first.page, events: [{ ...event, sql: "invented" }] } },
+    ]) {
+      const pendingRead = session.requestEventPage(state, pages.first);
+      expect(() => pendingRead.receive(invalid)).toThrow(/P3 fictif/);
+    }
+    const repeated = session.requestEventPage(state, pages.next);
+    expect(() => repeated.receive({ ...replies.next, page: first.page })).toThrow(/hors ordre/);
+    const late = session.requestEventPage(state, pages.first);
+    const reset = session.reset(state.draft.snapshot, state.draft.revisions);
+    const pending = session.begin(reset);
+    expect(() => late.receive(first)).toThrow(/périmée/);
     session.reset(state.draft.snapshot, state.draft.revisions);
     expect(() => pending.prepareEventPage(pages.next)).toThrow(/périmée/);
     expect(state.commands_committed).toBe(0);

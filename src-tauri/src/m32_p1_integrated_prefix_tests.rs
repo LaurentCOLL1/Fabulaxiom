@@ -189,6 +189,7 @@ enum Refusal {
     R2AncestorsNotPinned, R4MappingNotProven, R5SchemaUnverified,
     R7PredecessorUnknown,
     ForeignProfile, SessionNameCollision, ForeignOwner, UnexpectedDacl,
+    ExistingProfileDenied, ForeignSession, UnexpectedIntegrity, ForeignThread,
 }
 
 fn safe_path(root: &Disposable, path: &Path) -> bool {
@@ -243,17 +244,95 @@ fn restart_without_durable_predecessor_evidence() -> Refusal {
     Refusal::R7PredecessorUnknown
 }
 
+// M32-009: cooperative same-SID model only. The identity, session and mandatory
+// integrity RID are invented inputs. No account lookup or ACL modification.
+// A hostile equal-SID process is outside this model. Local mutex uniqueness
+// alone cannot establish identity or exclude another Windows session.
+#[derive(Clone, Copy)]
+enum ProfileScope { NewOnly, ExistingProfile }
+
+#[derive(Clone, Copy)]
+struct FixturePrincipal {
+    sid: &'static str,
+    session: u32,
+    integrity_rid: u32,
+    scope: ProfileScope,
+}
+
+const NEW_FIXTURE_PRINCIPAL: FixturePrincipal = FixturePrincipal {
+    sid: FIXTURE_OWNER, session: 17, integrity_rid: 0x2000, scope: ProfileScope::NewOnly,
+};
+
+fn check_new_principal(caller: FixturePrincipal) -> Result<(), Refusal> {
+    if matches!(caller.scope, ProfileScope::ExistingProfile) {
+        return Err(Refusal::ExistingProfileDenied);
+    }
+    if caller.sid != NEW_FIXTURE_PRINCIPAL.sid { return Err(Refusal::ForeignOwner); }
+    if caller.session != NEW_FIXTURE_PRINCIPAL.session { return Err(Refusal::ForeignSession); }
+    if caller.integrity_rid != NEW_FIXTURE_PRINCIPAL.integrity_rid {
+        return Err(Refusal::UnexpectedIntegrity);
+    }
+    Ok(())
+}
+
+// Keep the original file and borrowed mutex together for the entire check.
+// Success advances only to the next refusal, never to an SQLite opener.
+struct NewFixtureOwner<'a> {
+    root: &'a Disposable,
+    mutex: &'a ClaimedMutex,
+    creator: std::thread::ThreadId,
+    file: File,
+    identity: Identity,
+}
+
+impl<'a> NewFixtureOwner<'a> {
+    fn create(root: &'a Disposable, mutex: &'a ClaimedMutex,
+        caller: FixturePrincipal, descriptor: &str) -> Result<Self, Refusal>
+    {
+        check_new_principal(caller)?;
+        check_fixture_claim(root, mutex, descriptor)?;
+        let file = root.new_main(); // CREATE_NEW, no adoption of an existing profile
+        let identity = file_id(&file).expect("native FILE_ID_INFO on created fixture main");
+        Ok(Self { root, mutex, creator: std::thread::current().id(), file, identity })
+    }
+
+    fn next_gate(&self, caller: FixturePrincipal, descriptor: &str) -> Refusal {
+        if let Err(reason) = check_new_principal(caller) { return reason; }
+        if std::thread::current().id() != self.creator { return Refusal::ForeignThread; }
+        if let Err(reason) = check_fixture_claim(self.root, self.mutex, descriptor) {
+            return reason;
+        }
+        next_gate_after_observation(self.root, self.mutex.held, &self.file, self.identity)
+    }
+}
+
 #[test]
 fn m32_p1_prefix_fresh_claim_fileid_still_stops_before_sqlite() {
     let root = Disposable::new();
-    let file = root.new_main();
-    let id = file_id(&file).expect("native FILE_ID_INFO on created fixture main");
     let (mut mutex, existed) = ClaimedMutex::fresh(&root.mutex_name());
     assert!(!existed);
     assert_eq!(mutex.claim(), Ok(WAIT_OBJECT_0));
-    assert_eq!(observed_prefix(&root, mutex.held, &file, id), Ok(()));
-    assert_eq!(next_gate_after_observation(&root, mutex.held, &file, id),
-        Refusal::R2AncestorsNotPinned);
+    let descriptor = fixture_sddl(FIXTURE_OWNER, FIXTURE_OWNER, "");
+    let valid = NEW_FIXTURE_PRINCIPAL;
+    let existing = FixturePrincipal { scope: ProfileScope::ExistingProfile, ..valid };
+    assert!(matches!(NewFixtureOwner::create(&root, &mutex, existing, &descriptor),
+        Err(Refusal::ExistingProfileDenied)));
+    assert!(!root.main().try_exists().unwrap());
+    let owner = NewFixtureOwner::create(&root, &mutex, valid, &descriptor).unwrap();
+    assert_eq!(observed_prefix(&root, mutex.held, &owner.file, owner.identity), Ok(()));
+    assert_eq!(owner.next_gate(valid, &descriptor), Refusal::R2AncestorsNotPinned);
+    for (caller, refusal) in [
+        (existing, Refusal::ExistingProfileDenied),
+        (FixturePrincipal { sid: OTHER_OWNER, ..valid }, Refusal::ForeignOwner),
+        (FixturePrincipal { session: 18, ..valid }, Refusal::ForeignSession),
+        (FixturePrincipal { integrity_rid: 0x1000, ..valid }, Refusal::UnexpectedIntegrity),
+        (FixturePrincipal { integrity_rid: 0x3000, ..valid }, Refusal::UnexpectedIntegrity),
+    ] {
+        assert_eq!(owner.next_gate(caller, &descriptor), refusal);
+    }
+    let foreign_dacl = fixture_sddl(FIXTURE_OWNER, OTHER_OWNER, "");
+    assert_eq!(owner.next_gate(valid, &foreign_dacl), Refusal::UnexpectedDacl);
+    assert_eq!(owner.next_gate(valid, &descriptor), Refusal::R2AncestorsNotPinned);
     assert_eq!(restart_without_durable_predecessor_evidence(), Refusal::R7PredecessorUnknown);
 }
 
