@@ -152,7 +152,7 @@ M32_011_PROOF = qualification_011(CHECK, MATRIX)
 if M32_011_PROOF is not None:
     SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-011"}
 WINDOWS_PROOFS = {}
-for task in ("M32-010", "M32-084"):
+for task in ("M32-010", "M32-021", "M32-084"):
     observed = qualification_windows(CHECK, task, MATRIX)
     if observed is not None:
         WINDOWS_PROOFS[task] = observed
@@ -250,6 +250,18 @@ class TraceabilityAndScope(unittest.TestCase):
                     for key in ("production_authority_proven", "live_profile_verified",
                                 "runtime_admission", "writer_admission", "operator_acceptance"):
                         self.assertIs(service[key], False)
+                elif n == 21 and "M32-021" in WINDOWS_PROOFS:
+                    lineage = WINDOWS_PROOFS["M32-021"]
+                    self.assertEqual(index["M32-021"]["status"], "CLOSED_SCOPED")
+                    self.assertEqual(index["M32-021"]["gate"], "REQUIRES_INDEPENDENT_R1_G2_PROOFS")
+                    self.assertIs(lineage["disposable_only"], True)
+                    self.assertEqual(lineage["fictional_versions"], [3, 6, 7])
+                    self.assertEqual(lineage["ordinary_reader_versions"], [6, 7])
+                    self.assertEqual(lineage["refused_despite_integrity_ok"], 39)
+                    for key in ("real_history_authenticated", "live_profile_verified",
+                                "durable_identity_proven", "real_journal_proven", "global_r5_proven",
+                                "runtime_admission", "writer_admission", "operator_acceptance"):
+                        self.assertIs(lineage[key], False)
                 elif n == 10 and "M32-010" in WINDOWS_PROOFS:
                     owner = WINDOWS_PROOFS["M32-010"]
                     self.assertEqual(index["M32-010"]["status"], "CLOSED_SCOPED")

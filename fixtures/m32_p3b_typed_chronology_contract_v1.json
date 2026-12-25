@@ -93,6 +93,7 @@
   },
   "event_replies": {
     "first": {
+      "request_id": 1,
       "query": {
         "kind": "list_events",
         "universe_id": "fiction-one",
@@ -110,6 +111,7 @@
       }
     },
     "next": {
+      "request_id": 2,
       "query": {
         "kind": "list_events",
         "universe_id": "fiction-one",

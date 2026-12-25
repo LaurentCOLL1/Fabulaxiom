@@ -1,4 +1,4 @@
-"""M32-010 / M32-084. Independent, test-only Windows observations."""
+"""M32-010 / M32-021 / M32-084. Independent, test-only Windows observations."""
 import json
 from pathlib import Path
 import re
@@ -40,6 +40,69 @@ EXPECTED = json.loads(r'''{
         },
         "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
         "evidence": "R1_WINDOWS_FIXTURE_OWNER_DACL_AND_SESSION_REFUSALS_ONLY EVENT=pull_request SHA=11256b731f1b717310d0e5b0259767f64d98d3ea RUN=#51462103879 JOB=#159029769552 STEP=55 SUCCESS NAMED_CASES=1 JOURNAL=#8022201595 NO_RUNTIME_ADMISSION"
+    },
+    "M32-021": {
+        "proof": {
+            "scope": "R5_PROFILE_AND_NAMED_LINEAGE_REFUSALS_SYNTHETIC_RAM_ONLY",
+            "date": "2026-12-25",
+            "workflow_date": "2026-12-25",
+            "workflow_event": "pull_request",
+            "sha": "76abaa4b8396143533c4832ec3a920ab0894676b",
+            "run": 51770012505,
+            "job": 160044852879,
+            "step": 85,
+            "step_name": "M3.2 TEST-ONLY borrowed nonmigrating query-only RAM owner 13 Rust cases",
+            "journal_comment": 8066929011,
+            "cases": [
+                {
+                    "topic": "ram_lineage",
+                    "step": 85,
+                    "name": "m32_preopened_query_only_toy::m32_r5_intact_ram_database_requires_independent_profile_and_lineage",
+                    "path": "src-tauri/src/m32_preopened_query_only_toy.rs",
+                    "blob": "18a15e4f79fdde9f0ffe4243dd5b885e003ddf1c"
+                }
+            ],
+            "observed_in_log": "ok",
+            "fictional_versions": [
+                3,
+                6,
+                7
+            ],
+            "ordinary_reader_versions": [
+                6,
+                7
+            ],
+            "scenario_labels_from_source": [
+                "baseline",
+                "schema owner",
+                "ambiguous version",
+                "migration view",
+                "origin without key",
+                "owner",
+                "profile",
+                "database id",
+                "event key",
+                "lineage",
+                "missing step",
+                "orphan",
+                "foreign keys disabled",
+                "unknown journal"
+            ],
+            "controls": 3,
+            "refused_despite_integrity_ok": 39,
+            "individually_logged_scenarios": false,
+            "disposable_only": true,
+            "live_profile_verified": false,
+            "real_history_authenticated": false,
+            "durable_identity_proven": false,
+            "real_journal_proven": false,
+            "global_r5_proven": false,
+            "writer_admission": false,
+            "runtime_admission": false,
+            "operator_acceptance": false
+        },
+        "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
+        "evidence": "R5_PROFILE_AND_NAMED_LINEAGE_REFUSALS_SYNTHETIC_RAM_ONLY EVENT=pull_request SHA=76abaa4b8396143533c4832ec3a920ab0894676b RUN=#51770012505 JOB=#160044852879 STEP=85 SUCCESS NAMED_CASES=1 JOURNAL=#8066929011 NO_RUNTIME_ADMISSION"
     },
     "M32-084": {
         "proof": {
@@ -168,6 +231,9 @@ def qualification_windows(checklist, task, matrix=None):
          and block.count(expected["evidence"]) == 1
          and row["verification_target"] == observed["cases"][0]["path"], "scoped evidence")
     cases = list(observed["cases"])
+    if task == "M32-021":
+        need(cases[0]["blob"] in block and "39 refus" in block
+             and "Historique réel non authentifié" in block, "missing RAM provenance limits")
     if task == "M32-084":
         supplement = observed["corroborating_pr_541"]
         cases.append(supplement["rights_case"])

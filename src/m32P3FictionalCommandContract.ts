@@ -120,11 +120,16 @@ export type P3EventPage = Readonly<{
   has_more: boolean;
 }>;
 
-// Only accept a reply to the captured query. No session key is serialized.
-// The local reservation also rejects delivery after reset, timeout or reuse.
-function eventPageReply(state: P3State, expected: P3EventPageQuery, value: unknown): P3EventPage {
-  requireFields(value, ["query", "page"]);
-  const reply = value as { query: unknown; page: unknown };
+// Correlation only, never authority. Do not recycle numbers across resets
+// or panels in this JS module. No session credential crosses the boundary.
+let lastPageRequest = 0;
+function eventPageReply(
+  state: P3State, expected: P3EventPageQuery, requestId: number, value: unknown,
+): P3EventPage {
+  requireFields(value, ["request_id", "query", "page"]);
+  const reply = value as { request_id: unknown; query: unknown; page: unknown };
+  if (reply.request_id !== requestId)
+    return refuse("Réponse périmée ou destinée à une autre demande.");
   const echo = eventPageQuery(state, reply.query);
   if (echo.universe_id !== expected.universe_id || echo.after_id !== expected.after_id ||
       echo.limit !== expected.limit)
@@ -317,12 +322,15 @@ export function createP3Session(initial: P3State, now = () => performance.now())
         check();
         const query = Object.freeze(eventPageQuery(expected, input));
         check();
+        if (lastPageRequest >= Number.MAX_SAFE_INTEGER)
+          return refuse("Numéros de demande épuisés.");
+        const request_id = ++lastPageRequest;
         return {
-          query, cancel,
+          request_id, query, cancel,
           receive(value: unknown): P3EventPage {
             try {
               check();
-              const page = eventPageReply(expected, query, value);
+              const page = eventPageReply(expected, query, request_id, value);
               check();
               return page;
             } finally {
