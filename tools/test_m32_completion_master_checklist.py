@@ -247,7 +247,9 @@ OWNER_PHASE = "M32_009_SCOPED_CLOSURE_091_DRAIN_OBSERVED_HEAD_CI_REQUIRED"
 WIRE_PHASE = "M32_068_JSON_091_STATIC_RESOURCES_HEAD_CI_REQUIRED"
 VITE_PHASE = "M32_091_VITE_NONLOCAL_HOST_REFUSAL_HEAD_CI_REQUIRED"
 RAW_PHASE = "M32_068_TAURI_RAW_EVENT_FIXTURE_SYNC_554_HEAD_CI_REQUIRED"
-QUALIFIED_OWNER_PHASES = (VITE_PHASE, RAW_PHASE)
+ASYNC_PHASE = "M32_068_ASYNC_BINARY_EVENT_READ_FIXTURE_HEAD_CI_REQUIRED"
+RAW_PHASES = (RAW_PHASE, ASYNC_PHASE)
+QUALIFIED_OWNER_PHASES = (VITE_PHASE, *RAW_PHASES)
 WIRE_PHASES = (WIRE_PHASE, *QUALIFIED_OWNER_PHASES)
 OWNER_PHASES = (OWNER_PHASE, *WIRE_PHASES)
 HOSTED_PHASES = (HOSTED_PHASE, *OWNER_PHASES)
@@ -1175,7 +1177,7 @@ def guard_vite_host(entry, checklist):
         block = checklist.partition(f"- [{mark}] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in tokens):
             raise ValueError("STOP Vite or owner scope M32-" + task)
-    if entry.get("current_phase") == RAW_PHASE:
+    if entry.get("current_phase") in RAW_PHASES:
         return guard_synced_raw_events(entry, checklist, veto)
     parent = (553, "c2afe65d89195aa5327673b011da343716847922", 51916379084, None, 160474149878, 8087763408)
     source = ("e07357561c7caa5db0a99718b1d2933610312ed8", 51904113173)
@@ -1278,6 +1280,8 @@ def guard_synced_raw_events(entry, checklist, veto):
         block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
             raise ValueError("STOP synced evidence missing M32-" + task)
+    if entry.get("current_phase") == ASYNC_PHASE:
+        return guard_async_event_read(entry, checklist, raw)
     parent = (554, "397f91e292d3381d58691f08e1209e1a930c3dec", 51934962763, None, vite["job"], 8090845810)
     source = (vite["head"], vite["run"])
     markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
@@ -1289,6 +1293,113 @@ def guard_synced_raw_events(entry, checklist, veto):
                "#51916379084 PASS", "#8088594572", "#160529415574", "#8090845810",
                "#51922070390 PASS avant synchronisation", "#160531471563",
                "#51934962763 PENDING_UNQUALIFIED", "#160572313607", "NON PROVEN/STOP")
+    return parent, source, markers
+
+
+def guard_async_event_read(entry, checklist, raw):
+    expected = json.loads(r'''{
+    "m32_554_postmain_observation": {
+        "sha": "397f91e292d3381d58691f08e1209e1a930c3dec",
+        "run": 51934962763,
+        "job": 160572313607,
+        "steps": [
+            69,
+            70
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "journal": 8092026377,
+        "wildcard_refused": true,
+        "security_preflight": "STOP"
+    },
+    "m32_555_synced_observation": {
+        "head": "68fc325ddca3bba32e384fc1ba64d0ff743dda44",
+        "run": 51935325290,
+        "job": 160573436428,
+        "steps": [
+            35,
+            44,
+            55,
+            69,
+            70
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "p3b_ts_suite_passed": 4,
+        "individual_ts_title_logged": false,
+        "p3b_rust_case_passed": true,
+        "ipc_invoked": false,
+        "chromium_per_mode": 119,
+        "postmain_at_checkpoint": "PENDING_UNQUALIFIED",
+        "observed_postmain_job": 160595034320
+    },
+    "m32_555_postmain_observation": {
+        "sha": "876c71c8b89f555ab14f0bb627c3fe83e280a14b",
+        "run": 51942196506,
+        "job": 160595034320,
+        "steps": [
+            35,
+            55,
+            69,
+            70
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "journal": 8103524767,
+        "p3b_ts_suite_passed": 4,
+        "individual_ts_title_logged": false,
+        "p3b_rust_case_passed": true,
+        "ipc_invoked": false,
+        "security_preflight": "STOP"
+    },
+    "m32_068_async_candidate": {
+        "scope": "P3B_ASYNC_BINARY_EVENT_READER_FIXTURE_ONLY",
+        "contract": "127a7205525c36cb0c132a9c60c6027072e9ac55",
+        "verification": "6493b214eda2f1f2b434f7fb2daeb0b0e54cff21",
+        "step": 35,
+        "budget_ms": 5000,
+        "read_only": true,
+        "signal_serialized": false,
+        "ipc_invoked": false,
+        "runtime_admission": false,
+        "new_standalone_tests": 0
+    },
+    "parallel_pr556": {
+        "branch_content_included": false,
+        "failed_run": 51942821253,
+        "failed_job": 160597040850,
+        "failed_step": 41,
+        "head": "c71ca4100ca73f5acb5eb6754566a64d8a98561b",
+        "run": 52010150500,
+        "job": 160810386387,
+        "at_checkpoint": "PENDING_UNQUALIFIED",
+        "journal": 8103524767
+    }
+}''')
+    for key, value in expected.items():
+        if json.dumps(entry.get(key), sort_keys=True) != json.dumps(value, sort_keys=True):
+            raise ValueError("STOP async reader evidence drift " + key)
+    reader = expected["m32_068_async_candidate"]
+    synced = expected["m32_555_synced_observation"]
+    post = expected["m32_555_postmain_observation"]
+    if expected["parallel_pr556"]["failed_run"] not in entry.get("prior_failed_ci_runs", []):
+        raise ValueError("STOP missing parallel branch failure")
+    for task, tokens in (("068", (synced["head"], "#51935325290 PASS", "#160573436428",
+                                  reader["scope"], reader["contract"], reader["verification"],
+                                  "5 000 ms", "Aucun IPC writer", post["sha"], "#51942196506 PASS",
+                                  "#160595034320", "#8103524767")),
+                         ("091", ("#51934962763 PASS", "M32_SECURITY_PREFLIGHT_STOP",
+                                  "#51942821253", "#52010150500 PENDING_UNQUALIFIED"))):
+        block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
+        if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
+            raise ValueError("STOP async reader scope M32-" + task)
+    parent = (555, post["sha"], post["run"], post["job"], synced["job"], post["journal"])
+    source = (synced["head"], synced["run"])
+    markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-068 ouverte", raw["scope"], reader["scope"], "Aucune liaison Tauri", "Aucun IPC writer",
+               "M32-091 ouverte", "#52010150500 PENDING_UNQUALIFIED", "M32_SECURITY_PREFLIGHT_STOP",
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "M32-022 ouverte",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
+               "#51934962763 PASS", "#160572313607", "#160573436428", "#8103524767",
+               "#51942196506 PASS", "#160595034320", "NON PROVEN/STOP")
     return parent, source, markers
 
 
@@ -3081,9 +3192,9 @@ def guard_dated_status(short, entry, leads, checklist):
             raise ValueError("STOP postmain success without same SHA attestation")
     else:
         raise ValueError("STOP postmain status unrecognized")
-    if phase == HOSTED_PHASE:
+    if phase in (HOSTED_PHASE, ASYNC_PHASE):
         if post_state != "COMPLETED_SUCCESS_EXACT_MAIN":
-            raise ValueError("STOP #550 postmain proof required")
+            raise ValueError("STOP exact parent postmain proof required")
     elif phase in (*REPLY_PHASES, SERVICE_PHASE, READER_PHASE, COMMAND_PHASE, LIFETIME_PHASE, "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED", "M32_010_084_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED",
                  "M32_010_R1_FIXTURE_CLAIM_REFUSAL_HEAD_CI_REQUIRED",
                  "M32_022_R5_REFUSAL_WITHOUT_REPAIR_HEAD_CI_REQUIRED",

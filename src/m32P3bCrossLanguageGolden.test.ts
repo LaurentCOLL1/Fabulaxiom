@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import fixture from "../fixtures/m32_p3b_typed_chronology_contract_v1.json";
 import type { M32ChronologyProjection } from "./M32ChronologyPreview";
 import type { FictionalRevision } from "./m32FictionalManualChronology";
@@ -58,7 +58,7 @@ function applyGolden() {
   return state;
 }
 describe("P3b shared fixture-only contract in TypeScript", () => {
-  it("01 verifies source identity marker and refuses production claims", () => {
+  it("01 verifies source identity marker and refuses production claims", async () => {
     expect(fixture.contract_version).toBe(1);
     expect(fixture.data_origin).toBe("fictional_cross_language_test_only");
     expect(fixture.fixture_name).toBe("invented_isolated_chronology_v1");
@@ -137,6 +137,46 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
     const pending = session.begin(reset);
     session.reset(state.draft.snapshot, state.draft.revisions);
     expect(() => pending.prepareEventPage(pages.next)).toThrow(/périmée/);
+    // The local reader can stall or reply after its reservation is revoked.
+    const asyncSession = createP3Session(state);
+    const respond = (bytes: Uint8Array) => {
+      const request = JSON.parse(new TextDecoder().decode(bytes));
+      expect(request).toEqual({ request_id: expect.any(Number), query: pages.first });
+      return new TextEncoder().encode(JSON.stringify({
+        ...first, request_id: request.request_id,
+      })).buffer;
+    };
+    await expect(asyncSession.readEventPage(state, pages.first, async () => {
+      throw Error("INVENTED_PRIVATE_DIAGNOSTIC");
+    })).rejects.toThrow(/^P3 fictif : Lecture fictive indisponible\.$/);
+    let release!: () => void;
+    let oldSignal!: AbortSignal;
+    const delayed = asyncSession.readEventPage(state, pages.first, (bytes, signal) => {
+      oldSignal = signal;
+      return new Promise<ArrayBuffer>(resolve => { release = () => resolve(respond(bytes)); });
+    });
+    expect(() => asyncSession.begin(state)).toThrow(/occupé/);
+    const reopened = asyncSession.reset(state.draft.snapshot, state.draft.revisions);
+    const fresh = asyncSession.readEventPage(reopened, pages.first, async bytes => respond(bytes));
+    await expect(delayed).rejects.toThrow(/Lecture annulée/);
+    expect(oldSignal.aborted).toBe(true);
+    release();
+    await expect(fresh).resolves.toEqual(first.page);
+    const stalled = () => new Promise<ArrayBuffer>(() => {});
+    vi.useFakeTimers();
+    try {
+      const timed = asyncSession.readEventPage(reopened, pages.first, stalled);
+      const expiry = expect(timed).rejects.toThrow(/Délai de lecture dépassé/);
+      await vi.advanceTimersByTimeAsync(5000);
+      await expiry;
+      expect(vi.getTimerCount()).toBe(0);
+      const closing = asyncSession.readEventPage(reopened, pages.first, stalled);
+      asyncSession.close(reopened);
+      await expect(closing).rejects.toThrow(/Lecture annulée/);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(state.commands_committed).toBe(0);
     expect(state.draft.audit).toHaveLength(0);
     expect(fixture.negative_cases).toEqual([
