@@ -247,7 +247,9 @@ OWNER_PHASE = "M32_009_SCOPED_CLOSURE_091_DRAIN_OBSERVED_HEAD_CI_REQUIRED"
 WIRE_PHASE = "M32_068_JSON_091_STATIC_RESOURCES_HEAD_CI_REQUIRED"
 VITE_PHASE = "M32_091_VITE_NONLOCAL_HOST_REFUSAL_HEAD_CI_REQUIRED"
 RAW_PHASE = "M32_068_TAURI_RAW_EVENT_FIXTURE_SYNC_554_HEAD_CI_REQUIRED"
-QUALIFIED_OWNER_PHASES = (VITE_PHASE, RAW_PHASE)
+LAB_PHASE = "M32_091_NORMAL_LAB_ROUTE_REFUSAL_AND_CI_CONNECT_NONE_HEAD_CI_REQUIRED"
+RAW_PHASES = (RAW_PHASE, LAB_PHASE)
+QUALIFIED_OWNER_PHASES = (VITE_PHASE, *RAW_PHASES)
 WIRE_PHASES = (WIRE_PHASE, *QUALIFIED_OWNER_PHASES)
 OWNER_PHASES = (OWNER_PHASE, *WIRE_PHASES)
 HOSTED_PHASES = (HOSTED_PHASE, *OWNER_PHASES)
@@ -1175,7 +1177,7 @@ def guard_vite_host(entry, checklist):
         block = checklist.partition(f"- [{mark}] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in tokens):
             raise ValueError("STOP Vite or owner scope M32-" + task)
-    if entry.get("current_phase") == RAW_PHASE:
+    if entry.get("current_phase") in RAW_PHASES:
         return guard_synced_raw_events(entry, checklist, veto)
     parent = (553, "c2afe65d89195aa5327673b011da343716847922", 51916379084, None, 160474149878, 8087763408)
     source = ("e07357561c7caa5db0a99718b1d2933610312ed8", 51904113173)
@@ -1278,6 +1280,8 @@ def guard_synced_raw_events(entry, checklist, veto):
         block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
             raise ValueError("STOP synced evidence missing M32-" + task)
+    if entry.get("current_phase") == LAB_PHASE:
+        return guard_lab_isolation(entry, checklist, raw)
     parent = (554, "397f91e292d3381d58691f08e1209e1a930c3dec", 51934962763, None, vite["job"], 8090845810)
     source = (vite["head"], vite["run"])
     markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
@@ -1289,6 +1293,89 @@ def guard_synced_raw_events(entry, checklist, veto):
                "#51916379084 PASS", "#8088594572", "#160529415574", "#8090845810",
                "#51922070390 PASS avant synchronisation", "#160531471563",
                "#51934962763 PENDING_UNQUALIFIED", "#160572313607", "NON PROVEN/STOP")
+    return parent, source, markers
+
+
+def guard_lab_isolation(entry, checklist, raw):
+    expected = json.loads(r'''{
+    "m32_554_postmain_observation": {
+        "sha": "397f91e292d3381d58691f08e1209e1a930c3dec",
+        "run": 51934962763,
+        "job": 160572313607,
+        "steps": [
+            69,
+            70
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "journal": 8092026377,
+        "wildcard_refused": true,
+        "security_preflight": "STOP"
+    },
+    "m32_555_synced_observation": {
+        "head": "68fc325ddca3bba32e384fc1ba64d0ff743dda44",
+        "run": 51935325290,
+        "job": 160573436428,
+        "steps": [
+            35,
+            44,
+            55,
+            69,
+            70
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "p3b_ts_suite_passed": 4,
+        "individual_ts_title_logged": false,
+        "p3b_rust_case_passed": true,
+        "ipc_invoked": false,
+        "chromium_per_mode": 119,
+        "postmain_at_checkpoint": "PENDING_UNQUALIFIED",
+        "observed_postmain_job": 160595034320
+    },
+    "m32_091_lab_isolation_candidate": {
+        "scope": "NORMAL_VITE_ENTRY_REFUSAL_AND_CI_CONNECT_NONE_ONLY",
+        "config": "ea0cb597471e73c8fefa97d76c385c85332f9b13",
+        "audit": "1379df61010089379f309a10635a51ac2a60ef8b",
+        "isolated_config": "557d5ebb562bf53634b922f9aca7530ea386af79",
+        "driver": "a2fa5c3e48fd7fbf81d0642ef657c49168c61756",
+        "steps": [
+            44,
+            70
+        ],
+        "hook_marker": "M32_091_NORMAL_VITE_LAB_ENTRY_REFUSED_HOOK_ONLY_PASS",
+        "csp_marker": "M32_091_FIXTURE_CONNECT_NONE_PASS",
+        "ordinary_listener_tested": false,
+        "shared_root_resolved": false,
+        "tauri_csp_configured": false,
+        "real_launch_authorized": false,
+        "runtime_stability_proven": false,
+        "new_standalone_tests": 0
+    }
+}''')
+    for key, value in expected.items():
+        if json.dumps(entry.get(key), sort_keys=True) != json.dumps(value, sort_keys=True):
+            raise ValueError("STOP lab isolation evidence drift " + key)
+    lab = expected["m32_091_lab_isolation_candidate"]
+    synced = expected["m32_555_synced_observation"]
+    prior = expected["m32_554_postmain_observation"]
+    for task, tokens in (("068", (synced["head"], "#51935325290 PASS", "#160573436428",
+                                  "Aucune commande enregistrée", "#51942196506 PENDING_UNQUALIFIED")),
+                         ("091", (lab["scope"], lab["config"], lab["audit"], lab["isolated_config"],
+                                  lab["driver"], lab["hook_marker"], lab["csp_marker"], "connect-src 'none'",
+                                  "M32_SECURITY_PREFLIGHT_STOP", prior["sha"], "#51934962763 PASS",
+                                  "#160572313607", "#8092026377"))):
+        block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
+        if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
+            raise ValueError("STOP lab isolation scope M32-" + task)
+    parent = (555, "876c71c8b89f555ab14f0bb627c3fe83e280a14b", 51942196506, None, synced["job"], prior["journal"])
+    source = (synced["head"], synced["run"])
+    markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-068 ouverte", raw["scope"], "Aucune liaison Tauri", "Aucun IPC writer",
+               "M32-091 ouverte", lab["scope"], "connect-src 'none'", "M32_SECURITY_PREFLIGHT_STOP",
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "M32-022 ouverte",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
+               "#51934962763 PASS", "#160572313607", "#160573436428", "#8092026377",
+               "#51942196506 PENDING_UNQUALIFIED", "#160595034320", "NON PROVEN/STOP")
     return parent, source, markers
 
 
