@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=fe56b426cf2a31fdeb6ca377479c6d8711966a24 ; #552 MERGED CI #51849379025 PASS HEAD exact be29772e437534f040e44496ddb767bb63cfdd5d · postmain #51903522412 PENDING_UNQUALIFIED · date=2026-12-26 · M32-009 MERGED_PENDING_POSTMAIN · 66/38 branche, 65/39 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=c2afe65d89195aa5327673b011da343716847922 ; #553 MERGED CI #51904113173 PASS HEAD exact e07357561c7caa5db0a99718b1d2933610312ed8 · postmain #51916379084 PENDING_UNQUALIFIED · date=2026-12-26 · M32-009 QUALIFIED_SCOPED · 66/38 branche, 66/38 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. Vérifier #552 postmain #51903522412 sur main exact puis #38 (relevé #8085639879). #551 postmain #51848720902 PASS #38 #8085627204. #160 CLOSED.
-2. M32-009 limitée NEW_ONLY. M32-068 JSON fictif borné, étapes 35 et 55. M32-091 connexions et réponses HTTP, étape 44. CSP/Vite STOP. M32-022 ouverte. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. Vérifier #553 postmain #51916379084 sur main exact puis #38 (relevé #8087763408). #552 postmain #51903522412 PASS #38 #8087750082. #160 CLOSED.
+2. M32-009 limitée NEW_ONLY. M32-068 ouverte, JSON fictif PASS. M32-091 ouverte, fermeture HTTP de CI PASS. Vérifier le refus Vite 0.0.0.0 à l’étape 70. CSP et racine partagée STOP. M32-022 ouverte. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
