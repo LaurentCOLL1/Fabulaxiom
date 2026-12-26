@@ -111,8 +111,11 @@ test("09 fictional Vite dev suite cannot inject an HMR WebSocket client", () => 
     "STOP: HMR websocket options must not be re-enabled");
   assert.match(source, /host:\s*"127\.0\.0\.1"/,
     "STOP: isolated Vite must stay loopback only");
-  assert.match(source, /"connect-src 'self'/,
-    "STOP: existing Vite dev connect-src remains explicit");
+  // No HMR or local socket exception. Chromium checks the full served header.
+  const policy = source.match(/"Content-Security-Policy":\s*\[([\s\S]*?)\]\.join\("; "\)/);
+  assert.ok(policy, "STOP: isolated Vite CSP declaration missing");
+  assert.deepEqual(policy[1].match(/connect-src\b[^"\r\n]*/gi), ["connect-src 'none'"],
+    "STOP: isolated Vite requires exactly one connect-src 'none' directive");
 });
 
 console.log("M32_CI_STATIC_RAM_SNAPSHOT_TESTS_DEFINED: source-only Windows CI; no Tauri launch");
