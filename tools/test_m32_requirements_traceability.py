@@ -152,7 +152,7 @@ M32_011_PROOF = qualification_011(CHECK, MATRIX)
 if M32_011_PROOF is not None:
     SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-011"}
 WINDOWS_PROOFS = {}
-for task in ("M32-010", "M32-021", "M32-084"):
+for task in ("M32-009", "M32-010", "M32-021", "M32-084"):
     observed = qualification_windows(CHECK, task, MATRIX)
     if observed is not None:
         WINDOWS_PROOFS[task] = observed
@@ -250,6 +250,18 @@ class TraceabilityAndScope(unittest.TestCase):
                     for key in ("production_authority_proven", "live_profile_verified",
                                 "runtime_admission", "writer_admission", "operator_acceptance"):
                         self.assertIs(service[key], False)
+                elif n == 9 and "M32-009" in WINDOWS_PROOFS:
+                    owner = WINDOWS_PROOFS["M32-009"]
+                    self.assertEqual(index["M32-009"]["status"], "CLOSED_SCOPED")
+                    self.assertEqual(index["M32-009"]["gate"], "REQUIRES_INDEPENDENT_R1_G2_PROOFS")
+                    for key in ("disposable_only", "hosted_process_token", "process_session_checked",
+                                "integrity_sid_stable", "protected_file_dacl_verified",
+                                "existing_profile_refused_before_create", "cooperative_same_sid_only", "writer_stop"):
+                        self.assertIs(owner[key], True)
+                    for key in ("live_profile_verified", "operator_identity_proven", "global_r1_proven",
+                                "hostile_same_sid_isolation_proven", "runtime_admission",
+                                "writer_admission", "operator_acceptance"):
+                        self.assertIs(owner[key], False)
                 elif n == 21 and "M32-021" in WINDOWS_PROOFS:
                     lineage = WINDOWS_PROOFS["M32-021"]
                     self.assertEqual(index["M32-021"]["status"], "CLOSED_SCOPED")
@@ -1107,7 +1119,13 @@ class TraceabilityAndScope(unittest.TestCase):
         self.assertFalse(row["workflow_step_audit"]["Windows_operator_workflow_admission"])
         self.assertEqual(MATRIX["gate"], "IN_PROGRESS_NOT_ACCEPTED")
         self.assertTrue(legacy_gate_valid(CHECK, "M32-078", MATRIX))
-        for number in ("009","031","039","042"):
+        if "M32-009" in WINDOWS_PROOFS:
+            self.assertIn("- [x] **M32-009**", CHECK)
+            self.assertIs(WINDOWS_PROOFS["M32-009"]["global_r1_proven"], False)
+            self.assertIs(WINDOWS_PROOFS["M32-009"]["writer_admission"], False)
+        else:
+            self.assertIn("- [ ] **M32-009**", CHECK)
+        for number in ("031","039","042"):
             self.assertIn(f"- [ ] **M32-{number}**", CHECK)
         if M32_020_PROOF is None:
             self.assertIn("- [ ] **M32-020**", CHECK)

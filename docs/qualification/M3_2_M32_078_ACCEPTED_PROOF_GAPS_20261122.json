@@ -1,13 +1,13 @@
 {
   "schema": "M32_078_ACCEPTED_PROOF_GAPS_V1",
   "review_date": "2026-11-22",
-  "source_main": "09c8e43b235cfe0ecba3a859281fa13535e1323c",
+  "source_main": "13fdeafb9f3d86668adacf96915adfe2c045a9c8",
   "origin_matrix": "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json",
   "scope": "DOCUMENTARY_OPEN_GAP_LEDGER_ONLY_NO_OPERATOR_ACCEPTANCE",
   "gate": "IN_PROGRESS_NOT_ACCEPTED",
   "total": 104,
-  "closed_scoped": 65,
-  "open_not_accepted": 39,
+  "closed_scoped": 66,
+  "open_not_accepted": 38,
   "track_open_counts": {
     "ACCEPTANCE_AND_SCOPE": 6,
     "EVIDENCE_AND_TESTS": 6,
@@ -15,10 +15,10 @@
     "GH_PROTOCOL": 1,
     "HISTORICAL_ATTESTATION": 6,
     "REACT_FICTIONAL": 3,
-    "WRITER_R1_R9": 7
+    "WRITER_R1_R9": 6
   },
   "gate_open_counts": {
-    "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 23,
+    "REQUIRES_INDEPENDENT_R1_G2_PROOFS": 22,
     "RUNTIME_NOT_ADMITTED": 9,
     "SCOPED_EVIDENCE_REQUIRED": 7
   },
@@ -30,6 +30,7 @@
     "M32-005",
     "M32-006",
     "M32-007",
+    "M32-009",
     "M32-010",
     "M32-011",
     "M32-012",
@@ -96,18 +97,6 @@
       "gate": "SCOPED_EVIDENCE_REQUIRED",
       "verification_target": "tools/test_m32_handoff_contract.py",
       "next_proof": "Soumettre le script exact, effets possibles et STOP (disque/journaux/UAC/réseau, durée, interaction) puis recueillir un nouvel accord spécifique avant exécution.",
-      "accepted_evidence": "NONE_ACCEPTED",
-      "accepted_workflow_head_sha": null,
-      "accepted_workflow_run_id": null,
-      "accepted_job_id": null,
-      "accepted_operator_runtime": false
-    },
-    {
-      "id": "M32-009",
-      "track": "WRITER_R1_R9",
-      "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
-      "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
-      "next_proof": "SID, session, propriétaire/DACL/intégrité, portée NEW_ONLY versus EXISTING_PROFILE ; menace same-SID coopérative explicitement bornée.",
       "accepted_evidence": "NONE_ACCEPTED",
       "accepted_workflow_head_sha": null,
       "accepted_workflow_run_id": null,
