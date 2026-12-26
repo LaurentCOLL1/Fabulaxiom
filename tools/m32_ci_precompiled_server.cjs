@@ -79,7 +79,16 @@ assert.ok(!csp.includes("unsafe-inline") && !csp.includes("unsafe-eval"),
   "STOP: lax static CSP");
 
 const { requestAuthorityAllowed } = require("./m32_ci_http_authority.cjs");
+// Retain only counts. Do not retain request data, headers or URLs.
+let openedSockets = 0;
+let closedSockets = 0;
+let responses = 0;
+let finishedResponses = 0;
+let closedResponses = 0;
 const server = http.createServer((req, res) => {
+  responses++;
+  res.once("finish", () => { finishedResponses++; });
+  res.once("close", () => { closedResponses++; });
   if (!requestAuthorityAllowed(req.headers, req.url, req.rawHeaders)) {
     res.writeHead(403, { "Content-Type": "text/plain", "Cache-Control": "no-store" });
     res.end("Forbidden"); return;
@@ -111,6 +120,10 @@ const server = http.createServer((req, res) => {
   });
   res.end(req.method === "HEAD" ? undefined : resource.body);
 });
+server.on("connection", socket => {
+  openedSockets++;
+  socket.once("close", () => { closedSockets++; });
+});
 server.on("error", error => { console.error("M32_STATIC_SERVER_FAIL", error.code); process.exitCode = 1; });
 // This direct child owns the final disconnect. The parent needs the
 // channel EOF as well as process exit and closed output pipes.
@@ -133,6 +146,17 @@ process.once("message", message => {
       process.exitCode = 1;
     } else {
       console.log("M32_091_STATIC_HTTP_DRAINED");
+      // Socket close callbacks can run after the server close callback.
+      // Require natural loop quiescence. The parent still enforces 5 s.
+      process.once("beforeExit", code => {
+        if (code !== 0 || openedSockets === 0 || responses === 0 ||
+            closedSockets !== openedSockets || finishedResponses !== responses ||
+            closedResponses !== responses) {
+          process.exitCode = 1;
+          return;
+        }
+        console.log("M32_091_STATIC_SOCKETS_AND_RESPONSES_BALANCED");
+      });
     }
     if (process.connected) process.disconnect();
   });

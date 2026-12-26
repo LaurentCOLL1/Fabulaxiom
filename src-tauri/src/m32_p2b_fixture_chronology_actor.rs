@@ -227,6 +227,15 @@ struct EventPageQuery {
     limit: u8,
 }
 
+// A read-only message. The bound actor client, never this envelope, owns
+// the generation. Compact field order is shared with the TS fixture.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EventPageRequest {
+    request_id: u64,
+    query: EventPageQuery,
+}
+
 // Carry the exact request with its page, never a generation or session token.
 #[derive(serde::Serialize)]
 struct EventPageReply {
@@ -237,6 +246,27 @@ struct EventPageReply {
 }
 
 impl FixtureEventReader {
+    // Test-only JSON boundary. Never return raw serde, SQLite or actor details.
+    fn read_json(&self, bytes: &[u8]) -> Result<String, &'static str> {
+        const INVALID: &str = "invalid event request";
+        if bytes.len() > 512 {
+            return Err(INVALID);
+        }
+        let request: EventPageRequest = serde_json::from_slice(bytes).map_err(|_| INVALID)?;
+        // Serde can also accept positional structs. Require the exact compact
+        // object representation before any message enters the actor queue.
+        if serde_json::to_vec(&request).map_err(|_| INVALID)?.as_slice() != bytes {
+            return Err(INVALID);
+        }
+        let reply = self.read(request.request_id, request.query)
+            .map_err(|_| "event read refused")?;
+        let encoded = serde_json::to_string(&reply).map_err(|_| "invalid event reply")?;
+        if encoded.len() > 32_768 {
+            return Err("invalid event reply");
+        }
+        Ok(encoded)
+    }
+
     fn read(&self, request_id: u64, query: EventPageQuery) -> Result<EventPageReply, ActorError> {
         // Match the exact positive integer range of the TypeScript caller.
         if !(1..=9_007_199_254_740_991).contains(&request_id) {
@@ -1090,6 +1120,18 @@ mod tests {
             assert!(matches!(reader.read(invalid_id, decode("first")),
                 Err(ActorError::Domain(FixtureError::Stop("invalid request id")))));
         }
+        let wire = &spec["event_json"];
+        let request = |key: &str| wire[key]["request"].as_str().unwrap().as_bytes();
+        for key in ["first", "next"] {
+            let encoded = reader.read_json(request(key)).unwrap();
+            assert_eq!(encoded, wire[key]["reply"].as_str().unwrap());
+        }
+        assert_eq!(reader.read_json(&[b' '; 513]), Err("invalid event request"));
+        let first_request = wire["first"]["request"].as_str().unwrap();
+        for prefix in [r#"{"request_id":0,"#, r#"{"INVENTED_TEXT":true,"#] {
+            let invalid = format!("{}{}", prefix, &first_request[1..]);
+            assert_eq!(reader.read_json(invalid.as_bytes()), Err("invalid event request"));
+        }
         let first = reader.read(1, decode("first")).unwrap();
         let replies = &spec["event_replies"];
         assert_eq!(serde_json::to_value(&first).unwrap(), replies["first"]);
@@ -1112,6 +1154,7 @@ mod tests {
         }
         owner.renew_session().unwrap();
         assert!(matches!(reader.read(4, decode("first")), Err(ActorError::StaleSession)));
+        assert_eq!(reader.read_json(request("first")), Err("event read refused"));
         let client = owner.client();
         let commands = spec["anchor_commands"].as_array().unwrap();
         assert_eq!(commands.len(), 3);

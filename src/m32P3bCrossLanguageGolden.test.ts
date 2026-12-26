@@ -84,11 +84,22 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
       expect(pendingRead.query).toEqual(replies[key].query);
       const reply = replies[key];
       expect(pendingRead.request_id).toBe(reply.request_id);
-      const page = pendingRead.receive(reply);
+      const wire = fixture.event_json[key];
+      expect(pendingRead.requestJson).toBe(wire.request);
+      expect(JSON.stringify(reply)).toBe(wire.reply);
+      const page = pendingRead.receiveJson(wire.reply);
       expect(page).toEqual(replies[key].page);
       expect(page.events[0]).not.toBe(replies[key].page.events[0]);
       expect(() => pendingRead.receive(reply)).toThrow(/périmée/);
     }
+    const malformed = session.requestEventPage(state, pages.first);
+    expect(() => malformed.receiveJson('{"INVENTED_TEXT":')).toThrow(/^P3 fictif : Réponse JSON invalide\.$/);
+    expect(() => malformed.receive(replies.first)).toThrow(/périmée/);
+    const oversized = session.requestEventPage(state, pages.first);
+    expect(() => oversized.receiveJson("é".repeat(16385))).toThrow(/Taille de réponse/);
+    const duplicate = session.requestEventPage(state, pages.first);
+    const validJson = JSON.stringify({ ...replies.first, request_id: duplicate.request_id });
+    expect(() => duplicate.receiveJson('{"request_id":0,' + validJson.slice(1))).toThrow(/JSON invalide/);
     const first = replies.first;
     const event = first.page.events[0]!;
     for (const invalid of [
