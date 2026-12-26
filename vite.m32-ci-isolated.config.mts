@@ -63,7 +63,8 @@ export default defineConfig(() => {
           "default-src 'none'",
           "script-src 'self' 'unsafe-inline'",
           "style-src 'self' 'unsafe-inline'",
-          "connect-src 'self' ws://127.0.0.1:14279",
+          // HMR is off. Loading modules needs no fetch or WebSocket permission.
+          "connect-src 'none'",
           "img-src 'self' data:",
           "font-src 'self'",
           "object-src 'none'",
