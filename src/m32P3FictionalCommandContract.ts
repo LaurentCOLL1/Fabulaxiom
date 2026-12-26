@@ -136,6 +136,21 @@ function decodePageJson(value: unknown): unknown {
   return refuse("Réponse JSON invalide.");
 }
 
+// Only a bounded, ordinary ArrayBuffer can stand in for a raw reply.
+// Keep any BOM visible so the compact JSON check rejects it.
+function decodePageBytes(value: unknown): unknown {
+  if (!(value instanceof ArrayBuffer)) return refuse("Réponse binaire invalide.");
+  let text: string;
+  try {
+    const view = new DataView(value);
+    if (view.byteLength > 32768) throw new RangeError();
+    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(view);
+  } catch {
+    return refuse("Réponse binaire invalide.");
+  }
+  return decodePageJson(text);
+}
+
 // Correlation only, never authority. Do not recycle numbers across resets
 // or panels in this JS module. No session credential crosses the boundary.
 let lastPageRequest = 0;
@@ -343,12 +358,13 @@ export function createP3Session(initial: P3State, now = () => performance.now())
         const request_id = ++lastPageRequest;
         // No callback, session object or generation is serialized.
         const requestJson = JSON.stringify({ request_id, query });
-        if (new TextEncoder().encode(requestJson).length > 512)
+        const requestBytes = new TextEncoder().encode(requestJson);
+        if (requestBytes.byteLength > 512)
           return refuse("Demande de page trop longue.");
-        function deliver(value: unknown, encoded: boolean): P3EventPage {
+        function deliver(value: unknown, decode?: (input: unknown) => unknown): P3EventPage {
           try {
             check();
-            const decoded = encoded ? decodePageJson(value) : value;
+            const decoded = decode ? decode(value) : value;
             const page = eventPageReply(expected, query, request_id, decoded);
             check();
             return page;
@@ -357,9 +373,10 @@ export function createP3Session(initial: P3State, now = () => performance.now())
           }
         }
         return {
-          request_id, query, requestJson, cancel,
-          receive: (value: unknown) => deliver(value, false),
-          receiveJson: (value: unknown) => deliver(value, true),
+          request_id, query, requestJson, requestBytes, cancel,
+          receive: (value: unknown) => deliver(value),
+          receiveJson: (value: unknown) => deliver(value, decodePageJson),
+          receiveBytes: (value: unknown) => deliver(value, decodePageBytes),
         };
       } catch (error) {
         cancel();
