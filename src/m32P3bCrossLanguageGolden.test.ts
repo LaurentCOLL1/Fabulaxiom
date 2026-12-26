@@ -87,10 +87,20 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
       const wire = fixture.event_json[key];
       expect(pendingRead.requestJson).toBe(wire.request);
       expect(JSON.stringify(reply)).toBe(wire.reply);
-      const page = pendingRead.receiveJson(wire.reply);
+      const utf8 = new TextEncoder();
+      expect(pendingRead.requestBytes).toEqual(utf8.encode(wire.request));
+      const page = pendingRead.receiveBytes(utf8.encode(wire.reply).buffer);
       expect(page).toEqual(replies[key].page);
       expect(page.events[0]).not.toBe(replies[key].page.events[0]);
       expect(() => pendingRead.receive(reply)).toThrow(/périmée/);
+    }
+    const jsonRead = session.requestEventPage(state, pages.first);
+    const json = JSON.stringify({ ...replies.first, request_id: jsonRead.request_id });
+    expect(jsonRead.receiveJson(json)).toEqual(replies.first.page);
+    for (const invalid of [json, new Uint8Array([0xff]).buffer, new ArrayBuffer(32769)]) {
+      const read = session.requestEventPage(state, pages.first);
+      expect(() => read.receiveBytes(invalid)).toThrow(/^P3 fictif : Réponse binaire invalide\.$/);
+      expect(() => read.receiveBytes(invalid)).toThrow(/périmée/);
     }
     const malformed = session.requestEventPage(state, pages.first);
     expect(() => malformed.receiveJson('{"INVENTED_TEXT":')).toThrow(/^P3 fictif : Réponse JSON invalide\.$/);

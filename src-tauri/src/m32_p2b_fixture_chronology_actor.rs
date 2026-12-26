@@ -246,6 +246,16 @@ struct EventPageReply {
 }
 
 impl FixtureEventReader {
+    // Exercise Tauri's byte types in the test fixture only. No command, handler
+    // or AppHandle. Parsed JSON would already have lost duplicate fields.
+    fn read_body(&self, body: &tauri::ipc::InvokeBody) -> Result<tauri::ipc::Response, &'static str> {
+        let tauri::ipc::InvokeBody::Raw(bytes) = body else {
+            return Err("invalid event request");
+        };
+        let reply = self.read_json(bytes)?;
+        Ok(tauri::ipc::Response::new(reply.into_bytes()))
+    }
+
     // Test-only JSON boundary. Never return raw serde, SQLite or actor details.
     fn read_json(&self, bytes: &[u8]) -> Result<String, &'static str> {
         const INVALID: &str = "invalid event request";
@@ -1120,11 +1130,22 @@ mod tests {
             assert!(matches!(reader.read(invalid_id, decode("first")),
                 Err(ActorError::Domain(FixtureError::Stop("invalid request id")))));
         }
+        use tauri::ipc::{InvokeBody, InvokeResponseBody, IpcResponse};
         let wire = &spec["event_json"];
         let request = |key: &str| wire[key]["request"].as_str().unwrap().as_bytes();
         for key in ["first", "next"] {
             let encoded = reader.read_json(request(key)).unwrap();
             assert_eq!(encoded, wire[key]["reply"].as_str().unwrap());
+            let raw = InvokeBody::Raw(request(key).to_vec());
+            let response = reader.read_body(&raw).unwrap().body().unwrap();
+            let InvokeResponseBody::Raw(bytes) = response else {
+                panic!("expected a raw event page");
+            };
+            assert_eq!(bytes.as_slice(), encoded.as_bytes());
+        }
+        let parsed = InvokeBody::Json(serde_json::from_slice(request("first")).unwrap());
+        for body in [parsed, InvokeBody::Raw(vec![0xff]), InvokeBody::Raw(vec![b' '; 513])] {
+            assert!(matches!(reader.read_body(&body), Err("invalid event request")));
         }
         assert_eq!(reader.read_json(&[b' '; 513]), Err("invalid event request"));
         let first_request = wire["first"]["request"].as_str().unwrap();
@@ -1155,6 +1176,8 @@ mod tests {
         owner.renew_session().unwrap();
         assert!(matches!(reader.read(4, decode("first")), Err(ActorError::StaleSession)));
         assert_eq!(reader.read_json(request("first")), Err("event read refused"));
+        let stale = InvokeBody::Raw(request("first").to_vec());
+        assert!(matches!(reader.read_body(&stale), Err("event read refused")));
         let client = owner.client();
         let commands = spec["anchor_commands"].as_array().unwrap();
         assert_eq!(commands.len(), 3);
