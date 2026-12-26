@@ -100,8 +100,15 @@ class ViteSecurityLockContract(unittest.TestCase):
     def test_10_default_dev_host_is_not_wildcard(self):
         # This is a code-only default, not evidence of operator environment state.
         config = (ROOT / "vite.config.ts").read_text(encoding="utf-8")
-        self.assertIn("host: host || false", config)
-        self.assertIn("process.env.TAURI_DEV_HOST", config)
+        # Pin the allowlist and its use. The next CI step resolves the actual Vite config.
+        source = " ".join(config.split())
+        self.assertIn("const requestedHost = process.env.TAURI_DEV_HOST;", source)
+        self.assertIn('const host = requestedHost === "127.0.0.1" || requestedHost === "localhost" '
+                      '? requestedHost : false;', source)
+        self.assertIn("server: { port: 1420, strictPort: true, host, hmr: host", source)
+        self.assertIn("const bind = config.server.host;", source)
+        self.assertIn('if ((requestedHost && !host) || (bind !== false && bind !== "127.0.0.1" '
+                      '&& bind !== "localhost")) { throw new Error("M32_VITE_NONLOCAL_HOST_REFUSED");', source)
         self.assertNotIn('host: "0.0.0.0"', config)
 
 

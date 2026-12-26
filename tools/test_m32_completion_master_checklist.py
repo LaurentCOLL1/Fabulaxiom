@@ -245,8 +245,10 @@ R5_CLOSURE_PHASE = "M32_021_SCOPED_CLOSURE_068_REPLY_CORRELATION_HEAD_CI_REQUIRE
 HOSTED_PHASE = "M32_009_HOSTED_OWNER_091_STATIC_DRAIN_HEAD_CI_REQUIRED"
 OWNER_PHASE = "M32_009_SCOPED_CLOSURE_091_DRAIN_OBSERVED_HEAD_CI_REQUIRED"
 WIRE_PHASE = "M32_068_JSON_091_STATIC_RESOURCES_HEAD_CI_REQUIRED"
-RAW_PHASE = "M32_068_TAURI_RAW_EVENT_FIXTURE_HEAD_CI_REQUIRED"
-WIRE_PHASES = (WIRE_PHASE, RAW_PHASE)
+VITE_PHASE = "M32_091_VITE_NONLOCAL_HOST_REFUSAL_HEAD_CI_REQUIRED"
+RAW_PHASE = "M32_068_TAURI_RAW_EVENT_FIXTURE_SYNC_554_HEAD_CI_REQUIRED"
+QUALIFIED_OWNER_PHASES = (VITE_PHASE, RAW_PHASE)
+WIRE_PHASES = (WIRE_PHASE, *QUALIFIED_OWNER_PHASES)
 OWNER_PHASES = (OWNER_PHASE, *WIRE_PHASES)
 HOSTED_PHASES = (HOSTED_PHASE, *OWNER_PHASES)
 R5_CLOSURE_PHASES = (R5_CLOSURE_PHASE, *HOSTED_PHASES)
@@ -636,7 +638,7 @@ def guard_bound_reply(entry, checklist):
         mark = "x" if candidate else " "
         status = "SCOPED_CLOSURE_CANDIDATE" if candidate else "OPEN_NOT_ACCEPTED"
         if candidate and entry.get("current_phase") in WIRE_PHASES:
-            status = "QUALIFIED_SCOPED" if entry["current_phase"] == RAW_PHASE else "MERGED_PENDING_POSTMAIN"
+            status = "QUALIFIED_SCOPED" if entry["current_phase"] in QUALIFIED_OWNER_PHASES else "MERGED_PENDING_POSTMAIN"
         block = checklist.partition(f"- [{mark}] **M32-{task}**")[2].partition("\n- [")[0]
         if (entry.get(f"m32_{task}_status") != status
                 or not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED"))):
@@ -947,7 +949,7 @@ def guard_hosted(entry, checklist):
         mark = "x" if candidate else " "
         status = "SCOPED_CLOSURE_CANDIDATE" if candidate else "OPEN_NOT_ACCEPTED"
         if candidate and entry.get("current_phase") in WIRE_PHASES:
-            status = "QUALIFIED_SCOPED" if entry["current_phase"] == RAW_PHASE else "MERGED_PENDING_POSTMAIN"
+            status = "QUALIFIED_SCOPED" if entry["current_phase"] in QUALIFIED_OWNER_PHASES else "MERGED_PENDING_POSTMAIN"
         block = checklist.partition(f"- [{mark}] **M32-{task}**")[2].partition("\n- [")[0]
         if (entry.get(f"m32_{task}_status") != status
                 or not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED"))):
@@ -1091,8 +1093,8 @@ def guard_json_resources(entry, checklist):
         if (entry.get(f"m32_{task}_status") != "OPEN_NOT_ACCEPTED"
                 or not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED"))):
             raise ValueError("STOP premature admission M32-" + task)
-    if entry.get("current_phase") == RAW_PHASE:
-        return guard_raw_events(entry, checklist)
+    if entry.get("current_phase") in QUALIFIED_OWNER_PHASES:
+        return guard_vite_host(entry, checklist)
     parent = (552, "fe56b426cf2a31fdeb6ca377479c6d8711966a24", 51903522412, None, 160298366145, 8085639879)
     source = ("be29772e437534f040e44496ddb767bb63cfdd5d", 51849379025)
     markers = ("M32-009 MERGED_PENDING_POSTMAIN", "R2 STOP avant SQLite", "R1 global NON PROVEN",
@@ -1105,7 +1107,7 @@ def guard_json_resources(entry, checklist):
     return parent, source, markers
 
 
-def guard_raw_events(entry, checklist):
+def guard_vite_host(entry, checklist):
     expected = json.loads(r'''{
     "m32_009_qualified_postmain": {
         "sha": "fe56b426cf2a31fdeb6ca377479c6d8711966a24",
@@ -1139,6 +1141,57 @@ def guard_raw_events(entry, checklist):
         "tauri_linked": false,
         "postmain_at_checkpoint": "PENDING_UNQUALIFIED"
     },
+    "m32_091_vite_candidate": {
+        "scope": "VITE_DEV_NONLOCAL_HOST_REFUSAL_SOURCE_ONLY",
+        "config": "dbe1023077b2574077fb9c460a734fec51c669b1",
+        "audit": "542cd832440b205a644a33e67d251f7bf2a04367",
+        "step": 70,
+        "marker": "M32_091_VITE_WILDCARD_REFUSED_SOURCE_ONLY_PASS",
+        "refusal": "M32_VITE_NONLOCAL_HOST_REFUSED",
+        "default_host_unchanged": true,
+        "explicit_hosts": [
+            "127.0.0.1",
+            "localhost"
+        ],
+        "windows_resolution_proven": false,
+        "default_exact_ipv4_proven": false,
+        "csp_configured": false,
+        "shared_root_resolved": false,
+        "runtime_stability_proven": false,
+        "real_launch_authorized": false,
+        "new_standalone_tests": 0
+    }
+}''')
+    for key, value in expected.items():
+        if json.dumps(entry.get(key), sort_keys=True) != json.dumps(value, sort_keys=True):
+            raise ValueError("STOP Vite or hosted owner evidence drift " + key)
+    owner = expected["m32_009_qualified_postmain"]
+    veto = expected["m32_091_vite_candidate"]
+    for mark, task, tokens in (("x", "009", ("M32-009 QUALIFIED_SCOPED", owner["marker"], owner["sha"], owner["blob"],
+                                            "postmain #51903522412 PASS", "#8087750082", "R1 global NON PROVEN")),
+                               (" ", "091", (veto["scope"], veto["config"], veto["audit"], veto["marker"],
+                                             veto["refusal"], "M32_SECURITY_PREFLIGHT_STOP", "OPEN_NOT_ACCEPTED",
+                                             "Aucun lancement Tauri"))):
+        block = checklist.partition(f"- [{mark}] **M32-{task}**")[2].partition("\n- [")[0]
+        if not all(token in block for token in tokens):
+            raise ValueError("STOP Vite or owner scope M32-" + task)
+    if entry.get("current_phase") == RAW_PHASE:
+        return guard_synced_raw_events(entry, checklist, veto)
+    parent = (553, "c2afe65d89195aa5327673b011da343716847922", 51916379084, None, 160474149878, 8087763408)
+    source = ("e07357561c7caa5db0a99718b1d2933610312ed8", 51904113173)
+    markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-068 ouverte", "Aucune liaison Tauri", "M32-091 ouverte", veto["scope"],
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "M32-022 ouverte",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
+               "#51903522412 PASS", "#8087750082", "#160474149878", "#8087763408",
+               "PENDING_UNQUALIFIED", "NON PROVEN/STOP")
+    return parent, source, markers
+
+
+def guard_synced_raw_events(entry, checklist, veto):
+    # The first #555 CI covers only its old base. No pass on the synced HEAD.
+    expected = json.loads(r'''{
     "m32_553_postmain_observation": {
         "sha": "c2afe65d89195aa5327673b011da343716847922",
         "run": 51916379084,
@@ -1170,39 +1223,72 @@ def guard_raw_events(entry, checklist):
         "runtime_admission": false,
         "new_standalone_tests": 0
     },
-    "parallel_pr554": {
-        "branch_content_included": false,
-        "failed_run": 51917154899,
-        "failed_step": 69,
+    "m32_554_vite_observation": {
         "head": "5acbc04bfb2818cd791c9dea86765a81d3a50d76",
         "run": 51921456227,
-        "at_checkpoint": "PENDING_UNQUALIFIED",
-        "journal": 8088616582
+        "job": 160529415574,
+        "steps": [
+            69,
+            70
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "prior_failure": 51917154899,
+        "lock_contract": "169bfe1b3ff3b454be6fb4790b0edd4fbfcc44be",
+        "wildcard_refused": true,
+        "security_preflight": "STOP",
+        "default_exact_ipv4_proven": false,
+        "csp_configured": false,
+        "shared_root_resolved": false,
+        "runtime_admitted": false,
+        "postmain_at_checkpoint": "PENDING_UNQUALIFIED",
+        "observed_postmain_job": 160572313607
+    },
+    "m32_555_pre_sync_observation": {
+        "head": "ad06771383d9cb5ac13e48d7a84d3d26ead49757",
+        "base": "c2afe65d89195aa5327673b011da343716847922",
+        "run": 51922070390,
+        "job": 160531471563,
+        "steps": [
+            35,
+            55
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "p3b_ts_suite_passed": 4,
+        "individual_ts_title_logged": false,
+        "p3b_rust_case_passed": true,
+        "ipc_invoked": false,
+        "pass_transferred": false
     }
 }''')
     for key, value in expected.items():
         if json.dumps(entry.get(key), sort_keys=True) != json.dumps(value, sort_keys=True):
-            raise ValueError("STOP raw events or hosted owner evidence drift " + key)
-    owner = expected["m32_009_qualified_postmain"]
+            raise ValueError("STOP raw fixture sync evidence drift " + key)
     raw = expected["m32_068_raw_candidate"]
-    for mark, task, tokens in (("x", "009", ("M32-009 QUALIFIED_SCOPED", owner["marker"], owner["sha"], owner["blob"],
-                                            "postmain #51903522412 PASS", "#8087750082", "R1 global NON PROVEN")),
-                               (" ", "068", (raw["scope"], raw["rust"], raw["contract"], raw["verification"],
-                                             "InvokeBody::Raw", "ArrayBuffer", "Aucune commande enregistrée",
-                                             "Aucune liaison Tauri", "Aucun IPC writer", "OPEN_NOT_ACCEPTED")),
-                               (" ", "091", ("M32_SECURITY_PREFLIGHT_STOP", "OPEN_NOT_ACCEPTED", "#51921456227"))):
-        block = checklist.partition(f"- [{mark}] **M32-{task}**")[2].partition("\n- [")[0]
-        if not all(token in block for token in tokens):
-            raise ValueError("STOP raw events or owner scope M32-" + task)
-    parent = (553, "c2afe65d89195aa5327673b011da343716847922", 51916379084, 160513129181, 160474149878, 8088594572)
-    source = ("e07357561c7caa5db0a99718b1d2933610312ed8", 51904113173)
+    vite = expected["m32_554_vite_observation"]
+    first = expected["m32_555_pre_sync_observation"]
+    if vite["prior_failure"] not in entry.get("prior_failed_ci_runs", []):
+        raise ValueError("STOP missing Vite contract failure")
+    for task, tokens in (("068", (raw["scope"], raw["rust"], raw["contract"], raw["verification"],
+                                  "InvokeBody::Raw", "ArrayBuffer", "Aucune commande enregistrée",
+                                  "Aucun IPC writer", first["head"], "#51922070390 PASS",
+                                  "#160531471563", "Aucun transfert de PASS")),
+                         ("091", (vite["head"], vite["lock_contract"], veto["marker"],
+                                  "#51921456227 PASS", "#160529415574", "M32_SECURITY_PREFLIGHT_STOP",
+                                  "#51934962763 PENDING_UNQUALIFIED", "#8090845810"))):
+        block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
+        if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
+            raise ValueError("STOP synced evidence missing M32-" + task)
+    parent = (554, "397f91e292d3381d58691f08e1209e1a930c3dec", 51934962763, None, vite["job"], 8090845810)
+    source = (vite["head"], vite["run"])
     markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
-               "M32-068 ouverte", "Aucune liaison Tauri", "M32-091 ouverte", raw["scope"],
+               "M32-068 ouverte", raw["scope"], "Aucune liaison Tauri", "Aucun IPC writer",
+               "M32-091 ouverte", veto["scope"], veto["marker"], "M32_SECURITY_PREFLIGHT_STOP",
                "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "M32-022 ouverte",
                "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
                "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
-               "#51903522412 PASS", "#8087750082", "#160474149878", "#8088594572", "#51916379084 PASS", "#160513129181",
-               "PENDING_UNQUALIFIED", "NON PROVEN/STOP")
+               "#51916379084 PASS", "#8088594572", "#160529415574", "#8090845810",
+               "#51922070390 PASS avant synchronisation", "#160531471563",
+               "#51934962763 PENDING_UNQUALIFIED", "#160572313607", "NON PROVEN/STOP")
     return parent, source, markers
 
 
@@ -1319,7 +1405,7 @@ def guard_dated_status(short, entry, leads, checklist):
                         elif phase in (READER_PHASE, SERVICE_PHASE, *REPLY_PHASES):
                             qualified_counts = (64, 40) if phase in LINEAGE_PHASES else (63, 41)
                             if phase in HOSTED_PHASES:
-                                qualified_counts = (66, 38) if phase == RAW_PHASE else (65, 39)
+                                qualified_counts = (66, 38) if phase in QUALIFIED_OWNER_PHASES else (65, 39)
                         chain_status = "QUALIFIED_SCOPED"
                     elif provenance:
                         chain_status = "MERGED_PENDING_POSTMAIN"
@@ -2995,9 +3081,9 @@ def guard_dated_status(short, entry, leads, checklist):
             raise ValueError("STOP postmain success without same SHA attestation")
     else:
         raise ValueError("STOP postmain status unrecognized")
-    if phase in (HOSTED_PHASE, RAW_PHASE):
+    if phase == HOSTED_PHASE:
         if post_state != "COMPLETED_SUCCESS_EXACT_MAIN":
-            raise ValueError("STOP exact parent postmain proof required")
+            raise ValueError("STOP #550 postmain proof required")
     elif phase in (*REPLY_PHASES, SERVICE_PHASE, READER_PHASE, COMMAND_PHASE, LIFETIME_PHASE, "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED", "M32_010_084_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED",
                  "M32_010_R1_FIXTURE_CLAIM_REFUSAL_HEAD_CI_REQUIRED",
                  "M32_022_R5_REFUSAL_WITHOUT_REPAIR_HEAD_CI_REQUIRED",

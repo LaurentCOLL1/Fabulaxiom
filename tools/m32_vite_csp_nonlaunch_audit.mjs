@@ -48,11 +48,23 @@ function assessDocumentIsolation(tauri, overlay, normalHTML, labHTML) {
 async function probe() {
   // Vite resolveConfig runs config evaluation, NOT createServer/listen.
   const { resolveConfig } = await import("vite");
-  const config = await resolveConfig({
-    configFile: resolve(root, "vite.config.ts"),
-    envFile: false,
-    logLevel: "silent",
-  }, "serve", "development");
+  let config;
+  try {
+    config = await resolveConfig({
+      configFile: resolve(root, "vite.config.ts"),
+      envFile: false,
+      logLevel: "silent",
+    }, "serve", "development");
+  } catch (error) {
+    // Only the explicit host veto counts. A broken config or dependency fails CI.
+    if (process.env.TAURI_DEV_HOST !== "0.0.0.0" ||
+        !(error instanceof Error) || error.message !== "M32_VITE_NONLOCAL_HOST_REFUSED") {
+      throw error;
+    }
+    process.stdout.write("M32_VITE_CONFIG_RESOLVED_JSON=" +
+      JSON.stringify({ refused: error.message }) + "\n");
+    return;
+  }
   const data = {
     host: config.server.host,
     port: config.server.port,
@@ -101,15 +113,13 @@ function parent() {
   const wildcard = runProbe("0.0.0.0");
   assert.equal(noEnv.host, false, "default Vite host changed: re-review");
   assert.equal(loopback.host, "127.0.0.1");
-  assert.equal(wildcard.host, "0.0.0.0");
-  for (const config of [noEnv, loopback, wildcard]) {
+  assert.deepEqual(wildcard, { refused: "M32_VITE_NONLOCAL_HOST_REFUSED" });
+  for (const config of [noEnv, loopback]) {
     assert.equal(config.port, 1420);
     assert.equal(config.strictPort, true);
   }
   assert.deepEqual(assessHost(loopback.host, loopback.port, loopback.strictPort, loopback.hmr), []);
   assert.ok(assessHost(noEnv.host, noEnv.port, noEnv.strictPort, noEnv.hmr)
-    .includes("M32_EXACT_IPV4_BIND_NOT_PROVEN"));
-  assert.ok(assessHost(wildcard.host, wildcard.port, wildcard.strictPort, wildcard.hmr)
     .includes("M32_EXACT_IPV4_BIND_NOT_PROVEN"));
 
   const base = json("src-tauri/tauri.conf.json");
@@ -123,7 +133,8 @@ function parent() {
 
   // A passing AUDIT intentionally leaves the launch gate STOP.
   process.stdout.write("M32_VITE_CONFIG_RESOLUTION_SOURCE_ONLY_PASS: 3 independent Vite config evaluations\n");
-  process.stdout.write("M32_SECURITY_PREFLIGHT_STOP: M32_CSP_UNCONFIGURED; M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT; wildcard TAURI_DEV_HOST may expose Vite\n");
+  process.stdout.write("M32_091_VITE_WILDCARD_REFUSED_SOURCE_ONLY_PASS\n");
+  process.stdout.write("M32_SECURITY_PREFLIGHT_STOP: M32_CSP_UNCONFIGURED; M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT; default host is not exact IPv4\n");
   process.stdout.write("TAURI_RUNTIME_NOT_TESTED; OPERATOR_ACCEPTANCE_NOT_PERFORMED; REAL_G3_STOP_UNAVAILABLE\n");
 }
 
