@@ -91,6 +91,16 @@
       }
     ]
   },
+  "event_json": {
+    "first": {
+      "request": "{\"request_id\":1,\"query\":{\"kind\":\"list_events\",\"universe_id\":\"fiction-one\",\"after_id\":null,\"limit\":1}}",
+      "reply": "{\"request_id\":1,\"query\":{\"kind\":\"list_events\",\"universe_id\":\"fiction-one\",\"after_id\":null,\"limit\":1},\"page\":{\"events\":[{\"id\":\"fiction-event-a\",\"name\":\"Eclipse\"}],\"has_more\":true}}"
+    },
+    "next": {
+      "request": "{\"request_id\":2,\"query\":{\"kind\":\"list_events\",\"universe_id\":\"fiction-one\",\"after_id\":\"fiction-event-a\",\"limit\":1}}",
+      "reply": "{\"request_id\":2,\"query\":{\"kind\":\"list_events\",\"universe_id\":\"fiction-one\",\"after_id\":\"fiction-event-a\",\"limit\":1},\"page\":{\"events\":[{\"id\":\"fiction-event-b\",\"name\":\"Eclipse\"}],\"has_more\":false}}"
+    }
+  },
   "event_replies": {
     "first": {
       "request_id": 1,

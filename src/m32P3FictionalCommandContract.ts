@@ -120,6 +120,22 @@ export type P3EventPage = Readonly<{
   has_more: boolean;
 }>;
 
+// Only compact JSON for the synthetic reader. Bound allocation before parsing
+// and keep parser diagnostics (which can include input text) out of UI errors.
+function decodePageJson(value: unknown): unknown {
+  if (typeof value !== "string" || value.length > 32768 ||
+      new TextEncoder().encode(value).length > 32768)
+    return refuse("Taille de réponse invalide.");
+  try {
+    const decoded: unknown = JSON.parse(value);
+    // Duplicate keys and alternate representations must not be normalized away.
+    if (JSON.stringify(decoded) === value) return decoded;
+  } catch {
+    // Report only a fixed message below.
+  }
+  return refuse("Réponse JSON invalide.");
+}
+
 // Correlation only, never authority. Do not recycle numbers across resets
 // or panels in this JS module. No session credential crosses the boundary.
 let lastPageRequest = 0;
@@ -325,18 +341,25 @@ export function createP3Session(initial: P3State, now = () => performance.now())
         if (lastPageRequest >= Number.MAX_SAFE_INTEGER)
           return refuse("Numéros de demande épuisés.");
         const request_id = ++lastPageRequest;
+        // No callback, session object or generation is serialized.
+        const requestJson = JSON.stringify({ request_id, query });
+        if (new TextEncoder().encode(requestJson).length > 512)
+          return refuse("Demande de page trop longue.");
+        function deliver(value: unknown, encoded: boolean): P3EventPage {
+          try {
+            check();
+            const decoded = encoded ? decodePageJson(value) : value;
+            const page = eventPageReply(expected, query, request_id, decoded);
+            check();
+            return page;
+          } finally {
+            cancel();
+          }
+        }
         return {
-          request_id, query, cancel,
-          receive(value: unknown): P3EventPage {
-            try {
-              check();
-              const page = eventPageReply(expected, query, request_id, value);
-              check();
-              return page;
-            } finally {
-              cancel();
-            }
-          },
+          request_id, query, requestJson, cancel,
+          receive: (value: unknown) => deliver(value, false),
+          receiveJson: (value: unknown) => deliver(value, true),
         };
       } catch (error) {
         cancel();

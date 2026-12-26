@@ -83,6 +83,8 @@ async function stopFixtureServer() {
     if (staticMode) {
       assert.ok(result.code === 0 && result.signal === null && staticDrained && !server.connected,
         "STOP: missing clean static HTTP shutdown");
+      assert.ok(staticBalanced, "STOP: static socket or response closure unconfirmed");
+      console.log("M32_091_STATIC_SOCKETS_AND_RESPONSES_BALANCED_PASS");
       console.log("M32_091_STATIC_HTTP_DRAIN_AND_EXIT_PASS");
     }
   } finally {
@@ -97,6 +99,7 @@ if (staticMode) server.on("message", msg => ownedReady.observe(msg));
 // Chromium CI driver so acceptance never relies on hidden subprocess output.
 let staticPinMarkerSeen = false;
 let staticDrained = false;
+let staticBalanced = false;
 let staticPinOutput = "";
 server.stdout.on("data", chunk => {
   if (!staticMode) return;
@@ -105,6 +108,7 @@ server.stdout.on("data", chunk => {
     staticPinMarkerSeen = true;
   }
   if (staticPinOutput.includes("M32_091_STATIC_HTTP_DRAINED")) staticDrained = true;
+  if (staticPinOutput.includes("M32_091_STATIC_SOCKETS_AND_RESPONSES_BALANCED")) staticBalanced = true;
   if (staticPinOutput.length > 16000) staticPinOutput = staticPinOutput.slice(-8000);
 });
 

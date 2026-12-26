@@ -244,7 +244,9 @@ LINEAGE_PHASE = "M32_021_022_LINEAGE_AND_SCHEMA_REFUSALS_HEAD_CI_REQUIRED"
 R5_CLOSURE_PHASE = "M32_021_SCOPED_CLOSURE_068_REPLY_CORRELATION_HEAD_CI_REQUIRED"
 HOSTED_PHASE = "M32_009_HOSTED_OWNER_091_STATIC_DRAIN_HEAD_CI_REQUIRED"
 OWNER_PHASE = "M32_009_SCOPED_CLOSURE_091_DRAIN_OBSERVED_HEAD_CI_REQUIRED"
-HOSTED_PHASES = (HOSTED_PHASE, OWNER_PHASE)
+WIRE_PHASE = "M32_068_JSON_091_STATIC_RESOURCES_HEAD_CI_REQUIRED"
+OWNER_PHASES = (OWNER_PHASE, WIRE_PHASE)
+HOSTED_PHASES = (HOSTED_PHASE, *OWNER_PHASES)
 R5_CLOSURE_PHASES = (R5_CLOSURE_PHASE, *HOSTED_PHASES)
 LINEAGE_PHASES = (LINEAGE_PHASE, *R5_CLOSURE_PHASES)
 REPLY_PHASES = (REPLY_PHASE, *LINEAGE_PHASES)
@@ -317,7 +319,7 @@ def guard_r1_claim(entry, checklist):
             or entry.get("m32_022_source_ci") != {"head":"cc30abba2cbe5b5b11a8541be9c5d4cb3aec1e21","run":51439237650,"job":158951963154,"steps":[55,85],"named_cases_passed":3,"postmain_at_checkpoint":prior}
             or entry.get("m32_010_status") != status
             or json.dumps(entry.get("m32_010_candidate"), sort_keys=True) != json.dumps(expected, sort_keys=True)
-            or ("- [x] **M32-009**" if entry.get("current_phase") == OWNER_PHASE
+            or ("- [x] **M32-009**" if entry.get("current_phase") in OWNER_PHASES
                 else "- [ ] **M32-009**") not in checklist
             or not all(token in block for token in (
                 expected["scope"], expected["blob"], expected["test"], "Descripteurs non appliqués",
@@ -628,9 +630,11 @@ def guard_bound_reply(entry, checklist):
             ("068", (reply["scope"], reply["actor"], reply["service"], reply["fixture"],
                      reply["contract"], reply["test"], "aucune liaison Tauri")),
             ("091", ("#51608099332", "64 Mio + 1 octet", "Aucun lancement Tauri"))):
-        candidate = task == "009" and entry.get("current_phase") == OWNER_PHASE
+        candidate = task == "009" and entry.get("current_phase") in OWNER_PHASES
         mark = "x" if candidate else " "
         status = "SCOPED_CLOSURE_CANDIDATE" if candidate else "OPEN_NOT_ACCEPTED"
+        if candidate and entry.get("current_phase") == WIRE_PHASE:
+            status = "MERGED_PENDING_POSTMAIN"
         block = checklist.partition(f"- [{mark}] **M32-{task}**")[2].partition("\n- [")[0]
         if (entry.get(f"m32_{task}_status") != status
                 or not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED"))):
@@ -937,14 +941,16 @@ def guard_hosted(entry, checklist):
                          ("091", (drain["scope"], drain["driver"], drain["server"],
                                   drain["marker"], drain["shutdown_request"],
                                   f'#{cleanup["run"]} FAIL', "Aucun lancement Tauri"))):
-        candidate = task == "009" and entry.get("current_phase") == OWNER_PHASE
+        candidate = task == "009" and entry.get("current_phase") in OWNER_PHASES
         mark = "x" if candidate else " "
         status = "SCOPED_CLOSURE_CANDIDATE" if candidate else "OPEN_NOT_ACCEPTED"
+        if candidate and entry.get("current_phase") == WIRE_PHASE:
+            status = "MERGED_PENDING_POSTMAIN"
         block = checklist.partition(f"- [{mark}] **M32-{task}**")[2].partition("\n- [")[0]
         if (entry.get(f"m32_{task}_status") != status
                 or not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED"))):
             raise ValueError("STOP premature admission M32-" + task)
-    if entry.get("current_phase") == OWNER_PHASE:
+    if entry.get("current_phase") in OWNER_PHASES:
         return guard_hosted_owner(entry, checklist)
     parent = (550, "867e343a44f27ed9586a05483a5b0cff32fc2eb8", 51808246138, 160166992795, 160107797331, 8074563149)
     source = ("49218bda343bdd1698f4cb2fecd60ed100414d5b", 51789659467)
@@ -995,6 +1001,8 @@ def guard_hosted_owner(entry, checklist):
                 drain["head"], str(drain["run"]), str(drain["job"]), drain["markers"][1],
                 *drain["security_stop"], "OPEN_NOT_ACCEPTED", "Aucun lancement Tauri"))):
         raise ValueError("STOP M32-091 static fixture scope drift")
+    if entry.get("current_phase") == WIRE_PHASE:
+        return guard_json_resources(entry, checklist)
     parent = (551, "13fdeafb9f3d86668adacf96915adfe2c045a9c8", 51848720902, None, proof["job"], proof["journal_comment"])
     source = (proof["sha"], proof["run"])
     markers = ("M32-009 SCOPED_CLOSURE_CANDIDATE", proof["scope"], proof["marker"],
@@ -1003,6 +1011,92 @@ def guard_hosted_owner(entry, checklist):
                "M32-021 QUALIFIED_SCOPED", "M32-022 ouverte", "M32-025 ouverte", "M32-068 ouverte",
                "Historique réel non authentifié", "Aucune récupération", "Aucun lancement Tauri",
                "#51808246138 PASS", "#8074563149", "#160265628943", "#8076552379",
+               "PENDING_UNQUALIFIED", "NON PROVEN/STOP")
+    return parent, source, markers
+
+
+def guard_json_resources(entry, checklist):
+    expected = json.loads(r'''{
+    "m32_551_postmain_observation": {
+        "sha": "13fdeafb9f3d86668adacf96915adfe2c045a9c8",
+        "run": 51848720902,
+        "job": 160296261422,
+        "steps": [
+            35,
+            44,
+            55,
+            85
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "journal": 8085627204
+    },
+    "m32_552_source_observation": {
+        "head": "be29772e437534f040e44496ddb767bb63cfdd5d",
+        "run": 51849379025,
+        "job": 160298366145,
+        "steps": [
+            35,
+            44,
+            55,
+            85
+        ],
+        "new_file_owner_marker": true,
+        "static_child_exit_marker": true,
+        "postmain_at_checkpoint": "PENDING_UNQUALIFIED"
+    },
+    "m32_068_json_candidate": {
+        "scope": "P3B_BOUNDED_EVENT_JSON_FIXTURE_ONLY",
+        "actor": "47ff3b9cd12f89ca62ae2c61f7b66c5bd0bb96e6",
+        "contract": "584bd1813883fbcb27801a835e4ee20a289ddd59",
+        "test": "907933eb02695fc04f02f6211a4d9d5297dd1f92",
+        "fixture": "d546608a645e89b5b162ba881b5d583e740d4114",
+        "request_max_bytes": 512,
+        "reply_max_bytes": 32768,
+        "pages": 2,
+        "case_rust": "p3b_shared_golden_rust_actor_preserves_exact_historical_provenance",
+        "new_standalone_tests": 0,
+        "ipc_added": false,
+        "tauri_linked": false,
+        "writer_admission": false,
+        "runtime_admission": false
+    },
+    "m32_091_resource_balance_candidate": {
+        "scope": "STATIC_CI_SOCKET_RESPONSE_BALANCE_ONLY",
+        "driver": "b904272fbd97a0f505d4737f4984833d048b34d8",
+        "server": "7dd53a2ab945ec541cca1e747bdf8153f578f4d4",
+        "marker": "M32_091_STATIC_SOCKETS_AND_RESPONSES_BALANCED_PASS",
+        "step": 44,
+        "timeout_ms": 5000,
+        "local_node_reproduction": "24.24.0",
+        "windows_proven": false,
+        "handles_audited_globally": false,
+        "runtime_stability_proven": false,
+        "real_launch_authorized": false,
+        "new_standalone_tests": 0
+    }
+}''')
+    for key, value in expected.items():
+        if json.dumps(entry.get(key), sort_keys=True) != json.dumps(value, sort_keys=True):
+            raise ValueError("STOP JSON or static resource scope drift " + key)
+    wire = expected["m32_068_json_candidate"]
+    balance = expected["m32_091_resource_balance_candidate"]
+    for task, tokens in (("068", (wire["scope"], wire["actor"], wire["contract"],
+                                  wire["test"], wire["fixture"], "512 octets", "32 768",
+                                  "Aucune liaison Tauri", "Aucun IPC writer")),
+                         ("091", (balance["scope"], balance["server"], balance["driver"],
+                                  balance["marker"], "Aucun lancement Tauri"))):
+        block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
+        if (entry.get(f"m32_{task}_status") != "OPEN_NOT_ACCEPTED"
+                or not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED"))):
+            raise ValueError("STOP premature admission M32-" + task)
+    parent = (552, "fe56b426cf2a31fdeb6ca377479c6d8711966a24", 51903522412, None, 160298366145, 8085639879)
+    source = ("be29772e437534f040e44496ddb767bb63cfdd5d", 51849379025)
+    markers = ("M32-009 MERGED_PENDING_POSTMAIN", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-068 ouverte", wire["scope"], "M32-091 ouverte", balance["scope"],
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "M32-022 ouverte",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
+               "#51848720902 PASS", "#8085627204", "#160298366145", "#8085639879",
                "PENDING_UNQUALIFIED", "NON PROVEN/STOP")
     return parent, source, markers
 
@@ -1093,7 +1187,9 @@ def guard_dated_status(short, entry, leads, checklist):
                         if phase in REPLY_PHASES:
                             counts = (65 if phase in R5_CLOSURE_PHASES else 64, 64, 40)
                             if phase in HOSTED_PHASES:
-                                counts = (66 if phase == OWNER_PHASE else 65, 65, 39)
+                                counts = (66 if phase in OWNER_PHASES else 65, 65, 39)
+                                if phase == WIRE_PHASE:
+                                    counts = (66, 66, 38)
                     elif phase == LIFETIME_PHASE:
                         counts = (63, 61, 43)
                     elif phase == "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED":
