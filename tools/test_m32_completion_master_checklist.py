@@ -76,7 +76,7 @@ class M32MasterChecklistContract(unittest.TestCase):
             with self.subTest(task=m.group(2)):
                 self.assertIn("**Preuve de clôture :**", entry)
                 self.assertIn("**Acquis", entry)
-                self.assertRegex(entry, r"2026-12-\d{2}" if m.group(2) in ("M32-050", "M32-007", "M32-101", "M32-066", "M32-065", "M32-063", "M32-055", "M32-057", "M32-056", "M32-062", "M32-080", "M32-082", "M32-081", "M32-059", "M32-061", "M32-053", "M32-079", "M32-060", "M32-058", "M32-083", "M32-054", "M32-086", "M32-078", "M32-092", "M32-093", "M32-064", "M32-015", "M32-019", "M32-017", "M32-014", "M32-020", "M32-016", "M32-018", "M32-013", "M32-012", "M32-011", "M32-010", "M32-084", "M32-024", "M32-029", "M32-023", "M32-028", "M32-052", "M32-021", "M32-009") else r"2026-11-\d{2}")
+                self.assertRegex(entry, r"2026-12-\d{2}" if m.group(2) in ("M32-050", "M32-007", "M32-101", "M32-066", "M32-065", "M32-063", "M32-055", "M32-057", "M32-056", "M32-062", "M32-080", "M32-082", "M32-081", "M32-059", "M32-061", "M32-053", "M32-079", "M32-060", "M32-058", "M32-083", "M32-054", "M32-086", "M32-078", "M32-092", "M32-093", "M32-064", "M32-015", "M32-019", "M32-017", "M32-014", "M32-020", "M32-016", "M32-018", "M32-013", "M32-012", "M32-011", "M32-010", "M32-084", "M32-024", "M32-029", "M32-023", "M32-028", "M32-052", "M32-021", "M32-009", "M32-022") else r"2026-11-\d{2}")
                 self.assertRegex(entry, r"[0-9a-f]{40}")
                 self.assertRegex(entry, r"#[0-9]{7,}")
 
@@ -253,7 +253,9 @@ PANEL_PHASE = "M32_068_WORKSHOP_EVENT_PAGES_FIXTURE_HEAD_CI_REQUIRED"
 BOUND_READER_PHASE = "M32_068_WORKSHOP_BOUND_READER_PARITY_HEAD_CI_REQUIRED"
 IPV4_PHASE = "M32_091_VITE_EXACT_IPV4_CONFIGURATION_HEAD_CI_REQUIRED"
 INTERRUPTION_PHASE = "M32_022_INTERRUPTED_JOURNAL_PREOPEN_REFUSAL_HEAD_CI_REQUIRED"
-IPV4_PHASES = (IPV4_PHASE, INTERRUPTION_PHASE)
+REFUSAL_CANDIDATE_PHASE = "M32_022_SCOPED_CLOSURE_CANDIDATE_HEAD_CI_REQUIRED"
+INTERRUPTION_PHASES = (INTERRUPTION_PHASE, REFUSAL_CANDIDATE_PHASE)
+IPV4_PHASES = (IPV4_PHASE, *INTERRUPTION_PHASES)
 BOUND_READER_PHASES = (BOUND_READER_PHASE, *IPV4_PHASES)
 PANEL_PHASES = (PANEL_PHASE, *BOUND_READER_PHASES)
 ASYNC_PHASES = (ASYNC_PHASE, *PANEL_PHASES)
@@ -289,10 +291,12 @@ def guard_r5_refusal(entry, checklist):
         "writer_admission": False, "operator_acceptance": False,
     }
     next_task = "- [x] **M32-023**" if entry.get("current_phase") in (LIFETIME_PHASE, COMMAND_PHASE, READER_PHASE, SERVICE_PHASE, *REPLY_PHASES) else "- [ ] **M32-023**"
-    block = checklist.partition("- [ ] **M32-022**")[2].partition(next_task)[0]
+    preparing = entry.get("current_phase") == REFUSAL_CANDIDATE_PHASE
+    mark = "x" if preparing else " "
+    block = checklist.partition(f"- [{mark}] **M32-022**")[2].partition(next_task)[0]
     if (entry.get("m32_011_qualified_postmain") != {"sha":"7bac34fefbd86bc2a6f9343429f91920ed71ebf9","run":51340041954,"job":158608682151,"status":"COMPLETED_SUCCESS_EXACT_MAIN","journal":8008903445}
             or entry.get("m32_021_source_ci") != {"head":"57dc6139e4e8f714d8a21b91e212147bed9451ce","run":51340874622,"job":158611510765,"step":85,"named_case_passed":True,"postmain_at_checkpoint":ram_status}
-            or entry.get("m32_022_status") != "OPEN_NOT_ACCEPTED"
+            or entry.get("m32_022_status") != ("SCOPED_CLOSURE_CANDIDATE" if preparing else "OPEN_NOT_ACCEPTED")
             or json.dumps(candidate, sort_keys=True) != json.dumps(expected, sort_keys=True)
             or not all(token in block for token in (
                 expected["scope"], expected["ram_blob"], expected["windows_blob"],
@@ -739,10 +743,11 @@ def guard_lineage_candidate(entry, checklist):
             ("021", ("39 refus", "trois témoins conformes", "3, 6 et 7", "Rust NOT_RUN")),
             ("022", (candidate["windows_blob"], "FileId", "vue TEMP", "Aucune récupération",
                      "Journal chaud réel et WAL actif NON PROVEN/STOP"))):
-        closing = task == "021" and entry.get("current_phase") in R5_CLOSURE_PHASES
+        closing = ((task == "021" and entry.get("current_phase") in R5_CLOSURE_PHASES)
+                   or (task == "022" and entry.get("current_phase") == REFUSAL_CANDIDATE_PHASE))
         mark = "x" if closing else " "
         status = "SCOPED_CLOSURE_CANDIDATE" if closing else "OPEN_NOT_ACCEPTED"
-        if closing and entry.get("current_phase") in HOSTED_PHASES:
+        if task == "021" and closing and entry.get("current_phase") in HOSTED_PHASES:
             status = "QUALIFIED_SCOPED"
         block = checklist.partition(f"- [{mark}] **M32-{task}**")[2].partition("\n- [")[0]
         if (entry.get(f"m32_{task}_status") != status
@@ -821,8 +826,11 @@ def guard_r5_closure(entry, checklist):
                      "#51770012505", "#160044852879", "Aucune récupération")),
             ("068", (reply["scope"], reply["actor"], reply["fixture"], reply["contract"],
                      reply["test"], "9007199254740991", "Aucune liaison Tauri"))):
-        block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
-        if (entry.get(f"m32_{task}_status") != "OPEN_NOT_ACCEPTED"
+        closing = task == "022" and entry.get("current_phase") == REFUSAL_CANDIDATE_PHASE
+        mark = "x" if closing else " "
+        status = "SCOPED_CLOSURE_CANDIDATE" if closing else "OPEN_NOT_ACCEPTED"
+        block = checklist.partition(f"- [{mark}] **M32-{task}**")[2].partition("\n- [")[0]
+        if (entry.get(f"m32_{task}_status") != status
                 or not all(token in block for token in tokens)):
             raise ValueError("STOP premature admission M32-" + task)
     if entry.get("current_phase") in HOSTED_PHASES:
@@ -1761,7 +1769,7 @@ def guard_vite_ipv4(entry, checklist):
         block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
             raise ValueError("STOP IPv4 scope M32-" + task)
-    if entry.get("current_phase") == INTERRUPTION_PHASE:
+    if entry.get("current_phase") in INTERRUPTION_PHASES:
         return guard_interrupted_journal(entry, checklist)
     parent = (559, "0d5fa7e0ce1345f1a1617f30c51cbfdc262288d8", 52077334540, None, reader["job"], prior["journal"])
     source = (reader["head"], reader["run"])
@@ -1846,9 +1854,14 @@ def guard_interrupted_journal(entry, checklist):
                          ("091", (ipv4["head"], "#52077841197 PASS", "#161027265833",
                                   ipv4["ipv4_marker"], "M32_SECURITY_PREFLIGHT_STOP",
                                   "#52084166169 PENDING_UNQUALIFIED"))):
-        block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
-        if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
+        closing = task == "022" and entry.get("current_phase") == REFUSAL_CANDIDATE_PHASE
+        mark = "x" if closing else " "
+        status = "SCOPED_CLOSURE_CANDIDATE" if closing else "OPEN_NOT_ACCEPTED"
+        block = checklist.partition(f"- [{mark}] **M32-{task}**")[2].partition("\n- [")[0]
+        if not all(token in block for token in (*tokens, status)):
             raise ValueError("STOP interrupted journal scope M32-" + task)
+    if entry.get("current_phase") == REFUSAL_CANDIDATE_PHASE:
+        return guard_refusal_candidate(entry, checklist)
     parent = (560, "bb9e9ef0994ffa74ea3a601b39d12be73a949d68", 52084166169, None, ipv4["job"], prior["journal"])
     source = (ipv4["head"], ipv4["run"])
     markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
@@ -1859,6 +1872,61 @@ def guard_interrupted_journal(entry, checklist):
                "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
                "#52077334540 PASS", "#161025659517", "#161027265833", "#8116321658",
                "#52084166169 PENDING_UNQUALIFIED", "#161047652241", "NON PROVEN/STOP")
+    return parent, source, markers
+
+
+def guard_refusal_candidate(entry, checklist):
+    proof = qualification_windows(checklist, "M32-022")
+    if proof is None or entry.get("m32_022_windows_qualification") != proof:
+        raise ValueError("STOP M32-022 missing scoped Windows evidence")
+    expected = json.loads(r'''{
+    "m32_560_postmain_observation": {
+        "sha": "bb9e9ef0994ffa74ea3a601b39d12be73a949d68",
+        "run": 52084166169,
+        "job": 161047652241,
+        "steps": [
+            69,
+            70
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "journal": 8116787642,
+        "ipv4_marker": "M32_091_VITE_EXACT_IPV4_CONFIG_ONLY_PASS",
+        "security_preflight": "STOP"
+    },
+    "m32_022_required_postmain": {
+        "sha": "83b3ae44eebe52c6b8cc4d8de1568f892fe965b0",
+        "run": 52087083576,
+        "job": 161056917658,
+        "steps": [
+            55,
+            75,
+            85
+        ],
+        "status_at_checkpoint": "PENDING_UNQUALIFIED",
+        "named_cases_required": 4,
+        "marker_required": "M32_022_HOT_JOURNAL_AND_TRUNCATED_WAL_REFUSED_BEFORE_OPEN_PASS"
+    }
+}''')
+    for key, value in expected.items():
+        if json.dumps(entry.get(key), sort_keys=True) != json.dumps(value, sort_keys=True):
+            raise ValueError("STOP M32-022 workflow drift " + key)
+    previous = expected["m32_560_postmain_observation"]
+    pending = expected["m32_022_required_postmain"]
+    block = checklist.partition("- [ ] **M32-091**")[2].partition("\n- [")[0]
+    if not all(token in block for token in (previous["sha"], previous["ipv4_marker"],
+                                           "#52084166169 PASS", "#161047652241", "#8116787642")):
+        raise ValueError("STOP M32-091 source configuration proof drift")
+    parent = (561, pending["sha"], pending["run"], None, proof["job"], proof["journal_comment"])
+    source = (proof["sha"], proof["run"])
+    markers = ("M32-022 SCOPED_CLOSURE_CANDIDATE", proof["scope"], proof["marker"],
+               "M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-068 ouverte", "Aucune liaison Tauri", "Aucun IPC writer", "R5 global NON PROVEN",
+               "M32-091 ouverte", "connect-src 'none'", "M32_SECURITY_PREFLIGHT_STOP",
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "M32-022 ouverte sur main",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
+               "#52084166169 PASS", "#161047652241", "#161049468784", "#8116787642",
+               "#52087083576 PENDING_UNQUALIFIED", "#161056917658", "NON PROVEN/STOP")
     return parent, source, markers
 
 
@@ -1950,7 +2018,7 @@ def guard_dated_status(short, entry, leads, checklist):
                             if phase in HOSTED_PHASES:
                                 counts = (66 if phase in OWNER_PHASES else 65, 65, 39)
                                 if phase in WIRE_PHASES:
-                                    counts = (66, 66, 38)
+                                    counts = (67 if phase == REFUSAL_CANDIDATE_PHASE else 66, 66, 38)
                     elif phase == LIFETIME_PHASE:
                         counts = (63, 61, 43)
                     elif phase == "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED":
@@ -2006,7 +2074,7 @@ def guard_dated_status(short, entry, leads, checklist):
                                     or entry.get("m32_021_status") != lineage_status
                                     or ram != {"scope":"R5_PREOPENED_FICTIONAL_RAM_IDENTITY_AND_LINEAGE_ONLY","blob":"18eb3c626094972b9835f1308ceebde66ed1bd70","test":"m32_r5_intact_ram_database_requires_independent_profile_and_lineage","versions":[6,7],"local_sql_only":{"conforming":2,"refused":18,"integrity_ok":20,"inspection_changes":0},"local_rust":"NOT_RUN","new_sqlite_openers":0,"real_profile_authenticated":False,"real_journal_proven":False,"global_r5_proven":False,"runtime_admission":False,"writer_admission":False,"operator_acceptance":False}
                                     or f"- [{lineage_mark}] **M32-021**" not in checklist
-                                    or "- [ ] **M32-022**" not in checklist
+                                    or ("- [x] **M32-022**" if phase == REFUSAL_CANDIDATE_PHASE else "- [ ] **M32-022**") not in checklist
                                     or not all(ram[k] in checklist for k in ("blob", "scope", "test"))):
                                 raise ValueError("STOP M32-021 fictional provenance promotion")
                             if refusal_only:
@@ -3690,7 +3758,7 @@ class M32DatedStatusTruth(unittest.TestCase):
         self.assertRegex(sha,r"^[0-9a-f]{40}$")
         self.assertGreater(run,0)
         self.assertEqual(closed,21 + int(qualification(self.checklist) is not None) + int(qualification_007(self.checklist) is not None) + int(qualification_101(self.checklist) is not None) + int(qualification_066(self.checklist) is not None) + int(qualification_065(self.checklist) is not None) + int(qualification_063(self.checklist) is not None) + int(qualification_055(self.checklist) is not None) + int(qualification_057(self.checklist) is not None) + int(qualification_056(self.checklist) is not None) + int(qualification_062(self.checklist) is not None) + int(qualification_080(self.checklist) is not None) + int(qualification_082(self.checklist) is not None) + int(qualification_081(self.checklist) is not None) + int(qualification_059(self.checklist) is not None) + int(qualification_061(self.checklist) is not None) + int(qualification_053(self.checklist) is not None) + int(qualification_052(self.checklist) is not None) + int(qualification_079(self.checklist) is not None) + int(qualification_060(self.checklist) is not None) + int(qualification_058(self.checklist) is not None) + int(qualification_083(self.checklist) is not None) + int(qualification_054(self.checklist) is not None) + int(qualification_086(self.checklist) is not None) + int(qualification_078(self.checklist) is not None) + sum(qualification_security(self.checklist, task) is not None for task in ("M32-092", "M32-093")) + int(qualification_064(self.checklist) is not None) + int(qualification_015(self.checklist) is not None) + int(qualification_019(self.checklist) is not None) + int(qualification_017(self.checklist) is not None) + int(qualification_014(self.checklist) is not None) + int(qualification_020(self.checklist) is not None) + int(qualification_016(self.checklist) is not None) + int(qualification_018(self.checklist) is not None) + int(qualification_013(self.checklist) is not None) + int(qualification_012(self.checklist) is not None) + int(qualification_011(self.checklist) is not None)
-                         + sum(qualification_windows(self.checklist, task) is not None for task in ("M32-009", "M32-010", "M32-021", "M32-084"))
+                         + sum(qualification_windows(self.checklist, task) is not None for task in ("M32-009", "M32-010", "M32-021", "M32-022", "M32-084"))
                          + sum(qualification_refusals(self.checklist, task) is not None for task in ("M32-024", "M32-029"))
                          + sum(qualification_lifetime(self.checklist, task) is not None for task in ("M32-023", "M32-028")))
 

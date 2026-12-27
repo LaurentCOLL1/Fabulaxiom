@@ -152,7 +152,7 @@ M32_011_PROOF = qualification_011(CHECK, MATRIX)
 if M32_011_PROOF is not None:
     SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | {"M32-011"}
 WINDOWS_PROOFS = {}
-for task in ("M32-009", "M32-010", "M32-021", "M32-084"):
+for task in ("M32-009", "M32-010", "M32-021", "M32-022", "M32-084"):
     observed = qualification_windows(CHECK, task, MATRIX)
     if observed is not None:
         WINDOWS_PROOFS[task] = observed
@@ -262,6 +262,20 @@ class TraceabilityAndScope(unittest.TestCase):
                                 "hostile_same_sid_isolation_proven", "runtime_admission",
                                 "writer_admission", "operator_acceptance"):
                         self.assertIs(owner[key], False)
+                elif n == 22 and "M32-022" in WINDOWS_PROOFS:
+                    refusal = WINDOWS_PROOFS["M32-022"]
+                    self.assertEqual(index["M32-022"]["status"], "CLOSED_SCOPED")
+                    self.assertEqual(index["M32-022"]["gate"], "REQUIRES_INDEPENDENT_R1_G2_PROOFS")
+                    self.assertEqual([c["step"] for c in refusal["cases"]], [75, 55, 85, 85])
+                    for key in ("disposable_only", "hot_journal_refused_before_open",
+                                "truncated_wal_refused_before_open", "ambiguous_inspection_refused",
+                                "unknown_attachment_refused", "missing_migration_refused",
+                                "version_and_key_mismatch_refused", "writer_stop"):
+                        self.assertIs(refusal[key], True)
+                    for key in ("recovery_executed", "sqlite_reopen_after_interruption",
+                                "live_wal_proven", "global_r5_proven", "live_profile_verified",
+                                "runtime_admission", "writer_admission", "operator_acceptance"):
+                        self.assertIs(refusal[key], False)
                 elif n == 21 and "M32-021" in WINDOWS_PROOFS:
                     lineage = WINDOWS_PROOFS["M32-021"]
                     self.assertEqual(index["M32-021"]["status"], "CLOSED_SCOPED")
