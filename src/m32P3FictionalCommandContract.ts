@@ -120,6 +120,12 @@ export type P3EventPage = Readonly<{
   has_more: boolean;
 }>;
 
+// A read-only adapter for the synthetic lab. Only the bytes belong to the
+// request. The abort signal is local and is never part of the envelope.
+export type P3FictionalPageReader = (
+  request: Uint8Array, signal: AbortSignal,
+) => Promise<ArrayBuffer>;
+
 // Only compact JSON for the synthetic reader. Bound allocation before parsing
 // and keep parser diagnostics (which can include input text) out of UI errors.
 function decodePageJson(value: unknown): unknown {
@@ -294,7 +300,7 @@ export function applyP3FictionalCommand(state: P3State, command: P3Command): P3S
 export function createP3Session(initial: P3State, now = () => performance.now()) {
   let current = initial;
   let closed = false;
-  let active: { deadline: number } | undefined;
+  let active: { deadline: number; revoke?: () => void } | undefined;
   const budgetMs = 5000;
   function reserve(expected: P3State) {
     if (expected !== current)
@@ -304,6 +310,7 @@ export function createP3Session(initial: P3State, now = () => performance.now())
     if (!Number.isFinite(time)) return refuse("Horloge indisponible. Relancez l’atelier.");
     if (active && time < active.deadline)
       return refuse("Atelier occupé. Attendez la fin de la commande puis réessayez.");
+    active?.revoke?.();
     const token = { deadline: time + budgetMs };
     active = token;
     function cancel() {
@@ -345,7 +352,7 @@ export function createP3Session(initial: P3State, now = () => performance.now())
       },
     };
   }
-  return {
+  const session = {
     begin,
     requestEventPage(expected: P3State, input: unknown) {
       const { check, cancel } = reserve(expected);
@@ -383,19 +390,60 @@ export function createP3Session(initial: P3State, now = () => performance.now())
         throw error;
       }
     },
+    async readEventPage(
+      expected: P3State, input: unknown, reader: P3FictionalPageReader,
+    ): Promise<P3EventPage> {
+      const request = session.requestEventPage(expected, input);
+      const owner = active;
+      if (!owner) return refuse("Lecture annulée.");
+      const controller = new AbortController();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let settled = false;
+      try {
+        const remaining = owner.deadline - now();
+        if (!Number.isFinite(remaining) || remaining <= 0)
+          return refuse("Délai de lecture dépassé.");
+        // Stop waiting even when the reader ignores cancellation. A late
+        // reply has no receiver and cannot cancel the next reservation.
+        const stopped = new Promise<never>((_, reject) => {
+          owner.revoke = () => reject(new Error("P3 fictif : Lecture annulée."));
+          timer = setTimeout(() => reject(new Error("P3 fictif : Délai de lecture dépassé.")),
+            Math.min(remaining, budgetMs));
+        });
+        const send = async () => {
+          try {
+            return await reader(request.requestBytes, controller.signal);
+          } catch {
+            // Never expose arbitrary reader diagnostics to the panel.
+            return refuse("Lecture fictive indisponible.");
+          } finally {
+            settled = true;
+          }
+        };
+        return request.receiveBytes(await Promise.race([stopped, send()]));
+      } finally {
+        if (timer !== undefined) clearTimeout(timer);
+        delete owner.revoke;
+        request.cancel();
+        if (!settled) controller.abort();
+      }
+    },
     close(expected: P3State) {
       if (expected !== current)
         return refuse("Session périmée. Vérifiez le journal avant de fermer la session fictive.");
       // Revocation only: preserve the last accepted snapshot and journal.
+      active?.revoke?.();
       active = undefined;
       closed = true;
     },
     reset(snapshot: M32ChronologyProjection, revisions: readonly FictionalRevision[]) {
       const next = startP3FictionalState(snapshot, revisions);
+      active?.revoke?.();
       active = undefined;
       current = next;
       closed = false;
       return next;
     },
   };
+  return session;
 }
