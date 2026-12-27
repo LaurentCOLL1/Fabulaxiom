@@ -1501,11 +1501,36 @@ async function run() {
 
       const beforeClose = await result.innerText();
       const beforeCloseJournal = await committed.innerText();
+      const samples = workshop.getByRole("region", { name: "Événements fictifs en lecture seule" });
+      const readEvents = samples.getByRole("button", { name: "Lire les événements fictifs" });
+      const sampleNames = samples.getByRole("listitem");
+      await page.setViewportSize({ width: 375, height: 480 });
+      try {
+        for (const [name, expected] of [
+          ["Lire les événements fictifs", ["Arrivée des voiliers", "Ouverture des écluses"]],
+          ["Page suivante", ["Fête des lanternes"]],
+          ["Revenir au début", ["Arrivée des voiliers", "Ouverture des écluses"]],
+        ]) {
+          const action = samples.getByRole("button", { name, exact: true });
+          await action.scrollIntoViewIfNeeded();
+          const rect = await action.boundingBox();
+          assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= 375 &&
+            rect.y >= 0 && rect.y + rect.height <= 480, name);
+          await action.click();
+          await samples.getByText(expected[0], { exact: true }).waitFor();
+          assert.deepEqual(await sampleNames.allTextContents(), expected);
+        }
+      } finally {
+        await page.setViewportSize({ width: 1280, height: 720 });
+      }
+      assert.equal(await result.innerText(), beforeClose);
+      assert.equal(await committed.innerText(), beforeCloseJournal);
       assert.ok(await closeSession.isVisible());
       assert.ok(await reset.isVisible());
       await closeSession.click();
       assert.match(await workshop.getByRole("status").innerText(), /Session fictive fermée/);
       assert.ok(await closeSession.isDisabled());
+      assert.equal(await samples.count(), 0);
       assert.equal(await result.innerText(), beforeClose);
       assert.equal(await committed.innerText(), beforeCloseJournal);
       await submit.click();
@@ -1516,6 +1541,10 @@ async function run() {
 
       await reset.click();
       assert.match(await workshop.getByRole("status").innerText(), /réinitialisées/);
+      assert.ok(await readEvents.isEnabled());
+      assert.equal(await sampleNames.count(), 0);
+      await readEvents.click();
+      await samples.getByText("Arrivée des voiliers", { exact: true }).waitFor();
       assert.equal(await result.innerText(), initialResult);
       assert.equal(await committed.getByRole("listitem").count(), 0);
       assert.equal(await timeKind.inputValue(), "unknown");
@@ -1539,6 +1568,12 @@ async function run() {
       });
       const form = page.getByRole("form", { name: "Commande temporelle fictive" });
       assert.ok((await workshop.innerText()).includes("fiction-world-two"));
+      const otherSamples = workshop.getByRole("region", { name: "Événements fictifs en lecture seule" });
+      await otherSamples.getByRole("button", { name: "Lire les événements fictifs" }).click();
+      await otherSamples.getByText("Traversée du col", { exact: true }).waitFor();
+      assert.deepEqual(await otherSamples.getByRole("listitem").allTextContents(), ["Traversée du col"]);
+      assert.equal(await otherSamples.getByRole("button", { name: "Page suivante" }).count(), 0);
+      console.log("M32_068_WORKSHOP_EVENT_PAGES_FIXTURE_PASS " + (staticMode ? "precompiled" : "vite"));
       assert.equal(await form.getByRole("combobox", {
         name: /Révision narrative historique/,
       }).locator("option").count(), 1);

@@ -6,8 +6,72 @@ import { previewFictionalCorrection, type FictionalRevision } from "./m32Fiction
 import {
   P3_NEW_ANCHOR, createP3Session,
   readP3FictionalSnapshot, startP3FictionalState,
-  type P3Command,
+  type P3Command, type P3EventPage, type P3EventPageQuery, type P3FictionalPageReader, type P3State,
 } from "./m32P3FictionalCommandContract";
+
+// Only requests encoded by the local session reach this reader. These sample
+// events are independent of the draft, its anchors and its command history.
+const sampleEvents = new Map<string, P3EventPage["events"]>([
+  ["fiction-world-one", [
+    { id: "port-01", name: "Arrivée des voiliers" },
+    { id: "port-02", name: "Ouverture des écluses" },
+    { id: "port-03", name: "Fête des lanternes" },
+  ]],
+  ["fiction-world-two", [
+    { id: "col-01", name: "Traversée du col" },
+  ]],
+]);
+
+const readSamplePage: P3FictionalPageReader = async (bytes, signal) => {
+  if (signal.aborted || bytes.byteLength > 512) throw new Error();
+  const { request_id, query }: { request_id: number; query: P3EventPageQuery } =
+    JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  const rows = sampleEvents.get(query.universe_id);
+  if (!rows || query.kind !== "list_events" || query.limit !== 2) throw new Error();
+  const start = query.after_id === null ? 0 : rows.findIndex(e => e.id === query.after_id) + 1;
+  if (query.after_id !== null && start === 0) throw new Error();
+  const events = rows.slice(start, start + query.limit);
+  const page = { events, has_more: start + events.length < rows.length };
+  return new TextEncoder().encode(JSON.stringify({ request_id, query, page })).buffer;
+};
+
+function SampleEvents({ session, state }: {
+  session: ReturnType<typeof createP3Session>;
+  state: P3State;
+}): ReactElement {
+  const [page, setPage] = useState<P3EventPage | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const universe = state.draft.snapshot.universe_id;
+  async function read() {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const after_id = page?.has_more ? page.events[page.events.length - 1].id : null;
+      const query: P3EventPageQuery = { kind: "list_events", universe_id: universe, after_id, limit: 2 };
+      setPage(await session.readEventPage(state, query, readSamplePage));
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <section aria-label="Événements fictifs en lecture seule">
+    <button type="button" disabled={busy} onClick={read}>
+      {busy ? "Lecture en cours…" : !page ? "Lire les événements fictifs" :
+        page.has_more ? "Page suivante" : "Revenir au début"}
+    </button>
+    <div aria-live="polite">
+      {failed && <p>Lecture impossible. Réessayez ou réinitialisez les données fictives.</p>}
+      {page && <>
+        <p>Exemples indépendants du brouillon, classés par identifiant.</p>
+        <ul>{page.events.map(e => <li key={e.id}>{e.name}</li>)}</ul>
+        {!page.has_more && <p>Fin des événements fictifs.</p>}
+      </>}
+    </div>
+  </section>;
+}
 
 /** P3a: browser-only rehearsal of the P2b command vocabulary.
  * NOT a Rust bridge or production application route. No IPC, fetch,
@@ -20,6 +84,7 @@ function FictionalPanel({ initial, revisions }: {
   const id = useId();
   const [state, setState] = useState(() => startP3FictionalState(initial, revisions));
   const [session] = useState(() => createP3Session(state));
+  const [pageGeneration, setPageGeneration] = useState(0);
   const [sessionClosed, setSessionClosed] = useState(false);
   const [kind, setKind] = useState<M32TimeKind>("unknown");
   const [calendar, setCalendar] = useState("");
@@ -165,6 +230,7 @@ function FictionalPanel({ initial, revisions }: {
       }}>Fermer la session fictive</button>
       <button type="button" onClick={() => {
         setState(session.reset(initial, revisions));
+        setPageGeneration(generation => generation + 1);
         setSessionClosed(false);
         setError(false); setMessage("Données fictives réinitialisées.");
         setKind("unknown");
@@ -177,6 +243,8 @@ function FictionalPanel({ initial, revisions }: {
         setCorrectionAnchor(""); setCorrectionKind("unknown");
         setCorrectionCalendar(""); setCorrectionLabel(""); setCorrectionPrecision("");
       }}>Réinitialiser les données fictives</button>
+      {!sessionClosed && sampleEvents.has(snapshot.universe_id) &&
+        <SampleEvents key={pageGeneration} session={session} state={state} />}
       {sessionClosed && <p>Session fictive fermée : consultation seule jusqu'à la réinitialisation.</p>}
       <label htmlFor={id + "-kind"}>Nature du temps dans le monde</label>
       <select id={id + "-kind"} value={kind}
