@@ -1455,6 +1455,44 @@ async function run() {
       assert.ok((await decisionLog.innerText()).includes("revoke_precedence"));
       assert.ok((await decisionLog.innerText()).includes("fiction-world-one"));
     });
+    // Observe only the already-loaded P3 sample panel. Count signals without
+    // retaining console arguments, request URLs, or fictional draft text.
+    async function offlineSampleRead(action) {
+      const counts = { requests: 0, sockets: 0, console: 0 };
+      const request = () => { counts.requests++; };
+      const socket = () => { counts.sockets++; };
+      const message = () => { counts.console++; };
+      const probe = await page.evaluateHandle(() => {
+        let blocked = 0;
+        const note = event => { if (event.effectiveDirective === "connect-src") blocked++; };
+        document.addEventListener("securitypolicyviolation", note);
+        return {
+          count: () => blocked,
+          detach: () => document.removeEventListener("securitypolicyviolation", note),
+        };
+      });
+      context.on("request", request);
+      page.on("websocket", socket);
+      page.on("console", message);
+      try {
+        await context.setOffline(true);
+        assert.equal(await page.evaluate(() => navigator.onLine), false);
+        await action();
+        assert.equal(await page.evaluate(() => navigator.onLine), false);
+        assert.equal(await probe.evaluate(p => p.count()), 0);
+        assert.deepEqual(counts, { requests: 0, sockets: 0, console: 0 });
+      } finally {
+        context.off("request", request);
+        page.off("websocket", socket);
+        page.off("console", message);
+        try {
+          await context.setOffline(false);
+        } finally {
+          try { await probe.evaluate(p => p.detach()); }
+          finally { await probe.dispose(); }
+        }
+      }
+    }
     await caseRun("84-p3a-refused-incomplete-relation-rolls-back", async () => {
       await page.getByRole("button", { name: "Ouvrir P3a — commandes fictives typées" }).click();
       const workshop = page.getByRole("region", {
@@ -1504,47 +1542,49 @@ async function run() {
       const samples = workshop.getByRole("region", { name: "Événements fictifs en lecture seule" });
       const readEvents = samples.getByRole("button", { name: "Lire les événements fictifs" });
       const sampleNames = samples.getByRole("listitem");
-      await page.setViewportSize({ width: 375, height: 480 });
-      try {
-        for (const [name, expected] of [
-          ["Lire les événements fictifs", ["Arrivée des voiliers", "Ouverture des écluses"]],
-          ["Page suivante", ["Fête des lanternes"]],
-          ["Revenir au début", ["Arrivée des voiliers", "Ouverture des écluses"]],
-        ]) {
-          const action = samples.getByRole("button", { name, exact: true });
-          await action.scrollIntoViewIfNeeded();
-          const rect = await action.boundingBox();
-          assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= 375 &&
-            rect.y >= 0 && rect.y + rect.height <= 480, name);
-          await action.click();
-          await samples.getByText(expected[0], { exact: true }).waitFor();
-          assert.deepEqual(await sampleNames.allTextContents(), expected);
+      await offlineSampleRead(async () => {
+        await page.setViewportSize({ width: 375, height: 480 });
+        try {
+          for (const [name, expected] of [
+            ["Lire les événements fictifs", ["Arrivée des voiliers", "Ouverture des écluses"]],
+            ["Page suivante", ["Fête des lanternes"]],
+            ["Revenir au début", ["Arrivée des voiliers", "Ouverture des écluses"]],
+          ]) {
+            const action = samples.getByRole("button", { name, exact: true });
+            await action.scrollIntoViewIfNeeded();
+            const rect = await action.boundingBox();
+            assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= 375 &&
+              rect.y >= 0 && rect.y + rect.height <= 480, name);
+            await action.click();
+            await samples.getByText(expected[0], { exact: true }).waitFor();
+            assert.deepEqual(await sampleNames.allTextContents(), expected);
+          }
+        } finally {
+          await page.setViewportSize({ width: 1280, height: 720 });
         }
-      } finally {
-        await page.setViewportSize({ width: 1280, height: 720 });
-      }
-      assert.equal(await result.innerText(), beforeClose);
-      assert.equal(await committed.innerText(), beforeCloseJournal);
-      assert.ok(await closeSession.isVisible());
-      assert.ok(await reset.isVisible());
-      await closeSession.click();
-      assert.match(await workshop.getByRole("status").innerText(), /Session fictive fermée/);
-      assert.ok(await closeSession.isDisabled());
-      assert.equal(await samples.count(), 0);
-      assert.equal(await result.innerText(), beforeClose);
-      assert.equal(await committed.innerText(), beforeCloseJournal);
-      await submit.click();
-      assert.match(await alert.innerText(), /Session fictive fermée/);
-      assert.equal(await result.innerText(), beforeClose);
-      assert.equal(await committed.innerText(), beforeCloseJournal);
-      assert.equal(await label.inputValue(), "Troisième cloche");
+        assert.equal(await result.innerText(), beforeClose);
+        assert.equal(await committed.innerText(), beforeCloseJournal);
+        assert.ok(await closeSession.isVisible());
+        assert.ok(await reset.isVisible());
+        await closeSession.click();
+        assert.match(await workshop.getByRole("status").innerText(), /Session fictive fermée/);
+        assert.ok(await closeSession.isDisabled());
+        assert.equal(await samples.count(), 0);
+        assert.equal(await result.innerText(), beforeClose);
+        assert.equal(await committed.innerText(), beforeCloseJournal);
+        await submit.click();
+        assert.match(await alert.innerText(), /Session fictive fermée/);
+        assert.equal(await result.innerText(), beforeClose);
+        assert.equal(await committed.innerText(), beforeCloseJournal);
+        assert.equal(await label.inputValue(), "Troisième cloche");
 
-      await reset.click();
-      assert.match(await workshop.getByRole("status").innerText(), /réinitialisées/);
-      assert.ok(await readEvents.isEnabled());
-      assert.equal(await sampleNames.count(), 0);
-      await readEvents.click();
-      await samples.getByText("Arrivée des voiliers", { exact: true }).waitFor();
+        await reset.click();
+        assert.match(await workshop.getByRole("status").innerText(), /réinitialisées/);
+        assert.ok(await readEvents.isEnabled());
+        assert.equal(await sampleNames.count(), 0);
+        await readEvents.click();
+        await samples.getByText("Arrivée des voiliers", { exact: true }).waitFor();
+      });
       assert.equal(await result.innerText(), initialResult);
       assert.equal(await committed.getByRole("listitem").count(), 0);
       assert.equal(await timeKind.inputValue(), "unknown");
@@ -1569,10 +1609,13 @@ async function run() {
       const form = page.getByRole("form", { name: "Commande temporelle fictive" });
       assert.ok((await workshop.innerText()).includes("fiction-world-two"));
       const otherSamples = workshop.getByRole("region", { name: "Événements fictifs en lecture seule" });
-      await otherSamples.getByRole("button", { name: "Lire les événements fictifs" }).click();
-      await otherSamples.getByText("Traversée du col", { exact: true }).waitFor();
-      assert.deepEqual(await otherSamples.getByRole("listitem").allTextContents(), ["Traversée du col"]);
-      assert.equal(await otherSamples.getByRole("button", { name: "Page suivante" }).count(), 0);
+      await offlineSampleRead(async () => {
+        await otherSamples.getByRole("button", { name: "Lire les événements fictifs" }).click();
+        await otherSamples.getByText("Traversée du col", { exact: true }).waitFor();
+        assert.deepEqual(await otherSamples.getByRole("listitem").allTextContents(), ["Traversée du col"]);
+        assert.equal(await otherSamples.getByRole("button", { name: "Page suivante" }).count(), 0);
+      });
+      console.log("M32_091_WORKSHOP_OFFLINE_NO_CONSOLE_PASS " + (staticMode ? "precompiled" : "vite"));
       console.log("M32_068_WORKSHOP_EVENT_PAGES_FIXTURE_PASS " + (staticMode ? "precompiled" : "vite"));
       assert.equal(await form.getByRole("combobox", {
         name: /Révision narrative historique/,
