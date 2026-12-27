@@ -227,16 +227,15 @@ async function assertNormalAppNotServed() {
   assert.equal(allowed.status, 200, "STOP: fictional lab unavailable");
   const csp = allowed.headers.get("content-security-policy");
   assert.ok(csp, "STOP: fictional HTML served WITHOUT CSP");
-  for (const directive of [
+  const expectedCsp = [
     "default-src 'none'",
     staticMode ? "script-src 'self'" : "script-src 'self' 'unsafe-inline'",
     staticMode ? "style-src 'self'" : "style-src 'self' 'unsafe-inline'",
-    staticMode ? "connect-src 'none'" : "connect-src 'self' ws://127.0.0.1:14279",
-    "object-src 'none'", "frame-ancestors 'none'",
-    "base-uri 'none'", "form-action 'none'",
-  ]) {
-    assert.ok(csp.includes(directive), "STOP: CSP missing directive " + directive);
-  }
+    "connect-src 'none'", "img-src 'self' data:", "font-src 'self'",
+    "object-src 'none'", "frame-src 'none'", "frame-ancestors 'none'",
+    "base-uri 'none'", "form-action 'none'", "worker-src 'none'", "manifest-src 'none'",
+  ].join("; ");
+  assert.equal(csp, expectedCsp, "STOP: fictional CSP differs from the exact policy");
   assert.ok(!csp.includes("https:") && !csp.includes("http:") &&
     !csp.includes("wss:") && !csp.includes("0.0.0.0"),
     "STOP: non-loopback or broad origin in lab CSP");
@@ -247,7 +246,7 @@ async function assertNormalAppNotServed() {
       "STOP: static bundle CSP must forbid inline code and eval");
     console.log("M32_CI_PRECOMPILED_NO_INLINE_CSP_HEADER_PASS");
   } else {
-    console.log("M32_CI_CSP_HEADER_SOURCE_PASS: local-only script/connect; dev inline concession");
+    console.log("M32_CI_CSP_HEADER_SOURCE_PASS: no connect; dev inline concession");
   }
   const htmlBytes = Buffer.from(await allowed.arrayBuffer());
   const html = htmlBytes.toString("utf8");
@@ -2719,6 +2718,7 @@ async function run() {
       "STOP: missing actual browser CSP connect-src enforcement");
     assert.equal(outsideRequests, 0, "STOP: remote request escaped local CSP");
     console.log("M32_CI_CHROMIUM_CSP_CONNECT_BLOCK_PASS: external fetch denied by CSP");
+    console.log("M32_091_FIXTURE_CONNECT_NONE_PASS " + (staticMode ? "precompiled" : "vite"));
     if (staticMode) {
       const scriptVeto = await page.evaluate(() => {
         const trap = document.createElement("script");

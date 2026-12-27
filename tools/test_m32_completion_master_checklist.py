@@ -247,8 +247,10 @@ OWNER_PHASE = "M32_009_SCOPED_CLOSURE_091_DRAIN_OBSERVED_HEAD_CI_REQUIRED"
 WIRE_PHASE = "M32_068_JSON_091_STATIC_RESOURCES_HEAD_CI_REQUIRED"
 VITE_PHASE = "M32_091_VITE_NONLOCAL_HOST_REFUSAL_HEAD_CI_REQUIRED"
 RAW_PHASE = "M32_068_TAURI_RAW_EVENT_FIXTURE_SYNC_554_HEAD_CI_REQUIRED"
-ASYNC_PHASE = "M32_068_ASYNC_BINARY_EVENT_READ_FIXTURE_HEAD_CI_REQUIRED"
-RAW_PHASES = (RAW_PHASE, ASYNC_PHASE)
+LAB_PHASE = "M32_091_NORMAL_LAB_ROUTE_REFUSAL_AND_CI_CONNECT_NONE_HEAD_CI_REQUIRED"
+ASYNC_PHASE = "M32_068_ASYNC_BINARY_EVENT_READER_SYNC_556_HEAD_CI_REQUIRED"
+LAB_PHASES = (LAB_PHASE, ASYNC_PHASE)
+RAW_PHASES = (RAW_PHASE, *LAB_PHASES)
 QUALIFIED_OWNER_PHASES = (VITE_PHASE, *RAW_PHASES)
 WIRE_PHASES = (WIRE_PHASE, *QUALIFIED_OWNER_PHASES)
 OWNER_PHASES = (OWNER_PHASE, *WIRE_PHASES)
@@ -1280,8 +1282,8 @@ def guard_synced_raw_events(entry, checklist, veto):
         block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
             raise ValueError("STOP synced evidence missing M32-" + task)
-    if entry.get("current_phase") == ASYNC_PHASE:
-        return guard_async_event_read(entry, checklist, raw)
+    if entry.get("current_phase") in LAB_PHASES:
+        return guard_lab_isolation(entry, checklist, raw)
     parent = (554, "397f91e292d3381d58691f08e1209e1a930c3dec", 51934962763, None, vite["job"], 8090845810)
     source = (vite["head"], vite["run"])
     markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
@@ -1296,7 +1298,7 @@ def guard_synced_raw_events(entry, checklist, veto):
     return parent, source, markers
 
 
-def guard_async_event_read(entry, checklist, raw):
+def guard_lab_isolation(entry, checklist, raw):
     expected = json.loads(r'''{
     "m32_554_postmain_observation": {
         "sha": "397f91e292d3381d58691f08e1209e1a930c3dec",
@@ -1331,6 +1333,59 @@ def guard_async_event_read(entry, checklist, raw):
         "postmain_at_checkpoint": "PENDING_UNQUALIFIED",
         "observed_postmain_job": 160595034320
     },
+    "m32_091_lab_isolation_candidate": {
+        "scope": "NORMAL_VITE_ENTRY_REFUSAL_AND_CI_CONNECT_NONE_ONLY",
+        "config": "ea0cb597471e73c8fefa97d76c385c85332f9b13",
+        "audit": "1379df61010089379f309a10635a51ac2a60ef8b",
+        "isolated_config": "557d5ebb562bf53634b922f9aca7530ea386af79",
+        "driver": "a2fa5c3e48fd7fbf81d0642ef657c49168c61756",
+        "steps": [
+            44,
+            70
+        ],
+        "hook_marker": "M32_091_NORMAL_VITE_LAB_ENTRY_REFUSED_HOOK_ONLY_PASS",
+        "csp_marker": "M32_091_FIXTURE_CONNECT_NONE_PASS",
+        "ordinary_listener_tested": false,
+        "shared_root_resolved": false,
+        "tauri_csp_configured": false,
+        "real_launch_authorized": false,
+        "runtime_stability_proven": false,
+        "new_standalone_tests": 0
+    }
+}''')
+    for key, value in expected.items():
+        if json.dumps(entry.get(key), sort_keys=True) != json.dumps(value, sort_keys=True):
+            raise ValueError("STOP lab isolation evidence drift " + key)
+    lab = expected["m32_091_lab_isolation_candidate"]
+    synced = expected["m32_555_synced_observation"]
+    prior = expected["m32_554_postmain_observation"]
+    for task, tokens in (("068", (synced["head"], "#51935325290 PASS", "#160573436428",
+                                  "Aucune commande enregistrée", "#51942196506 PENDING_UNQUALIFIED")),
+                         ("091", (lab["scope"], lab["config"], lab["audit"], lab["isolated_config"],
+                                  lab["driver"], lab["hook_marker"], lab["csp_marker"], "connect-src 'none'",
+                                  "M32_SECURITY_PREFLIGHT_STOP", prior["sha"], "#51934962763 PASS",
+                                  "#160572313607", "#8092026377"))):
+        block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
+        if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
+            raise ValueError("STOP lab isolation scope M32-" + task)
+    if entry.get("current_phase") == ASYNC_PHASE:
+        return guard_synced_async_reader(entry, checklist, lab)
+    parent = (555, "876c71c8b89f555ab14f0bb627c3fe83e280a14b", 51942196506, None, synced["job"], prior["journal"])
+    source = (synced["head"], synced["run"])
+    markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-068 ouverte", raw["scope"], "Aucune liaison Tauri", "Aucun IPC writer",
+               "M32-091 ouverte", lab["scope"], "connect-src 'none'", "M32_SECURITY_PREFLIGHT_STOP",
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "M32-022 ouverte",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
+               "#51934962763 PASS", "#160572313607", "#160573436428", "#8092026377",
+               "#51942196506 PENDING_UNQUALIFIED", "#160595034320", "NON PROVEN/STOP")
+    return parent, source, markers
+
+
+def guard_synced_async_reader(entry, checklist, lab):
+    # The first #557 run used the #555 base. Its outcome is historical only.
+    expected = json.loads(r'''{
     "m32_555_postmain_observation": {
         "sha": "876c71c8b89f555ab14f0bb627c3fe83e280a14b",
         "run": 51942196506,
@@ -1361,45 +1416,80 @@ def guard_async_event_read(entry, checklist, raw):
         "runtime_admission": false,
         "new_standalone_tests": 0
     },
-    "parallel_pr556": {
-        "branch_content_included": false,
-        "failed_run": 51942821253,
-        "failed_job": 160597040850,
-        "failed_step": 41,
+    "m32_556_lab_observation": {
         "head": "c71ca4100ca73f5acb5eb6754566a64d8a98561b",
         "run": 52010150500,
         "job": 160810386387,
-        "at_checkpoint": "PENDING_UNQUALIFIED",
-        "journal": 8103524767
+        "steps": [
+            41,
+            44,
+            69,
+            70
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "prior_failure": 51942821253,
+        "failed_job": 160597040850,
+        "failed_step": 41,
+        "fixture_contract": "720504360247f87ceea9a3aff3b8746e471a30b5",
+        "byte_snapshot_tests_passed": 9,
+        "chromium_per_mode": 119,
+        "connect_none_modes": [
+            "vite",
+            "precompiled"
+        ],
+        "external_fetch_blocked": true,
+        "hook_simulation_passed": true,
+        "ordinary_listener_tested": false,
+        "security_preflight": "STOP",
+        "tauri_csp_configured": false,
+        "shared_root_resolved": false,
+        "runtime_admitted": false,
+        "postmain_at_checkpoint": "PENDING_UNQUALIFIED",
+        "observed_postmain_job": 160892947243
+    },
+    "m32_557_pre_sync_observation": {
+        "head": "f82c5f1bb01b9aa2a5300f34f5afdf5c22b8e8a3",
+        "base": "876c71c8b89f555ab14f0bb627c3fe83e280a14b",
+        "run": 52010788928,
+        "job": 160812416348,
+        "step": 35,
+        "status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "p3b_ts_suite_passed": 4,
+        "individual_ts_title_logged": false,
+        "ipc_invoked": false,
+        "pass_transferred": false
     }
 }''')
     for key, value in expected.items():
         if json.dumps(entry.get(key), sort_keys=True) != json.dumps(value, sort_keys=True):
-            raise ValueError("STOP async reader evidence drift " + key)
+            raise ValueError("STOP async sync evidence drift " + key)
     reader = expected["m32_068_async_candidate"]
-    synced = expected["m32_555_synced_observation"]
-    post = expected["m32_555_postmain_observation"]
-    if expected["parallel_pr556"]["failed_run"] not in entry.get("prior_failed_ci_runs", []):
-        raise ValueError("STOP missing parallel branch failure")
-    for task, tokens in (("068", (synced["head"], "#51935325290 PASS", "#160573436428",
-                                  reader["scope"], reader["contract"], reader["verification"],
-                                  "5 000 ms", "Aucun IPC writer", post["sha"], "#51942196506 PASS",
-                                  "#160595034320", "#8103524767")),
-                         ("091", ("#51934962763 PASS", "M32_SECURITY_PREFLIGHT_STOP",
-                                  "#51942821253", "#52010150500 PENDING_UNQUALIFIED"))):
+    corrected = expected["m32_556_lab_observation"]
+    first = expected["m32_557_pre_sync_observation"]
+    if corrected["prior_failure"] not in entry.get("prior_failed_ci_runs", []):
+        raise ValueError("STOP missing isolated Vite failure")
+    for task, tokens in (("068", (reader["scope"], reader["contract"], reader["verification"],
+                                  "5 000 ms", "Aucune liaison Tauri", "Aucun IPC writer",
+                                  first["head"], "#52010788928 PASS", "#160812416348",
+                                  "Aucun transfert de PASS", "#51942196506 PASS", "#8103524767")),
+                         ("091", (corrected["head"], corrected["fixture_contract"], lab["hook_marker"],
+                                  lab["csp_marker"], "#52010150500 PASS", "#160810386387", "119/119",
+                                  "M32_SECURITY_PREFLIGHT_STOP", "#52035842097 PENDING_UNQUALIFIED",
+                                  "#8108224398"))):
         block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
-            raise ValueError("STOP async reader scope M32-" + task)
-    parent = (555, post["sha"], post["run"], post["job"], synced["job"], post["journal"])
-    source = (synced["head"], synced["run"])
+            raise ValueError("STOP synced async scope M32-" + task)
+    parent = (556, "6ef9d117623ed366635a7a898099a3f0609fd5b1", 52035842097, None, corrected["job"], 8108224398)
+    source = (corrected["head"], corrected["run"])
     markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
-               "M32-068 ouverte", raw["scope"], reader["scope"], "Aucune liaison Tauri", "Aucun IPC writer",
-               "M32-091 ouverte", "#52010150500 PENDING_UNQUALIFIED", "M32_SECURITY_PREFLIGHT_STOP",
+               "M32-068 ouverte", reader["scope"], "Aucune liaison Tauri", "Aucun IPC writer",
+               "M32-091 ouverte", lab["scope"], "connect-src 'none'", "M32_SECURITY_PREFLIGHT_STOP",
                "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "M32-022 ouverte",
                "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
                "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
-               "#51934962763 PASS", "#160572313607", "#160573436428", "#8103524767",
-               "#51942196506 PASS", "#160595034320", "NON PROVEN/STOP")
+               "#51942196506 PASS", "#8103524767", "#160810386387", "#8108224398",
+               "#52010788928 PASS avant synchronisation", "#160812416348",
+               "#52035842097 PENDING_UNQUALIFIED", "#160892947243", "NON PROVEN/STOP")
     return parent, source, markers
 
 
@@ -3192,9 +3282,9 @@ def guard_dated_status(short, entry, leads, checklist):
             raise ValueError("STOP postmain success without same SHA attestation")
     else:
         raise ValueError("STOP postmain status unrecognized")
-    if phase in (HOSTED_PHASE, ASYNC_PHASE):
+    if phase == HOSTED_PHASE:
         if post_state != "COMPLETED_SUCCESS_EXACT_MAIN":
-            raise ValueError("STOP exact parent postmain proof required")
+            raise ValueError("STOP #550 postmain proof required")
     elif phase in (*REPLY_PHASES, SERVICE_PHASE, READER_PHASE, COMMAND_PHASE, LIFETIME_PHASE, "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED", "M32_010_084_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED",
                  "M32_010_R1_FIXTURE_CLAIM_REFUSAL_HEAD_CI_REQUIRED",
                  "M32_022_R5_REFUSAL_WITHOUT_REPAIR_HEAD_CI_REQUIRED",
