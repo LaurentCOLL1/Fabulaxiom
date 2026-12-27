@@ -257,7 +257,8 @@ REFUSAL_CANDIDATE_PHASE = "M32_022_SCOPED_CLOSURE_CANDIDATE_HEAD_CI_REQUIRED"
 SAMPLE_PHASE = "M32_068_091_SAMPLE_READER_RESET_OFFLINE_HEAD_CI_REQUIRED"
 STATIC_DESCRIPTOR_PHASE = "M32_091_STATIC_DESCRIPTOR_BALANCE_HEAD_CI_REQUIRED"
 STATIC_METRICS_PHASE = "M32_091_STATIC_WIN32_RESOURCE_SAMPLES_HEAD_CI_REQUIRED"
-STATIC_PHASES = (STATIC_DESCRIPTOR_PHASE, STATIC_METRICS_PHASE)
+COMMAND_AUDIT_PHASE = "M32_091_P3_COMMAND_JOURNAL_OFFLINE_HEAD_CI_REQUIRED"
+STATIC_PHASES = (STATIC_DESCRIPTOR_PHASE, STATIC_METRICS_PHASE, COMMAND_AUDIT_PHASE)
 SAMPLE_PHASES = (SAMPLE_PHASE, *STATIC_PHASES)
 REFUSAL_CHECKED_PHASES = (REFUSAL_CANDIDATE_PHASE, *SAMPLE_PHASES)
 INTERRUPTION_PHASES = (INTERRUPTION_PHASE, *REFUSAL_CHECKED_PHASES)
@@ -2035,7 +2036,7 @@ def guard_static_descriptors(entry, checklist):
         if not all(token in block for token in (*fields, "OPEN_NOT_ACCEPTED", "#52106864850 PASS",
                                                 "#52130312501 PENDING_UNQUALIFIED", "#8123829571")):
             raise ValueError("STOP static descriptor scope M32-" + task)
-    if entry.get("current_phase") == STATIC_METRICS_PHASE:
+    if entry.get("current_phase") in (STATIC_METRICS_PHASE, COMMAND_AUDIT_PHASE):
         return guard_static_metrics(entry, checklist)
     parent = (563, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -2096,6 +2097,8 @@ def guard_static_metrics(entry, checklist):
         block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*fields, "OPEN_NOT_ACCEPTED", "#52130312501 PASS", "#8126042797")):
             raise ValueError("STOP static measurement scope M32-" + task)
+    if entry.get("current_phase") == COMMAND_AUDIT_PHASE:
+        return guard_command_audit(entry, checklist)
     parent = (564, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
     markers = ("M32-022 QUALIFIED_SCOPED", "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY", candidate["marker"],
@@ -2107,6 +2110,67 @@ def guard_static_metrics(entry, checklist):
                "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
                "#52130312501 PASS", "#161197051957", "#8126042797", "#52143965582 PENDING_UNQUALIFIED",
                "#161239160064", "Aucune conclusion de stabilité applicative")
+    return parent, source, markers
+
+
+def guard_command_audit(entry, checklist):
+    prior = {'sha': 'fab1f057c96b89bf3fd06f38d5e7cd7be3672ca8',
+     'run': 52143965582,
+     'job': 161239160064,
+     'status': 'COMPLETED_SUCCESS_EXACT_MAIN',
+     'journal': 8127430337}
+    observed = {'sha': 'f2098bd72568571e9c7656a8459e582f6c2da986',
+     'head': '6c91b11171d65ca61b3414d68a13555f80790d2a',
+     'run': 52144465844,
+     'job': 161240717255,
+     'steps': [41, 44, 70],
+     'static_suite': 9,
+     'descriptor_marker': 'M32_091_STATIC_DESCRIPTORS_CLOSED_ON_SUCCESS_AND_READ_ERROR_PASS',
+     'chromium_per_mode': 119,
+     'modes': ['vite', 'precompiled'],
+     'pending_run': 52152538095,
+     'pending_job': 161266580749,
+     'journal': 8127430337,
+     'postmain_at_checkpoint': 'PENDING_UNQUALIFIED',
+     'server_only': True,
+     'cases': [1, 60, 119],
+     'handles': [239, 236, 236],
+     'private_bytes': [25968640, 27287552, 25796608],
+     'delta_handles': -3,
+     'delta_private_bytes': -172032}
+    candidate = {'scope': 'P3_FICTIONAL_COMMAND_JOURNAL_OFFLINE_ONLY',
+     'driver': 'be1b5591a5cc4aabc675c7e864711ddc90522f34',
+     'marker': 'M32_091_P3_COMMAND_JOURNAL_OFFLINE_NO_CONSOLE_PASS',
+     'step': 44,
+     'cases': [84, 85],
+     'modes': ['vite', 'precompiled'],
+     'new_standalone_tests': 0,
+     'runtime_admission': False,
+     'application_audit_proven': False}
+    if (entry.get("m32_564_postmain_observation") != prior
+            or entry.get("m32_565_static_observation") != observed
+            or entry.get("m32_091_command_audit_candidate") != candidate):
+        raise ValueError("STOP M32-091 command journal drift")
+    block = checklist.partition("- [ ] **M32-091**")[2].partition("\n- [")[0]
+    fields = (candidate["scope"], candidate["driver"], candidate["marker"], "OPEN_NOT_ACCEPTED",
+              prior["sha"], "#52143965582 PASS", "#161239160064", "#8127430337", observed["head"],
+              observed["descriptor_marker"], "#52144465844 PASS", "#161240717255",
+              "#52152538095 PENDING_UNQUALIFIED", "M32_091_STATIC_HTTP_DRAIN_AND_EXIT_PASS",
+              "M32_SECURITY_PREFLIGHT_STOP", "−3 handles et −172032 octets")
+    if not all(token in block for token in fields):
+        raise ValueError("STOP command audit scope M32-091")
+    parent = (565, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
+    source = (observed["head"], observed["run"])
+    markers = ("M32-022 QUALIFIED_SCOPED", "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY", candidate["marker"],
+               "M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-068 ouverte", "Aucune liaison Tauri", "Aucun IPC writer", "R5 global NON PROVEN",
+               "M32-091 ouverte", "connect-src 'none'", "M32_SECURITY_PREFLIGHT_STOP", observed["descriptor_marker"],
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "WAL actif NON PROVEN/STOP",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
+               "#52143965582 PASS", "#161240717255", "#8127430337", "#52152538095 PENDING_UNQUALIFIED",
+               "#161266580749", "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
+               "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
     return parent, source, markers
 
 
