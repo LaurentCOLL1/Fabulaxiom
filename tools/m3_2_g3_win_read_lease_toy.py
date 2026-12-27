@@ -41,8 +41,14 @@ def _digest(path: Path) -> str:
 
 def _sidecars(source: Path) -> None:
     for suffix in ("-wal", "-shm", "-journal"):
-        if Path(str(source) + suffix).exists() or Path(str(source) + suffix).is_symlink():
-            raise ToySafetyStop("sidecar detected: must not open toy SQLite")
+        # A dangling link is also a sidecar. Only an explicit absence is safe.
+        try:
+            Path(str(source) + suffix).lstat()
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise ToySafetyStop("sidecar status unknown: must not open toy SQLite") from exc
+        raise ToySafetyStop("sidecar detected: must not open toy SQLite")
 
 
 def _ancestors_and_role(root: Path, source: Path) -> None:

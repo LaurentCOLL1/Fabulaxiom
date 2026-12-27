@@ -252,7 +252,9 @@ ASYNC_PHASE = "M32_068_ASYNC_BINARY_EVENT_READER_SYNC_556_HEAD_CI_REQUIRED"
 PANEL_PHASE = "M32_068_WORKSHOP_EVENT_PAGES_FIXTURE_HEAD_CI_REQUIRED"
 BOUND_READER_PHASE = "M32_068_WORKSHOP_BOUND_READER_PARITY_HEAD_CI_REQUIRED"
 IPV4_PHASE = "M32_091_VITE_EXACT_IPV4_CONFIGURATION_HEAD_CI_REQUIRED"
-BOUND_READER_PHASES = (BOUND_READER_PHASE, IPV4_PHASE)
+INTERRUPTION_PHASE = "M32_022_INTERRUPTED_JOURNAL_PREOPEN_REFUSAL_HEAD_CI_REQUIRED"
+IPV4_PHASES = (IPV4_PHASE, INTERRUPTION_PHASE)
+BOUND_READER_PHASES = (BOUND_READER_PHASE, *IPV4_PHASES)
 PANEL_PHASES = (PANEL_PHASE, *BOUND_READER_PHASES)
 ASYNC_PHASES = (ASYNC_PHASE, *PANEL_PHASES)
 LAB_PHASES = (LAB_PHASE, *ASYNC_PHASES)
@@ -1666,7 +1668,7 @@ def guard_bound_reader(entry, checklist):
         block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
             raise ValueError("STOP bound reader evidence M32-" + task)
-    if entry.get("current_phase") == IPV4_PHASE:
+    if entry.get("current_phase") in IPV4_PHASES:
         return guard_vite_ipv4(entry, checklist)
     parent = (558, "12a5c3c0c527c9239566352f979f54cf200c8d8d", 52070771805, None, panel["job"], prior["journal"])
     source = (panel["head"], panel["run"])
@@ -1759,6 +1761,8 @@ def guard_vite_ipv4(entry, checklist):
         block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
             raise ValueError("STOP IPv4 scope M32-" + task)
+    if entry.get("current_phase") == INTERRUPTION_PHASE:
+        return guard_interrupted_journal(entry, checklist)
     parent = (559, "0d5fa7e0ce1345f1a1617f30c51cbfdc262288d8", 52077334540, None, reader["job"], prior["journal"])
     source = (reader["head"], reader["run"])
     markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
@@ -1769,6 +1773,92 @@ def guard_vite_ipv4(entry, checklist):
                "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
                "#52070771805 PASS", "#161004850857", "#161006343244", "#8115216927",
                "#52077334540 PENDING_UNQUALIFIED", "#161025659517", "NON PROVEN/STOP")
+    return parent, source, markers
+
+
+def guard_interrupted_journal(entry, checklist):
+    expected = json.loads(r'''{
+    "m32_559_postmain_observation": {
+        "sha": "0d5fa7e0ce1345f1a1617f30c51cbfdc262288d8",
+        "run": 52077334540,
+        "job": 161025659517,
+        "steps": [
+            35,
+            44,
+            55,
+            70
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "journal": 8116321658,
+        "chromium_per_mode": 119,
+        "security_preflight": "STOP"
+    },
+    "m32_560_ipv4_observation": {
+        "head": "4d248235d92393d49fcb78d6783653f6e82ba851",
+        "run": 52077841197,
+        "job": 161027265833,
+        "steps": [
+            69,
+            70
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "ipv4_marker": "M32_091_VITE_EXACT_IPV4_CONFIG_ONLY_PASS",
+        "security_preflight": "STOP",
+        "ordinary_listener_tested": false,
+        "postmain_at_checkpoint": "PENDING_UNQUALIFIED",
+        "observed_postmain_job": 161047652241
+    },
+    "m32_022_interruption_candidate": {
+        "scope": "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY",
+        "guard": "f3f71e694038c9abe64e0ea40b7cb1c1866274a4",
+        "verification": "d21d66e9d160afd8da73948e23f2cb21ed4a0b4d",
+        "ram": "18a15e4f79fdde9f0ffe4243dd5b885e003ddf1c",
+        "windows": "3bbef36be5ba9695005523a7722690ec5f8a8bde",
+        "steps": [
+            55,
+            75,
+            85
+        ],
+        "marker": "M32_022_HOT_JOURNAL_AND_TRUNCATED_WAL_REFUSED_BEFORE_OPEN_PASS",
+        "named_cases": [
+            "m32_p1_r2_pinned_chain_refuses_unexpected_sidecar_without_editing_it",
+            "test_hot_journal_sentinel_refused_before_sqlite",
+            "toy_08_unexpected_attached_ram_schema_stops",
+            "toy_09_missing_version_row_stops"
+        ],
+        "sqlite_reopen_after_interruption": false,
+        "recovery_authorized": false,
+        "live_wal_proven": false,
+        "writer_admitted": false,
+        "new_standalone_tests": 0
+    }
+}''')
+    for key, value in expected.items():
+        if json.dumps(entry.get(key), sort_keys=True) != json.dumps(value, sort_keys=True):
+            raise ValueError("STOP M32-022 journal evidence drift " + key)
+    refusal = expected["m32_022_interruption_candidate"]
+    ipv4 = expected["m32_560_ipv4_observation"]
+    prior = expected["m32_559_postmain_observation"]
+    for task, tokens in (("022", (refusal["scope"], refusal["guard"], refusal["verification"],
+                                  refusal["ram"], refusal["windows"], refusal["marker"],
+                                  *refusal["named_cases"], "Aucune récupération", "WAL actif NON PROVEN/STOP")),
+                         ("068", (prior["sha"], "#52077334540 PASS", "#161025659517", "#8116321658")),
+                         ("091", (ipv4["head"], "#52077841197 PASS", "#161027265833",
+                                  ipv4["ipv4_marker"], "M32_SECURITY_PREFLIGHT_STOP",
+                                  "#52084166169 PENDING_UNQUALIFIED"))):
+        block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
+        if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
+            raise ValueError("STOP interrupted journal scope M32-" + task)
+    parent = (560, "bb9e9ef0994ffa74ea3a601b39d12be73a949d68", 52084166169, None, ipv4["job"], prior["journal"])
+    source = (ipv4["head"], ipv4["run"])
+    markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-068 ouverte", refusal["scope"], "Aucune liaison Tauri", "Aucun IPC writer",
+               "M32-091 ouverte", "connect-src 'none'", "M32_SECURITY_PREFLIGHT_STOP",
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "M32-022 ouverte",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
+               "#52077334540 PASS", "#161025659517", "#161027265833", "#8116321658",
+               "#52084166169 PENDING_UNQUALIFIED", "#161047652241", "NON PROVEN/STOP")
     return parent, source, markers
 
 

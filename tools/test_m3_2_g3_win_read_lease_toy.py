@@ -3,8 +3,12 @@ from contextlib import closing
 import os
 from pathlib import Path
 import sqlite3
+import struct
+import subprocess
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from m3_2_g3_win_read_lease_toy import (
     ERROR_SHARING_VIOLATION, PREFIX, TOY_NAME, ToySafetyStop,
@@ -66,6 +70,89 @@ class ToyLeaseTests(unittest.TestCase):
         if os.name == "nt":
             with self.assertRaisesRegex(ToySafetyStop, "sidecar"):
                 toy_guarded_audit(self.root, self.source)
+
+        # An inaccessible sidecar cannot be classified as absent.
+        with patch.object(Path, "lstat", side_effect=PermissionError()):
+            with self.assertRaisesRegex(ToySafetyStop, "sidecar status unknown"):
+                _sidecars(self.source)
+
+        # M32-022: keep the sentinel above, then exercise the same veto on
+        # a real interrupted rollback transaction in a fresh, unrelated toy.
+        # No profile schema, no external pathname, no SQLite reopen after interruption.
+        with tempfile.TemporaryDirectory(prefix=PREFIX) as directory:
+            root = Path(directory)
+            source = root / TOY_NAME
+            source.touch(exist_ok=False)
+            with closing(sqlite3.connect(source)) as db, db:
+                db.execute("PRAGMA page_size=4096")
+                self.assertEqual(db.execute("PRAGMA journal_mode=DELETE").fetchone(), ("delete",))
+                db.execute("CREATE TABLE sample(payload BLOB)")
+                db.executemany("INSERT INTO sample VALUES (zeroblob(3000))", [()] * 96)
+            clean = source.read_bytes()
+            _sidecars(source)
+
+            def assert_untouched(sidecar):
+                def snapshot():
+                    return [(p.name, p.stat().st_ino, p.stat().st_mtime_ns, p.read_bytes())
+                            for p in sorted(root.iterdir())]
+
+                self.assertEqual(set(root.iterdir()), {source, sidecar})
+                before = snapshot()
+                with patch.object(sqlite3, "connect", side_effect=AssertionError("unexpected open")) as connect:
+                    with self.assertRaisesRegex(ToySafetyStop, "sidecar detected"):
+                        toy_guarded_audit(root, source)
+                    connect.assert_not_called()
+                self.assertEqual(snapshot(), before)
+
+            # A truncated WAL beside a rollback-format database is ambiguous.
+            wal = root / (TOY_NAME + "-wal")
+            with wal.open("xb") as stream:
+                stream.write(bytes.fromhex("377f0682 002de218 00001000"))
+            assert_untouched(wal)
+            wal.unlink()  # only our inert sentinel, before the child starts
+            _sidecars(source)
+
+            # Dirty more pages than the cache can hold. The child exits
+            # inside the transaction, without running sqlite3_close.
+            child = r"""
+import os, sqlite3
+db = sqlite3.connect("file:synthetic-guard.sqlite3?mode=rw", uri=True, timeout=0)
+db.execute("PRAGMA synchronous=FULL")
+db.execute("PRAGMA cache_size=5")
+db.execute("PRAGMA cache_spill=ON")
+db.execute("BEGIN IMMEDIATE")
+db.execute("UPDATE sample SET payload = replace(hex(zeroblob(1500)), '0', 'x')")
+os._exit(73 if db.in_transaction and db.total_changes == 96 else 74)
+"""
+            result = subprocess.run([sys.executable, "-I", "-B", "-S", "-c", child],
+                                    cwd=root, stdin=subprocess.DEVNULL, timeout=30, check=False)
+            self.assertEqual(result.returncode, 73)
+            # Never ask SQLite to inspect this pair: even a read could roll back.
+            journal = root / (TOY_NAME + "-journal")
+            data = journal.read_bytes()
+            self.assertGreater(len(data), 512)
+            magic, count, _, initial, sector, page = struct.unpack_from(">8s5I", data)
+            self.assertEqual(magic, bytes.fromhex("d9d505f920a163d7"))
+            self.assertGreater(count, 0)
+            self.assertEqual(page, 4096)
+            self.assertEqual(initial * page, len(clean))
+            self.assertTrue(512 <= sector <= 65536 and sector & (sector - 1) == 0)
+            self.assertGreaterEqual(len(data), sector + (page + 8) * (1 if count == 0xffffffff else count))
+            number, = struct.unpack_from(">I", data, sector)
+            self.assertTrue(1 <= number <= initial)
+            self.assertEqual(data[sector + 4:sector + 4 + page], clean[(number - 1) * page:number * page])
+            self.assertNotEqual(source.read_bytes(), clean)
+            # Single database, no ATTACH or super-journal. On Windows also
+            # witness that the departed child left no lock in SQLite's range.
+            if os.name == "nt":
+                import msvcrt
+                with source.open("rb", buffering=0) as raw:
+                    raw.seek(0x40000000)
+                    msvcrt.locking(raw.fileno(), msvcrt.LK_NBLCK, 512)
+                    msvcrt.locking(raw.fileno(), msvcrt.LK_UNLCK, 512)
+            assert_untouched(journal)
+            if os.name == "nt":
+                print("M32_022_HOT_JOURNAL_AND_TRUNCATED_WAL_REFUSED_BEFORE_OPEN_PASS", flush=True)
 
     def test_wal_header_refused_even_without_sidecars(self):
         with closing(sqlite3.connect(self.source)) as db:
