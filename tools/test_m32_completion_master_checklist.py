@@ -256,7 +256,9 @@ INTERRUPTION_PHASE = "M32_022_INTERRUPTED_JOURNAL_PREOPEN_REFUSAL_HEAD_CI_REQUIR
 REFUSAL_CANDIDATE_PHASE = "M32_022_SCOPED_CLOSURE_CANDIDATE_HEAD_CI_REQUIRED"
 SAMPLE_PHASE = "M32_068_091_SAMPLE_READER_RESET_OFFLINE_HEAD_CI_REQUIRED"
 STATIC_DESCRIPTOR_PHASE = "M32_091_STATIC_DESCRIPTOR_BALANCE_HEAD_CI_REQUIRED"
-SAMPLE_PHASES = (SAMPLE_PHASE, STATIC_DESCRIPTOR_PHASE)
+STATIC_METRICS_PHASE = "M32_091_STATIC_WIN32_RESOURCE_SAMPLES_HEAD_CI_REQUIRED"
+STATIC_PHASES = (STATIC_DESCRIPTOR_PHASE, STATIC_METRICS_PHASE)
+SAMPLE_PHASES = (SAMPLE_PHASE, *STATIC_PHASES)
 REFUSAL_CHECKED_PHASES = (REFUSAL_CANDIDATE_PHASE, *SAMPLE_PHASES)
 INTERRUPTION_PHASES = (INTERRUPTION_PHASE, *REFUSAL_CHECKED_PHASES)
 
@@ -1980,7 +1982,7 @@ def guard_sample_reader(entry, checklist):
         block = checklist.partition(f"- [{mark}] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in fields):
             raise ValueError("STOP sample checkpoint drift M32-" + task)
-    if entry.get("current_phase") == STATIC_DESCRIPTOR_PHASE:
+    if entry.get("current_phase") in STATIC_PHASES:
         return guard_static_descriptors(entry, checklist)
     parent = (562, qualified["sha"], qualified["run"], qualified["job"], 161058857438, qualified["journal"])
     source = ("7a570ba1f3b62451de263dd31de39da0b12cb0c7", 52087685895)
@@ -2033,6 +2035,8 @@ def guard_static_descriptors(entry, checklist):
         if not all(token in block for token in (*fields, "OPEN_NOT_ACCEPTED", "#52106864850 PASS",
                                                 "#52130312501 PENDING_UNQUALIFIED", "#8123829571")):
             raise ValueError("STOP static descriptor scope M32-" + task)
+    if entry.get("current_phase") == STATIC_METRICS_PHASE:
+        return guard_static_metrics(entry, checklist)
     parent = (563, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
     markers = ("M32-022 QUALIFIED_SCOPED", "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY", candidate["marker"],
@@ -2045,6 +2049,64 @@ def guard_static_descriptors(entry, checklist):
                "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
                "#52089806588 PASS", "#161120561863", "#8123829571", "#52130312501 PENDING_UNQUALIFIED",
                "#161195383400")
+    return parent, source, markers
+
+
+def guard_static_metrics(entry, checklist):
+    prior = {'sha': 'f0de9ef6ade3288e0d2c9ff5364348914337f201',
+     'run': 52130312501,
+     'job': 161195383400,
+     'status': 'COMPLETED_SUCCESS_EXACT_MAIN',
+     'journal': 8126042797}
+    observed = {'sha': 'fab1f057c96b89bf3fd06f38d5e7cd7be3672ca8',
+     'head': '08f27e87270bbe743a5384c3ec9b9045b280e163',
+     'run': 52130832918,
+     'job': 161197051957,
+     'steps': [41, 44, 70],
+     'static_suite': 9,
+     'descriptor_marker': 'M32_091_STATIC_DESCRIPTORS_CLOSED_ON_SUCCESS_AND_READ_ERROR_PASS',
+     'chromium_per_mode': 119,
+     'modes': ['vite', 'precompiled'],
+     'pending_run': 52143965582,
+     'pending_job': 161239160064,
+     'journal': 8126042797,
+     'postmain_at_checkpoint': 'PENDING_UNQUALIFIED'}
+    candidate = {'scope': 'STATIC_CI_DIRECT_CHILD_METRICS_ONLY',
+     'driver': '7384287e2d96195cb93d549c67b268daf67ee306',
+     'marker': 'M32_091_STATIC_WIN32_RESOURCE_SAMPLES',
+     'step': 44,
+     'cases': [1, 60, 119],
+     'mode': 'precompiled',
+     'metrics': ['HandleCount', 'PrivateMemorySize64'],
+     'new_standalone_tests': 0,
+     'runtime_admission': False,
+     'native_handle_stability_proven': False,
+     'process_memory_stability_proven': False}
+    if (entry.get("m32_563_postmain_observation") != prior
+            or entry.get("m32_564_static_observation") != observed
+            or entry.get("m32_091_metrics_candidate") != candidate):
+        raise ValueError("STOP M32-091 static metrics drift")
+    for task, fields in (
+        ("068", (prior["sha"], "#161195383400", "M32_068_WORKSHOP_EVENT_PAGES_FIXTURE_PASS")),
+        ("091", (candidate["scope"], candidate["driver"], candidate["marker"], *candidate["metrics"],
+                 observed["head"], observed["descriptor_marker"], "#52130832918 PASS", "#161197051957",
+                 "#52143965582 PENDING_UNQUALIFIED", "M32_091_STATIC_HTTP_DRAIN_AND_EXIT_PASS",
+                 "M32_SECURITY_PREFLIGHT_STOP")),
+    ):
+        block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
+        if not all(token in block for token in (*fields, "OPEN_NOT_ACCEPTED", "#52130312501 PASS", "#8126042797")):
+            raise ValueError("STOP static measurement scope M32-" + task)
+    parent = (564, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
+    source = (observed["head"], observed["run"])
+    markers = ("M32-022 QUALIFIED_SCOPED", "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY", candidate["marker"],
+               "M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-068 ouverte", "Aucune liaison Tauri", "Aucun IPC writer", "R5 global NON PROVEN",
+               "M32-091 ouverte", "connect-src 'none'", "M32_SECURITY_PREFLIGHT_STOP", observed["descriptor_marker"],
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "WAL actif NON PROVEN/STOP",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
+               "#52130312501 PASS", "#161197051957", "#8126042797", "#52143965582 PENDING_UNQUALIFIED",
+               "#161239160064", "Aucune conclusion de stabilité applicative")
     return parent, source, markers
 
 
