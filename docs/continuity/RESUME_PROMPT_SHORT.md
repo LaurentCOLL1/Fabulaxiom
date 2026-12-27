@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=f0de9ef6ade3288e0d2c9ff5364348914337f201 ; #563 MERGED CI #52106864850 PASS HEAD exact 1ca442540a829be924dea079a8cbd4fb7db1a289 · postmain #52130312501 PENDING_UNQUALIFIED · date=2026-12-27 · M32-022 QUALIFIED_SCOPED · 67/37 branche, 67/37 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=fab1f057c96b89bf3fd06f38d5e7cd7be3672ca8 ; #564 MERGED CI #52130832918 PASS HEAD exact 08f27e87270bbe743a5384c3ec9b9045b280e163 · postmain #52143965582 PENDING_UNQUALIFIED · date=2026-12-27 · M32-022 QUALIFIED_SCOPED · 67/37 branche, 67/37 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. Vérifier #563 postmain #52130312501 sur main exact puis #38 (relevé #8123829571). Étapes 35/44/70, P3b et lectures hors ligne dans les deux modes. #562 postmain PASS.
-2. M32-068 et M32-091 ouvertes. Vérifier M32_091_STATIC_DESCRIPTORS_CLOSED_ON_SUCCESS_AND_READ_ERROR_PASS à l’étape 41 puis le serveur statique et son arrêt à l’étape 44. R5 global NON PROVEN. Aucune liaison Tauri. Aucun IPC writer. CSP et racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. Vérifier #564 postmain #52143965582 sur main exact puis #38 (relevé #8126042797). Étapes 41/44/70, 9/9, fermeture des descripteurs et du serveur. #563 postmain PASS.
+2. M32-068 et M32-091 ouvertes. Relever M32_091_STATIC_WIN32_RESOURCE_SAMPLES à l’étape 44 du nouveau HEAD, cas 1/60/119. Serveur statique CI seul, aucune stabilité applicative acquise. R5 global NON PROVEN. Aucune liaison Tauri. Aucun IPC writer. CSP et racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité

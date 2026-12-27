@@ -272,6 +272,44 @@ async function assertNormalAppNotServed() {
   console.log("M32_CI_VITE_NORMAL_ROUTES_DENIED_PASS: " + normal.length + " routes");
 }
 
+// Measure only the direct, IPC-confirmed server on the disposable hosted
+// runner. A start stamp is compared as text, never rounded to a JS number.
+// The sampler logs neither process identity nor command lines or paths.
+const hostedWindows = process.platform === "win32" && process.env.GITHUB_ACTIONS === "true"
+  && process.env.RUNNER_ENVIRONMENT === "github-hosted";
+const sampleCases = [1, 60, 119];
+const staticSamples = [];
+let serverStart;
+function sampleStaticChild(caseNumber) {
+  if (!staticMode || !hostedWindows || !sampleCases.includes(caseNumber)) return;
+  const pid = server.pid;
+  assert.ok(Number.isSafeInteger(pid) && pid > 0 && server.connected &&
+    server.exitCode === null && server.signalCode === null);
+  assert.deepEqual(ownedReady.status(), { ready: true, error: null });
+  const result = spawnSync("pwsh.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command",
+    `$ErrorActionPreference = 'Stop'
+    $child = [System.Diagnostics.Process]::GetProcessById(${pid})
+    try {
+      if ($child.HasExited) { exit 1 }
+      $stamp = $child.StartTime.ToUniversalTime().Ticks
+      $child.Refresh()
+      $handles = $child.HandleCount
+      $privateBytes = $child.PrivateMemorySize64
+      if ($child.HasExited) { exit 1 }
+      [Console]::WriteLine(('{0},{1},{2}' -f $stamp,$handles,$privateBytes))
+    } finally { $child.Dispose() }`],
+    { windowsHide: true, shell: false, timeout: 10000, maxBuffer: 4096, encoding: "utf8" });
+  assert.ok(result.status === 0 && !result.error && !result.stderr.trim(),
+    "STOP M32-091: static child metrics unavailable");
+  const values = /^([1-9]\d{0,18}),([1-9]\d*),([1-9]\d*)$/.exec(result.stdout.trim());
+  assert.ok(values, "STOP M32-091: malformed child metrics");
+  const [, stamp, handles, bytes] = values;
+  if (serverStart === undefined) serverStart = stamp;
+  assert.ok(stamp === serverStart && Number.isSafeInteger(Number(handles)) &&
+    Number.isSafeInteger(Number(bytes)), "STOP M32-091: inconsistent child metrics");
+  staticSamples.push({ caseNumber, handles: Number(handles), privateBytes: Number(bytes) });
+}
+
 async function run() {
   let browser;
   try {
@@ -318,6 +356,8 @@ async function run() {
     async function caseRun(name, action) {
       phase = "case-" + (cases.length + 1);
       await fresh();
+      // Same network-idle boundary before each selected case acts.
+      sampleStaticChild(cases.length + 1);
       await action();
       if (failures || outsideRequests) throw new Error("STOP: browser or isolation failure");
       cases.push(name);
@@ -2462,8 +2502,6 @@ async function run() {
     });
     // M32-086: only inspect named processes on the disposable Windows runner.
     // No service request, process launch of Ollama, shutdown or operator probe.
-    const hostedWindows = process.platform === "win32" && process.env.GITHUB_ACTIONS === "true"
-      && process.env.RUNNER_ENVIRONMENT === "github-hosted";
     function checkOllamaAbsent() {
       if (!hostedWindows) return;
       const observed = spawnSync("pwsh.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command",
@@ -2824,6 +2862,12 @@ async function run() {
   }
   assert.equal(failures, 0, "STOP: late browser or child error");
   assert.equal(outsideRequests, 0, "STOP: late request outside fixture");
+  if (staticMode && hostedWindows) {
+    assert.deepEqual(staticSamples.map(sample => sample.caseNumber), sampleCases);
+    // Emit measurements only after successful drain and exit. These are
+    // observations, not an arbitrary stability threshold or a runtime gate.
+    console.log("M32_091_STATIC_WIN32_RESOURCE_SAMPLES " + JSON.stringify(staticSamples));
+  }
   console.log("M32_091_CONTEXT_AND_CHILD_CLOSED_PASS " + (staticMode ? "precompiled" : "vite"));
 }
 run().catch(() => {
