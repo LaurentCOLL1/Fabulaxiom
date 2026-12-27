@@ -101,15 +101,25 @@ async function probe() {
     return;
   }
   checkLabGuard(config);
+  // A CLI override can change the final bind after the environment check.
+  const binds = config.plugins.filter(p => p.name === "fabulaxiom-local-dev-host");
+  assert.equal(binds.length, 1);
+  assert.throws(() => binds[0].configResolved({ server: { host: true } }),
+    { message: "M32_VITE_NONLOCAL_HOST_REFUSED" });
+  // Vite can expose the resolved socket options through ws or hmr.
+  // An implicit same-server socket has no separate host or port.
+  const ws = config.server.ws || {};
+  const legacy = config.server.hmr || {};
+  const socket = {
+    host: ws.host ?? legacy.host,
+    port: ws.port ?? legacy.port,
+    protocol: ws.protocol ?? legacy.protocol,
+  };
   const data = {
     host: config.server.host,
     port: config.server.port,
     strictPort: config.server.strictPort,
-    hmr: config.server.hmr ? {
-      host: config.server.hmr.host,
-      port: config.server.hmr.port,
-      protocol: config.server.hmr.protocol,
-    } : null,
+    hmr: Object.values(socket).some(value => value !== undefined) ? socket : null,
     open: config.server.open,
   };
   process.stdout.write("M32_VITE_CONFIG_RESOLVED_JSON=" + JSON.stringify(data) + "\n");
@@ -146,20 +156,21 @@ function parent() {
   // when vite.config.ts is evaluated. None starts a dev server or socket.
   const noEnv = runProbe(null);
   const loopback = runProbe("127.0.0.1");
+  const alias = runProbe("localhost");
   const wildcard = runProbe("0.0.0.0");
-  assert.equal(noEnv.host, false, "default Vite host changed: re-review");
-  assert.equal(loopback.host, "127.0.0.1");
+  assert.equal(noEnv.hmr, null, "default must not request a separate HMR listener");
   assert.deepEqual(wildcard, { refused: "M32_VITE_NONLOCAL_HOST_REFUSED" });
-  for (const config of [noEnv, loopback]) {
-    assert.equal(config.port, 1420);
-    assert.equal(config.strictPort, true);
+  for (const config of [noEnv, loopback, alias]) {
+    assert.deepEqual(assessHost(config.host, config.port, config.strictPort, config.hmr), []);
   }
-  assert.deepEqual(assessHost(loopback.host, loopback.port, loopback.strictPort, loopback.hmr), []);
-  assert.ok(assessHost(noEnv.host, noEnv.port, noEnv.strictPort, noEnv.hmr)
-    .includes("M32_EXACT_IPV4_BIND_NOT_PROVEN"));
+  for (const config of [loopback, alias]) {
+    assert.deepEqual(config.hmr, { host: "127.0.0.1", port: 1421, protocol: "ws" });
+  }
 
   const base = json("src-tauri/tauri.conf.json");
   const overlay = json("src-tauri/tauri.m32-synthetic-preview.conf.json");
+  assert.equal(base.build.devUrl, "http://localhost:1420");
+  assert.notEqual(new URL(base.build.devUrl).origin, new URL(overlay.build.devUrl).origin);
   const findings = assessDocumentIsolation(base, overlay, file("index.html"), file("m32-browser-lab.html"));
   assert.ok(findings.includes("M32_CSP_UNCONFIGURED"), "unexpected CSP policy changed; requalify");
   assert.ok(findings.includes("M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT"),
@@ -168,10 +179,11 @@ function parent() {
   assert.ok(!findings.includes("M32_CAPABILITY_DRIFT"));
 
   // A passing AUDIT intentionally leaves the launch gate STOP.
-  process.stdout.write("M32_VITE_CONFIG_RESOLUTION_SOURCE_ONLY_PASS: 3 independent Vite config evaluations\n");
+  process.stdout.write("M32_VITE_CONFIG_RESOLUTION_SOURCE_ONLY_PASS: 4 independent Vite config evaluations\n");
+  process.stdout.write("M32_091_VITE_EXACT_IPV4_CONFIG_ONLY_PASS\n");
   process.stdout.write("M32_091_VITE_WILDCARD_REFUSED_SOURCE_ONLY_PASS\n");
   process.stdout.write("M32_091_NORMAL_VITE_LAB_ENTRY_REFUSED_HOOK_ONLY_PASS\n");
-  process.stdout.write("M32_SECURITY_PREFLIGHT_STOP: M32_CSP_UNCONFIGURED; M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT; default host is not exact IPv4\n");
+  process.stdout.write("M32_SECURITY_PREFLIGHT_STOP: M32_CSP_UNCONFIGURED; M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT\n");
   process.stdout.write("TAURI_RUNTIME_NOT_TESTED; OPERATOR_ACCEPTANCE_NOT_PERFORMED; REAL_G3_STOP_UNAVAILABLE\n");
 }
 

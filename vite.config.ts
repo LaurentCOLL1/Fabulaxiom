@@ -5,8 +5,9 @@ import process from "node:process";
 
 // Never copy an arbitrary environment value into the listener or HMR.
 const requestedHost = process.env.TAURI_DEV_HOST;
-const host = requestedHost === "127.0.0.1" || requestedHost === "localhost"
-  ? requestedHost : false;
+// Keep the normal browser origin unchanged. Only the listener is numeric.
+const host = "127.0.0.1";
+const allowedHost = !requestedHost || requestedHost === host || requestedHost === "localhost";
 
 export default defineConfig(() => ({
   plugins: [
@@ -48,8 +49,7 @@ export default defineConfig(() => ({
       configResolved(config) {
         // Check the final bind as well: --host can override the file.
         const bind = config.server.host;
-        if ((requestedHost && !host) ||
-            (bind !== false && bind !== "127.0.0.1" && bind !== "localhost")) {
+        if (!allowedHost || bind !== host) {
           throw new Error("M32_VITE_NONLOCAL_HOST_REFUSED");
         }
       },
@@ -60,7 +60,7 @@ export default defineConfig(() => ({
     port: 1420,
     strictPort: true,
     host,
-    hmr: host
+    hmr: requestedHost
       ? {
           protocol: "ws",
           host,
