@@ -3,7 +3,7 @@ import fixture from "../fixtures/m32_p3b_typed_chronology_contract_v1.json";
 import type { M32ChronologyProjection } from "./M32ChronologyPreview";
 import type { FictionalRevision } from "./m32FictionalManualChronology";
 import {
-  P3_NEW_ANCHOR, applyP3FictionalCommand, createP3Session,
+  P3_NEW_ANCHOR, applyP3FictionalCommand, createP3SampleReader, createP3Session,
   startP3FictionalState,
 } from "./m32P3FictionalCommandContract";
 
@@ -69,9 +69,21 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
     const state = synthetic();
     const session = createP3Session(state);
     const pages = fixture.event_pages;
+    // Exercise the workshop reader with the same unordered input and
+    // duplicate titles used by the Rust actor, independently of its replies.
+    const reader = createP3SampleReader(state, new Map([
+      [fixture.universe_id, [
+        { id: "fiction-event-b", name: "Eclipse" },
+        { id: "fiction-event-a", name: "Eclipse" },
+      ]],
+      ["fiction-other", [{ id: "foreign", name: "Autre univers" }]],
+    ]));
+    const signal = new AbortController().signal;
     expect(pages.refused).toHaveLength(11);
     for (const invalid of pages.refused) {
       expect(() => session.begin(state).prepareEventPage(invalid)).toThrow(/P3 fictif/);
+      const bytes = new TextEncoder().encode(JSON.stringify({ request_id: 1, query: invalid }));
+      await expect(reader(bytes, signal)).rejects.toThrow(/P3 fictif/);
     }
     for (const valid of [pages.first, pages.next]) {
       const prepared = session.begin(state).prepareEventPage(valid);
@@ -89,11 +101,15 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
       expect(JSON.stringify(reply)).toBe(wire.reply);
       const utf8 = new TextEncoder();
       expect(pendingRead.requestBytes).toEqual(utf8.encode(wire.request));
-      const page = pendingRead.receiveBytes(utf8.encode(wire.reply).buffer);
+      const actual = await reader(pendingRead.requestBytes, signal);
+      expect(new Uint8Array(actual)).toEqual(utf8.encode(wire.reply));
+      const page = pendingRead.receiveBytes(actual);
       expect(page).toEqual(replies[key].page);
       expect(page.events[0]).not.toBe(replies[key].page.events[0]);
       expect(() => pendingRead.receive(reply)).toThrow(/périmée/);
     }
+    const between = { ...pages.next, after_id: "fiction-event-aa" };
+    await expect(session.readEventPage(state, between, reader)).resolves.toEqual(replies.next.page);
     const jsonRead = session.requestEventPage(state, pages.first);
     const json = JSON.stringify({ ...replies.first, request_id: jsonRead.request_id });
     expect(jsonRead.receiveJson(json)).toEqual(replies.first.page);

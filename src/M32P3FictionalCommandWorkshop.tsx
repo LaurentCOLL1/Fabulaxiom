@@ -4,9 +4,9 @@ import M32ChronologyPreview from "./M32ChronologyPreview";
 import type { M32ChronologyProjection, M32TimeKind } from "./M32ChronologyPreview";
 import { previewFictionalCorrection, type FictionalRevision } from "./m32FictionalManualChronology";
 import {
-  P3_NEW_ANCHOR, createP3Session,
+  P3_NEW_ANCHOR, createP3SampleReader, createP3Session,
   readP3FictionalSnapshot, startP3FictionalState,
-  type P3Command, type P3EventPage, type P3EventPageQuery, type P3FictionalPageReader, type P3State,
+  type P3Command, type P3EventPage, type P3EventPageQuery, type P3State,
 } from "./m32P3FictionalCommandContract";
 
 // Only requests encoded by the local session reach this reader. These sample
@@ -21,19 +21,6 @@ const sampleEvents = new Map<string, P3EventPage["events"]>([
     { id: "col-01", name: "Traversée du col" },
   ]],
 ]);
-
-const readSamplePage: P3FictionalPageReader = async (bytes, signal) => {
-  if (signal.aborted || bytes.byteLength > 512) throw new Error();
-  const { request_id, query }: { request_id: number; query: P3EventPageQuery } =
-    JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  const rows = sampleEvents.get(query.universe_id);
-  if (!rows || query.kind !== "list_events" || query.limit !== 2) throw new Error();
-  const start = query.after_id === null ? 0 : rows.findIndex(e => e.id === query.after_id) + 1;
-  if (query.after_id !== null && start === 0) throw new Error();
-  const events = rows.slice(start, start + query.limit);
-  const page = { events, has_more: start + events.length < rows.length };
-  return new TextEncoder().encode(JSON.stringify({ request_id, query, page })).buffer;
-};
 
 function SampleEvents({ session, state }: {
   session: ReturnType<typeof createP3Session>;
@@ -50,7 +37,8 @@ function SampleEvents({ session, state }: {
     try {
       const after_id = page?.has_more ? page.events[page.events.length - 1].id : null;
       const query: P3EventPageQuery = { kind: "list_events", universe_id: universe, after_id, limit: 2 };
-      setPage(await session.readEventPage(state, query, readSamplePage));
+      const reader = createP3SampleReader(state, sampleEvents);
+      setPage(await session.readEventPage(state, query, reader));
     } catch {
       setFailed(true);
     } finally {

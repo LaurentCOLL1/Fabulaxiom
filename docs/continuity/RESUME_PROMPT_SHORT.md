@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=e1e1e93751bef7fa7f9c3a13685fed96bea0889b ; #557 MERGED CI #52036164043 PASS HEAD exact dac9eb746afa88d20b9fbb2d9ed3077e86bc1641 · postmain #52039884301 PENDING_UNQUALIFIED · date=2026-12-27 · M32-009 QUALIFIED_SCOPED · 66/38 branche, 66/38 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=12a5c3c0c527c9239566352f979f54cf200c8d8d ; #558 MERGED CI #52040642472 PASS HEAD exact f2a7a0cc29305f5673c22bc8eef01e357ff26482 · postmain #52070771805 PENDING_UNQUALIFIED · date=2026-12-27 · M32-009 QUALIFIED_SCOPED · 66/38 branche, 66/38 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. Vérifier #557 postmain #52039884301 sur main exact puis #38 (relevé #8109032780). #556 postmain #52035842097 PASS. #160 CLOSED.
-2. M32-068 ouverte, vérifier la pagination de l’atelier fictif (35, 44), cas 84/85 dans les deux modes. Aucune liaison Tauri. Aucun IPC writer. M32-091 ouverte. CSP Tauri et racine partagée STOP. M32-022 ouverte. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. Vérifier #558 postmain #52070771805 sur main exact puis #38 (relevé #8114151428). #557 postmain #52039884301 PASS. #160 CLOSED.
+2. M32-068 ouverte, vérifier le lecteur lié à l’univers et les deux pages communes avec Rust (35, 44, 55). Aucune liaison Tauri. Aucun IPC writer. M32-091 ouverte. CSP Tauri et racine partagée STOP. M32-022 ouverte. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité

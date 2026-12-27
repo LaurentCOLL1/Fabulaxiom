@@ -250,7 +250,9 @@ RAW_PHASE = "M32_068_TAURI_RAW_EVENT_FIXTURE_SYNC_554_HEAD_CI_REQUIRED"
 LAB_PHASE = "M32_091_NORMAL_LAB_ROUTE_REFUSAL_AND_CI_CONNECT_NONE_HEAD_CI_REQUIRED"
 ASYNC_PHASE = "M32_068_ASYNC_BINARY_EVENT_READER_SYNC_556_HEAD_CI_REQUIRED"
 PANEL_PHASE = "M32_068_WORKSHOP_EVENT_PAGES_FIXTURE_HEAD_CI_REQUIRED"
-ASYNC_PHASES = (ASYNC_PHASE, PANEL_PHASE)
+BOUND_READER_PHASE = "M32_068_WORKSHOP_BOUND_READER_PARITY_HEAD_CI_REQUIRED"
+PANEL_PHASES = (PANEL_PHASE, BOUND_READER_PHASE)
+ASYNC_PHASES = (ASYNC_PHASE, *PANEL_PHASES)
 LAB_PHASES = (LAB_PHASE, *ASYNC_PHASES)
 RAW_PHASES = (RAW_PHASE, *LAB_PHASES)
 QUALIFIED_OWNER_PHASES = (VITE_PHASE, *RAW_PHASES)
@@ -1481,7 +1483,7 @@ def guard_synced_async_reader(entry, checklist, lab):
         block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
             raise ValueError("STOP synced async scope M32-" + task)
-    if entry.get("current_phase") == PANEL_PHASE:
+    if entry.get("current_phase") in PANEL_PHASES:
         return guard_event_panel(entry, checklist)
     parent = (556, "6ef9d117623ed366635a7a898099a3f0609fd5b1", 52035842097, None, corrected["job"], 8108224398)
     source = (corrected["head"], corrected["run"])
@@ -1568,6 +1570,8 @@ def guard_event_panel(entry, checklist):
         block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
             raise ValueError("STOP panel evidence M32-" + task)
+    if entry.get("current_phase") == BOUND_READER_PHASE:
+        return guard_bound_reader(entry, checklist)
     parent = (557, "e1e1e93751bef7fa7f9c3a13685fed96bea0889b", 52039884301, None, synced["job"], prior["journal"])
     source = (synced["head"], synced["run"])
     markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
@@ -1578,6 +1582,98 @@ def guard_event_panel(entry, checklist):
                "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
                "#52035842097 PASS", "#160892947243", "#160893998498", "#8109032780",
                "#52039884301 PENDING_UNQUALIFIED", "#160905891678", "NON PROVEN/STOP")
+    return parent, source, markers
+
+
+def guard_bound_reader(entry, checklist):
+    expected = json.loads(r'''{
+    "m32_557_postmain_observation": {
+        "sha": "e1e1e93751bef7fa7f9c3a13685fed96bea0889b",
+        "run": 52039884301,
+        "job": 160905891678,
+        "steps": [
+            35,
+            44,
+            55,
+            70
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "journal": 8114151428,
+        "chromium_per_mode": 119,
+        "connect_none_modes": [
+            "vite",
+            "precompiled"
+        ],
+        "security_preflight": "STOP"
+    },
+    "m32_558_panel_observation": {
+        "head": "f2a7a0cc29305f5673c22bc8eef01e357ff26482",
+        "run": 52040642472,
+        "job": 160908304998,
+        "steps": [
+            35,
+            44,
+            55,
+            70
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "p3b_ts_suite_passed": 4,
+        "individual_ts_title_logged": false,
+        "p3b_rust_case_passed": true,
+        "ipc_invoked": false,
+        "chromium_per_mode": 119,
+        "panel_marker": "M32_068_WORKSHOP_EVENT_PAGES_FIXTURE_PASS",
+        "panel_modes": [
+            "vite",
+            "precompiled"
+        ],
+        "viewport_after_scroll": [
+            375,
+            480
+        ],
+        "postmain_at_checkpoint": "PENDING_UNQUALIFIED",
+        "observed_postmain_job": 161004850857
+    },
+    "m32_068_bound_reader_candidate": {
+        "scope": "P3_BOUND_WORKSHOP_READER_GOLDEN_PARITY_FIXTURE_ONLY",
+        "contract": "f4e563fde07af566a65d2dc47b7fb469f615fe25",
+        "panel": "83bebea76f0fabe6e71a28d906b4a455099c37b1",
+        "verification": "0a480b98836fe9066a2d84ddc7772022d347bd18",
+        "steps": [
+            35,
+            44,
+            55
+        ],
+        "ipc_invoked": false,
+        "real_launch_authorized": false,
+        "new_standalone_tests": 0
+    }
+}''')
+    for key, value in expected.items():
+        if json.dumps(entry.get(key), sort_keys=True) != json.dumps(value, sort_keys=True):
+            raise ValueError("STOP bound reader evidence drift " + key)
+    reader = expected["m32_068_bound_reader_candidate"]
+    panel = expected["m32_558_panel_observation"]
+    prior = expected["m32_557_postmain_observation"]
+    for task, tokens in (("068", (panel["head"], "#52040642472 PASS", "#160908304998",
+                                  reader["scope"], reader["contract"], reader["panel"],
+                                  reader["verification"], panel["panel_marker"],
+                                  "#52070771805 PENDING_UNQUALIFIED")),
+                         ("091", ("M32_SECURITY_PREFLIGHT_STOP", prior["sha"], "#52039884301 PASS",
+                                  "#160905891678", "#8114151428"))):
+        block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
+        if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
+            raise ValueError("STOP bound reader evidence M32-" + task)
+    parent = (558, "12a5c3c0c527c9239566352f979f54cf200c8d8d", 52070771805, None, panel["job"], prior["journal"])
+    source = (panel["head"], panel["run"])
+    markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-068 ouverte", reader["scope"], "Aucune liaison Tauri", "Aucun IPC writer",
+               "M32-091 ouverte", "connect-src 'none'", "M32_SECURITY_PREFLIGHT_STOP",
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "M32-022 ouverte",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
+               "#52039884301 PASS", "#160905891678", "#160908304998", "#8114151428",
+               "#52070771805 PENDING_UNQUALIFIED", "#161004850857", "NON PROVEN/STOP")
     return parent, source, markers
 
 
