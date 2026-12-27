@@ -249,7 +249,9 @@ VITE_PHASE = "M32_091_VITE_NONLOCAL_HOST_REFUSAL_HEAD_CI_REQUIRED"
 RAW_PHASE = "M32_068_TAURI_RAW_EVENT_FIXTURE_SYNC_554_HEAD_CI_REQUIRED"
 LAB_PHASE = "M32_091_NORMAL_LAB_ROUTE_REFUSAL_AND_CI_CONNECT_NONE_HEAD_CI_REQUIRED"
 ASYNC_PHASE = "M32_068_ASYNC_BINARY_EVENT_READER_SYNC_556_HEAD_CI_REQUIRED"
-LAB_PHASES = (LAB_PHASE, ASYNC_PHASE)
+PANEL_PHASE = "M32_068_WORKSHOP_EVENT_PAGES_FIXTURE_HEAD_CI_REQUIRED"
+ASYNC_PHASES = (ASYNC_PHASE, PANEL_PHASE)
+LAB_PHASES = (LAB_PHASE, *ASYNC_PHASES)
 RAW_PHASES = (RAW_PHASE, *LAB_PHASES)
 QUALIFIED_OWNER_PHASES = (VITE_PHASE, *RAW_PHASES)
 WIRE_PHASES = (WIRE_PHASE, *QUALIFIED_OWNER_PHASES)
@@ -1368,7 +1370,7 @@ def guard_lab_isolation(entry, checklist, raw):
         block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
             raise ValueError("STOP lab isolation scope M32-" + task)
-    if entry.get("current_phase") == ASYNC_PHASE:
+    if entry.get("current_phase") in ASYNC_PHASES:
         return guard_synced_async_reader(entry, checklist, lab)
     parent = (555, "876c71c8b89f555ab14f0bb627c3fe83e280a14b", 51942196506, None, synced["job"], prior["journal"])
     source = (synced["head"], synced["run"])
@@ -1479,6 +1481,8 @@ def guard_synced_async_reader(entry, checklist, lab):
         block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
             raise ValueError("STOP synced async scope M32-" + task)
+    if entry.get("current_phase") == PANEL_PHASE:
+        return guard_event_panel(entry, checklist)
     parent = (556, "6ef9d117623ed366635a7a898099a3f0609fd5b1", 52035842097, None, corrected["job"], 8108224398)
     source = (corrected["head"], corrected["run"])
     markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
@@ -1490,6 +1494,90 @@ def guard_synced_async_reader(entry, checklist, lab):
                "#51942196506 PASS", "#8103524767", "#160810386387", "#8108224398",
                "#52010788928 PASS avant synchronisation", "#160812416348",
                "#52035842097 PENDING_UNQUALIFIED", "#160892947243", "NON PROVEN/STOP")
+    return parent, source, markers
+
+
+def guard_event_panel(entry, checklist):
+    expected = json.loads(r'''{
+    "m32_556_postmain_observation": {
+        "sha": "6ef9d117623ed366635a7a898099a3f0609fd5b1",
+        "run": 52035842097,
+        "job": 160892947243,
+        "steps": [
+            41,
+            44,
+            69,
+            70
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_MAIN",
+        "journal": 8109032780,
+        "chromium_per_mode": 119,
+        "connect_none_modes": [
+            "vite",
+            "precompiled"
+        ],
+        "hook_simulation_passed": true,
+        "security_preflight": "STOP"
+    },
+    "m32_557_synced_observation": {
+        "head": "dac9eb746afa88d20b9fbb2d9ed3077e86bc1641",
+        "run": 52036164043,
+        "job": 160893998498,
+        "steps": [
+            35,
+            41,
+            44,
+            55,
+            69,
+            70
+        ],
+        "status": "COMPLETED_SUCCESS_EXACT_HEAD",
+        "p3b_ts_suite_passed": 4,
+        "individual_ts_title_logged": false,
+        "p3b_rust_case_passed": true,
+        "ipc_invoked": false,
+        "chromium_per_mode": 119,
+        "postmain_at_checkpoint": "PENDING_UNQUALIFIED",
+        "observed_postmain_job": 160905891678
+    },
+    "m32_068_workshop_candidate": {
+        "scope": "P3_ASYNC_EVENT_PAGES_WORKSHOP_FIXTURE_ONLY",
+        "panel": "970e7e73151c855f1b1fc3abcd775da68ce5f758",
+        "driver": "1731d2a3aa99a9bc75493e023b6ac102fb5e27c6",
+        "steps": [
+            35,
+            44
+        ],
+        "marker": "M32_068_WORKSHOP_EVENT_PAGES_FIXTURE_PASS",
+        "ipc_invoked": false,
+        "real_launch_authorized": false,
+        "new_standalone_tests": 0
+    }
+}''')
+    for key, value in expected.items():
+        if json.dumps(entry.get(key), sort_keys=True) != json.dumps(value, sort_keys=True):
+            raise ValueError("STOP event panel evidence drift " + key)
+    panel = expected["m32_068_workshop_candidate"]
+    synced = expected["m32_557_synced_observation"]
+    prior = expected["m32_556_postmain_observation"]
+    for task, tokens in (("068", (synced["head"], "#52036164043 PASS", "#160893998498",
+                                  panel["scope"], panel["panel"], panel["driver"], panel["marker"],
+                                  "#52039884301 PENDING_UNQUALIFIED")),
+                         ("091", ("M32_SECURITY_PREFLIGHT_STOP", prior["sha"], "#52035842097 PASS",
+                                  "#160892947243", "#8109032780"))):
+        block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
+        if not all(token in block for token in (*tokens, "OPEN_NOT_ACCEPTED")):
+            raise ValueError("STOP panel evidence M32-" + task)
+    parent = (557, "e1e1e93751bef7fa7f9c3a13685fed96bea0889b", 52039884301, None, synced["job"], prior["journal"])
+    source = (synced["head"], synced["run"])
+    markers = ("M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-068 ouverte", panel["scope"], "Aucune liaison Tauri", "Aucun IPC writer",
+               "M32-091 ouverte", "connect-src 'none'", "M32_SECURITY_PREFLIGHT_STOP",
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "M32-022 ouverte",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
+               "#52035842097 PASS", "#160892947243", "#160893998498", "#8109032780",
+               "#52039884301 PENDING_UNQUALIFIED", "#160905891678", "NON PROVEN/STOP")
     return parent, source, markers
 
 
