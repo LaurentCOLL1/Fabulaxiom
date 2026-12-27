@@ -48,37 +48,53 @@ function pinStaticBytes(directory) {
   const root = fs.realpathSync(directory);
   assert.ok(fs.statSync(root).isDirectory(), "STOP: no static asset directory");
   assert.ok(!fs.lstatSync(directory).isSymbolicLink(), "STOP: static directory symlink");
-  function traverse(folder) {
-    for (const child of fs.readdirSync(folder, { withFileTypes: true })) {
-      const file = path.join(folder, child.name);
-      const stat = fs.lstatSync(file);
-      assert.ok(!stat.isSymbolicLink(), "STOP: static bundle symlink");
-      if (stat.isDirectory()) {
-        traverse(file);
-        continue;
+  // Enumerate in small batches. Only the root and its direct assets child
+  // are valid. Close the root before opening assets, even on large inputs.
+  function scan(folder, isRoot) {
+    const dir = fs.opendirSync(folder, { bufferSize: 16 });
+    let assets;
+    try {
+      for (let child; (child = dir.readSync()) !== null;) {
+        const file = path.join(folder, child.name);
+        const stat = fs.lstatSync(file);
+        assert.ok(!stat.isSymbolicLink(), "STOP: static bundle symlink");
+        if (stat.isDirectory()) {
+          assert.ok(isRoot && child.name === "assets" && !assets,
+            "STOP: unlisted static directory");
+          assets = file;
+          continue;
+        }
+        assert.ok(stat.isFile(), "STOP: unexpected static file type");
+        const relative = path.relative(root, file).replaceAll("\\", "/");
+        assert.ok(allowed(relative), "STOP: unlisted static file");
+        assert.ok(!entries.has(relative), "STOP: duplicate static resource");
+        assert.ok(entries.size < MAX_PINNED_FILES, "STOP: too many static resources");
+        assert.ok(stat.size > 0, "STOP: empty static resource");
+        assert.ok(stat.size <= MAX_PINNED_BYTES - totalBytes, "STOP: static byte budget exceeded");
+        const bytes = readExact(file, stat);
+        totalBytes += bytes.length;
+        // Verify content still corresponds to the file just inspected, before
+        // pinning. No filesystem paths will be reopened by the HTTP handler.
+        const after = fs.lstatSync(file);
+        assert.ok(after.isFile() && !after.isSymbolicLink() &&
+          after.size === bytes.length && after.ino === stat.ino && after.dev === stat.dev,
+          "STOP: changed static source during snapshot");
+        entries.set(relative, {
+          bytes,
+          sha256: createHash("sha256").update(bytes).digest("hex"),
+        });
       }
-      assert.ok(stat.isFile(), "STOP: unexpected static file type");
-      const relative = path.relative(root, file).replaceAll("\\", "/");
-      assert.ok(allowed(relative), "STOP: unlisted static file " + relative);
-      assert.ok(!entries.has(relative), "STOP: duplicate static resource");
-      assert.ok(entries.size < MAX_PINNED_FILES, "STOP: too many static resources");
-      assert.ok(stat.size > 0, "STOP: empty static resource");
-      assert.ok(stat.size <= MAX_PINNED_BYTES - totalBytes, "STOP: static byte budget exceeded");
-      const bytes = readExact(file, stat);
-      totalBytes += bytes.length;
-      // Verify content still corresponds to the file just inspected, before
-      // pinning. No filesystem paths will be reopened by the HTTP handler.
-      const after = fs.lstatSync(file);
-      assert.ok(after.isFile() && !after.isSymbolicLink() &&
-        after.size === bytes.length && after.ino === stat.ino && after.dev === stat.dev,
-        "STOP: changed static source during snapshot");
-      entries.set(relative, {
-        bytes,
-        sha256: createHash("sha256").update(bytes).digest("hex"),
-      });
+    } finally {
+      dir.closeSync();
     }
+    return assets;
   }
-  traverse(root);
+  const assets = scan(root, true);
+  if (assets) {
+    const stat = fs.lstatSync(assets);
+    assert.ok(stat.isDirectory() && !stat.isSymbolicLink(), "STOP: changed asset directory");
+    scan(assets, false);
+  }
   assert.ok(entries.has("m32-browser-lab.html"), "STOP: missing fictional HTML");
   assert.ok([...entries.keys()].some(x => x.endsWith(".js")), "STOP: no compiled JS");
   const html = entries.get("m32-browser-lab.html").bytes.toString("utf8");

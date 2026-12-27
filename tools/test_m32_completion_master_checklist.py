@@ -255,12 +255,14 @@ IPV4_PHASE = "M32_091_VITE_EXACT_IPV4_CONFIGURATION_HEAD_CI_REQUIRED"
 INTERRUPTION_PHASE = "M32_022_INTERRUPTED_JOURNAL_PREOPEN_REFUSAL_HEAD_CI_REQUIRED"
 REFUSAL_CANDIDATE_PHASE = "M32_022_SCOPED_CLOSURE_CANDIDATE_HEAD_CI_REQUIRED"
 SAMPLE_PHASE = "M32_068_091_SAMPLE_READER_RESET_OFFLINE_HEAD_CI_REQUIRED"
-REFUSAL_CHECKED_PHASES = (REFUSAL_CANDIDATE_PHASE, SAMPLE_PHASE)
+STATIC_DESCRIPTOR_PHASE = "M32_091_STATIC_DESCRIPTOR_BALANCE_HEAD_CI_REQUIRED"
+SAMPLE_PHASES = (SAMPLE_PHASE, STATIC_DESCRIPTOR_PHASE)
+REFUSAL_CHECKED_PHASES = (REFUSAL_CANDIDATE_PHASE, *SAMPLE_PHASES)
 INTERRUPTION_PHASES = (INTERRUPTION_PHASE, *REFUSAL_CHECKED_PHASES)
 
 
 def refusal_status(entry):
-    if entry.get("current_phase") == SAMPLE_PHASE:
+    if entry.get("current_phase") in SAMPLE_PHASES:
         return "QUALIFIED_SCOPED"
     if entry.get("current_phase") == REFUSAL_CANDIDATE_PHASE:
         return "SCOPED_CLOSURE_CANDIDATE"
@@ -1928,7 +1930,7 @@ def guard_refusal_candidate(entry, checklist):
     if not all(token in block for token in (previous["sha"], previous["ipv4_marker"],
                                            "#52084166169 PASS", "#161047652241", "#8116787642")):
         raise ValueError("STOP M32-091 source configuration proof drift")
-    if entry.get("current_phase") == SAMPLE_PHASE:
+    if entry.get("current_phase") in SAMPLE_PHASES:
         return guard_sample_reader(entry, checklist)
     parent = (561, pending["sha"], pending["run"], None, proof["job"], proof["journal_comment"])
     source = (proof["sha"], proof["run"])
@@ -1978,6 +1980,8 @@ def guard_sample_reader(entry, checklist):
         block = checklist.partition(f"- [{mark}] **M32-{task}**")[2].partition("\n- [")[0]
         if not all(token in block for token in fields):
             raise ValueError("STOP sample checkpoint drift M32-" + task)
+    if entry.get("current_phase") == STATIC_DESCRIPTOR_PHASE:
+        return guard_static_descriptors(entry, checklist)
     parent = (562, qualified["sha"], qualified["run"], qualified["job"], 161058857438, qualified["journal"])
     source = ("7a570ba1f3b62451de263dd31de39da0b12cb0c7", 52087685895)
     markers = ("M32-022 QUALIFIED_SCOPED", "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY", qualified["marker"],
@@ -1988,6 +1992,59 @@ def guard_sample_reader(entry, checklist):
                "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
                "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
                "#52087083576 PASS", "#161058857438", "#8119940022", "#52089806588 PASS", "#161065677097")
+    return parent, source, markers
+
+
+def guard_static_descriptors(entry, checklist):
+    observed = {'sha': 'f0de9ef6ade3288e0d2c9ff5364348914337f201',
+     'head': '1ca442540a829be924dea079a8cbd4fb7db1a289',
+     'run': 52106864850,
+     'job': 161120561863,
+     'steps': [35, 44, 70],
+     'p3b_suite': 4,
+     'individual_ts_title_logged': False,
+     'chromium_per_mode': 119,
+     'modes': ['vite', 'precompiled'],
+     'pending_run': 52130312501,
+     'pending_job': 161195383400,
+     'journal': 8123829571,
+     'postmain_at_checkpoint': 'PENDING_UNQUALIFIED'}
+    candidate = {'scope': 'STATIC_CI_SNAPSHOT_DESCRIPTOR_BALANCE_ONLY',
+     'snapshot': '1048f165f8b154b72a2aa8efe4a191090a01c8c5',
+     'server': 'c7fd6931cfe2d37997d9812b539e6a9bf5f0bd31',
+     'test': 'aeef8ba27e728444e1dcb96b52add86c135fee9f',
+     'marker': 'M32_091_STATIC_DESCRIPTORS_CLOSED_ON_SUCCESS_AND_READ_ERROR_PASS',
+     'steps': [41, 44],
+     'cases': ['02', '08'],
+     'directory_batch': 16,
+     'new_standalone_tests': 0,
+     'runtime_admission': False,
+     'native_handle_stability_proven': False,
+     'process_memory_stability_proven': False}
+    if (entry.get("m32_563_sample_observation") != observed
+            or entry.get("m32_091_static_descriptor_candidate") != candidate):
+        raise ValueError("STOP M32-091 snapshot evidence drift")
+    for task, fields in (
+        ("068", (observed["head"], "#161120561863", "M32_068_WORKSHOP_EVENT_PAGES_FIXTURE_PASS")),
+        ("091", (candidate["scope"], candidate["snapshot"], candidate["server"], candidate["test"],
+                 candidate["marker"], "M32_091_WORKSHOP_OFFLINE_NO_CONSOLE_PASS", "M32_SECURITY_PREFLIGHT_STOP")),
+    ):
+        block = checklist.partition(f"- [ ] **M32-{task}**")[2].partition("\n- [")[0]
+        if not all(token in block for token in (*fields, "OPEN_NOT_ACCEPTED", "#52106864850 PASS",
+                                                "#52130312501 PENDING_UNQUALIFIED", "#8123829571")):
+            raise ValueError("STOP static descriptor scope M32-" + task)
+    parent = (563, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
+    source = (observed["head"], observed["run"])
+    markers = ("M32-022 QUALIFIED_SCOPED", "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY", candidate["marker"],
+               "M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-068 ouverte", "Aucune liaison Tauri", "Aucun IPC writer", "R5 global NON PROVEN",
+               "M32-091 ouverte", "connect-src 'none'", "M32_SECURITY_PREFLIGHT_STOP",
+               "M32_091_WORKSHOP_OFFLINE_NO_CONSOLE_PASS", "M32_068_WORKSHOP_EVENT_PAGES_FIXTURE_PASS",
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "WAL actif NON PROVEN/STOP",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
+               "#52089806588 PASS", "#161120561863", "#8123829571", "#52130312501 PENDING_UNQUALIFIED",
+               "#161195383400")
     return parent, source, markers
 
 
@@ -2080,7 +2137,7 @@ def guard_dated_status(short, entry, leads, checklist):
                                 counts = (66 if phase in OWNER_PHASES else 65, 65, 39)
                                 if phase in WIRE_PHASES:
                                     counts = (67 if phase == REFUSAL_CANDIDATE_PHASE else 66, 66, 38)
-                                    if phase == SAMPLE_PHASE:
+                                    if phase in SAMPLE_PHASES:
                                         counts = (67, 67, 37)
                     elif phase == LIFETIME_PHASE:
                         counts = (63, 61, 43)
@@ -2107,7 +2164,7 @@ def guard_dated_status(short, entry, leads, checklist):
                             qualified_counts = (64, 40) if phase in LINEAGE_PHASES else (63, 41)
                             if phase in HOSTED_PHASES:
                                 qualified_counts = (66, 38) if phase in QUALIFIED_OWNER_PHASES else (65, 39)
-                                if phase == SAMPLE_PHASE:
+                                if phase in SAMPLE_PHASES:
                                     qualified_counts = (67, 37)
                         chain_status = "QUALIFIED_SCOPED"
                     elif provenance:

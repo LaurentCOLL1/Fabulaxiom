@@ -29,8 +29,52 @@ test("01 filename allowlist cannot serve main application or alternate routes", 
   assert.equal(allowed("assets/main.a1b2.js"), true);
 });
 
-test("02 SHA256 inventory exact and deterministic for a fictional bundle", () => {
-  const seal = pinStaticBytes(fixture());
+test("02 SHA256 inventory exact and deterministic for a fictional bundle", t => {
+  const root = fixture();
+  const open = fs.openSync;
+  const close = fs.closeSync;
+  const read = fs.readSync;
+  const opendir = fs.opendirSync;
+  const live = new Set();
+  const directories = [];
+  let opened = 0;
+  let failRead = false;
+  // Delegate real opens and closes, tracking each successful call. A
+  // descriptor number can be recycled immediately after close on Windows.
+  t.mock.method(fs, "openSync", (...args) => {
+    const fd = open(...args);
+    assert.equal(live.has(fd), false);
+    live.add(fd);
+    opened++;
+    return fd;
+  });
+  t.mock.method(fs, "closeSync", fd => {
+    close(fd);
+    assert.equal(live.delete(fd), true);
+  });
+  t.mock.method(fs, "opendirSync", (...args) => {
+    const dir = opendir(...args);
+    directories.push(dir);
+    return dir;
+  });
+  t.mock.method(fs, "readSync", (fd, ...args) => {
+    if (failRead && live.has(fd)) throw new Error("synthetic read interruption");
+    return read(fd, ...args);
+  });
+  function checkClosed(expectedFiles, expectedDirs) {
+    assert.equal(opened, expectedFiles);
+    assert.equal(live.size, 0);
+    assert.equal(directories.length, expectedDirs);
+    for (const dir of directories) {
+      assert.throws(() => dir.readSync(), { code: "ERR_DIR_CLOSED" });
+    }
+  }
+  const seal = pinStaticBytes(root);
+  checkClosed(3, 2);
+  failRead = true;
+  assert.throws(() => pinStaticBytes(root), /synthetic read interruption/);
+  checkClosed(4, 3);
+  t.mock.restoreAll();
   assert.deepEqual(seal.inventory.map(e => e.name), [
     "assets/main.abcdef.css", "assets/main.abcdef.js", "m32-browser-lab.html"
   ]);
@@ -40,6 +84,7 @@ test("02 SHA256 inventory exact and deterministic for a fictional bundle", () =>
     assert.equal(item.bytes, result.body.length);
   }
   assert.equal(seal.get("index.html"), null);
+  console.log("M32_091_STATIC_DESCRIPTORS_CLOSED_ON_SUCCESS_AND_READ_ERROR_PASS");
 });
 
 test("03 previously pinned body unaffected by source overwrite and deletion", () => {
@@ -97,6 +142,9 @@ test("08 empty or unexpected asset type is refused before listening", () => {
   } finally {
     fs.truncateSync(js, 0);
   }
+  const nested = fixture();
+  fs.mkdirSync(path.join(nested, "assets", "extra"));
+  assert.throws(() => pinStaticBytes(nested), /unlisted static directory/);
   const second = fixture();
   fs.writeFileSync(path.join(second, "assets", "unknown.svg"), "no");
   assert.throws(() => pinStaticBytes(second), /unlisted static file/);
