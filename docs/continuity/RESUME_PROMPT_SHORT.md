@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=f2098bd72568571e9c7656a8459e582f6c2da986 ; #565 MERGED CI #52144465844 PASS HEAD exact 6c91b11171d65ca61b3414d68a13555f80790d2a · postmain #52152538095 PENDING_UNQUALIFIED · date=2026-12-27 · M32-022 QUALIFIED_SCOPED · 67/37 branche, 67/37 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=0d592ee500f6eb4c17cc3865acb41a18a0ffc467 ; #566 MERGED CI #52153031945 PASS HEAD exact 0bcac9bb278db53fb86218b67bfa64a57422c84b · postmain #52185522969 PENDING_UNQUALIFIED · date=2026-12-28 · M32-022 QUALIFIED_SCOPED · 67/37 branche, 67/37 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. Vérifier #565 postmain #52152538095 sur main exact puis #38 (relevé #8127430337). Étapes 41/44/70, 9/9 et M32_091_STATIC_WIN32_RESOURCE_SAMPLES aux cas 1/60/119. #564 postmain PASS.
-2. M32-068 et M32-091 ouvertes. Vérifier M32_091_P3_COMMAND_JOURNAL_OFFLINE_NO_CONSOLE_PASS en deux modes à l’étape 44 du nouveau HEAD, cas P3 84/85. Aucune stabilité applicative acquise. R5 global NON PROVEN. Aucune liaison Tauri. Aucun IPC writer. CSP et racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. Vérifier #566 postmain #52185522969 sur main exact puis #38 (relevé #8132752864). Étapes 41/44/70 et M32_091_P3_COMMAND_JOURNAL_OFFLINE_NO_CONSOLE_PASS en deux modes. #565 postmain PASS.
+2. M32-068 et M32-091 ouvertes. Vérifier M32_091_STATIC_HTTP_BUFFER_REUSE_PASS à l’étape 41 du nouveau HEAD, empreintes HTTP et mesures 1/60/119 à l’étape 44. Aucune stabilité applicative acquise. R5 global NON PROVEN. Aucune liaison Tauri. Aucun IPC writer. CSP et racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
