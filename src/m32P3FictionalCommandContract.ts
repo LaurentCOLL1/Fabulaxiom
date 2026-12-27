@@ -195,6 +195,46 @@ function eventPageReply(
   return Object.freeze({ events: Object.freeze(copied), has_more });
 }
 
+// Bind trusted, invented rows before decoding any request. An envelope
+// cannot select another collection, even when both worlds are in the lab.
+export function createP3SampleReader(
+  state: P3State, catalog: ReadonlyMap<string, P3EventPage["events"]>,
+): P3FictionalPageReader {
+  const universe = state.draft.snapshot.universe_id;
+  const source = catalog.get(universe);
+  if (!source) return refuse("Univers fictif indisponible.");
+  const rows = source.map(({ id, name }) => ({ id, name }))
+    .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  if (rows.some((row, i) => !validId(row.id) || (i > 0 && rows[i - 1].id === row.id)))
+    return refuse("Identifiant fictif invalide ou dupliqué.");
+
+  return async (bytes, signal) => {
+    if (signal.aborted || bytes.byteLength > 512) return refuse("Lecture fictive refusée.");
+    const raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    const input = decodePageJson(raw);
+    requireFields(input, ["request_id", "query"]);
+    const request = input as Record<string, unknown>;
+    const request_id = request.request_id;
+    const query = eventPageQuery(state, request.query);
+    if (typeof request_id !== "number" || !Number.isSafeInteger(request_id) || request_id < 1 ||
+        query.universe_id !== universe || JSON.stringify({ request_id, query }) !== raw)
+      return refuse("Demande de page invalide.");
+
+    // Same strict ID boundary as the Rust fixture. The cursor need not
+    // still exist, and two different events may have the same title.
+    const { after_id, limit } = query;
+    const index = after_id === null ? 0 : rows.findIndex(row => row.id > after_id);
+    const start = index < 0 ? rows.length : index;
+    const events = rows.slice(start, start + limit);
+    const page = { events, has_more: start + events.length < rows.length };
+    const reply = { request_id, query, page };
+    eventPageReply(state, query, request_id, reply);
+    const encoded = new TextEncoder().encode(JSON.stringify(reply));
+    if (encoded.byteLength > 32768) return refuse("Taille de réponse invalide.");
+    return encoded.buffer;
+  };
+}
+
 function boundedText(value: unknown): void {
   if (typeof value !== "string" || value.length > 160)
     refuse("Texte de commande invalide ou trop long.");
