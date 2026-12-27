@@ -49,19 +49,8 @@ const csp = [
   "manifest-src 'none'",
 ].join("; ");
 
-function walk(directory) {
-  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-    const localPath = path.join(directory, entry.name);
-    if (entry.isSymbolicLink()) throw Error("STOP: static bundle symlink");
-    if (entry.isDirectory()) walk(localPath);
-    else if (entry.isFile()) {
-      const relative = path.relative(out, localPath).replaceAll("\\", "/");
-      assert.ok(allowed(relative), "STOP: unexpected output file: " + relative);
-      assert.ok(fs.statSync(localPath).size > 0, "STOP: empty output " + relative);
-    } else throw Error("STOP: unusual bundle entry");
-  }
-}
-walk(out);
+// The bounded snapshot validates the only two allowed directories.
+// Do not enumerate or recursively pre-scan untrusted entries first.
 const pinned = pinStaticBytes(out);
 const html = pinned.get("m32-browser-lab.html").body.toString("utf8");
 console.log("M32_CI_STATIC_BYTES_PINNED_PASS: " + pinned.inventory.length +
