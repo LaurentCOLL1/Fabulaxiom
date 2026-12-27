@@ -12,6 +12,37 @@ export default defineConfig(() => ({
   plugins: [
     react(),
     {
+      // The lab belongs to the isolated CI stage. Never serve its entry or
+      // bootstrap through the normal development server, even via /@fs/.
+      name: "fabulaxiom-block-lab-entry",
+      apply: "serve",
+      enforce: "pre",
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          let path: string;
+          try {
+            const { url } = req as { url?: string };
+            path = decodeURIComponent((url ?? "").split(/[?#]/, 1)[0])
+              .replace(/\\/g, "/");
+          } catch {
+            res.writeHead(400, { "Cache-Control": "no-store" });
+            res.end();
+            return;
+          }
+          if (!/(?:^|\/)(?:m32-browser-lab|m32browserlab)(?:[. /:;?#]|$)/i.test(path)) {
+            next();
+            return;
+          }
+          res.writeHead(404, {
+            "Cache-Control": "no-store",
+            "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+            "X-Content-Type-Options": "nosniff",
+          });
+          res.end();
+        });
+      },
+    } satisfies Plugin,
+    {
       name: "fabulaxiom-local-dev-host",
       apply: "serve",
       configResolved(config) {

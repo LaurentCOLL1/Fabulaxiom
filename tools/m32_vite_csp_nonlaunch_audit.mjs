@@ -32,7 +32,7 @@ function assessDocumentIsolation(tauri, overlay, normalHTML, labHTML) {
   if (security.csp == null && security.devCsp == null) {
     issues.push("M32_CSP_UNCONFIGURED");
   }
-  // The normal root page can be served by the SAME Vite source root.
+  // Both entry files still exist under the same root. A route veto is not isolation.
   if (normalHTML.includes('/src/main.tsx') && labHTML.includes('/src/m32BrowserLab.tsx')) {
     issues.push("M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT");
   }
@@ -43,6 +43,41 @@ function assessDocumentIsolation(tauri, overlay, normalHTML, labHTML) {
     issues.push("M32_CAPABILITY_DRIFT");
   }
   return issues;
+}
+
+// Exercise the actual resolved dev hook with a recording middleware stack.
+// No Vite server, listener or application. This does not prove root isolation.
+function checkLabGuard(config) {
+  const guards = config.plugins.filter(p => p.name === "fabulaxiom-block-lab-entry");
+  assert.equal(guards.length, 1);
+  const [guard] = guards;
+  assert.equal(guard.enforce, "pre");
+  const handlers = [];
+  guard.configureServer({ middlewares: { use(fn) { handlers.push(fn); } } });
+  assert.equal(handlers.length, 1);
+  function exercise(url) {
+    const calls = [];
+    handlers[0]({ url }, {
+      writeHead(status, headers) { calls.push({ status, headers }); },
+      end(...args) { assert.equal(args.length, 0); calls.push("end"); },
+    }, () => calls.push("next"));
+    return calls;
+  }
+  for (const url of ["/", "/index.html", "/src/main.tsx?ref=m32-browser-lab.html"]) {
+    assert.deepEqual(exercise(url), ["next"]);
+  }
+  for (const url of ["/m32-browser-lab.html", "/m32-browser-lab?import",
+    "/src/m32BrowserLab.tsx?raw", "/src/m32BrowserLab.css",
+    "/@fs/C:/stage/M32-BROWSER-LAB.HTML", "/src%2Fm32BrowserLab%2Etsx"]) {
+    assert.deepEqual(exercise(url), [{
+      status: 404,
+      headers: {
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+        "X-Content-Type-Options": "nosniff",
+      },
+    }, "end"]);
+  }
 }
 
 async function probe() {
@@ -65,6 +100,7 @@ async function probe() {
       JSON.stringify({ refused: error.message }) + "\n");
     return;
   }
+  checkLabGuard(config);
   const data = {
     host: config.server.host,
     port: config.server.port,
@@ -134,6 +170,7 @@ function parent() {
   // A passing AUDIT intentionally leaves the launch gate STOP.
   process.stdout.write("M32_VITE_CONFIG_RESOLUTION_SOURCE_ONLY_PASS: 3 independent Vite config evaluations\n");
   process.stdout.write("M32_091_VITE_WILDCARD_REFUSED_SOURCE_ONLY_PASS\n");
+  process.stdout.write("M32_091_NORMAL_VITE_LAB_ENTRY_REFUSED_HOOK_ONLY_PASS\n");
   process.stdout.write("M32_SECURITY_PREFLIGHT_STOP: M32_CSP_UNCONFIGURED; M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT; default host is not exact IPv4\n");
   process.stdout.write("TAURI_RUNTIME_NOT_TESTED; OPERATOR_ACCEPTANCE_NOT_PERFORMED; REAL_G3_STOP_UNAVAILABLE\n");
 }
