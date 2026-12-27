@@ -1,4 +1,4 @@
-"""M32-009 / M32-010 / M32-021 / M32-084. Independent, test-only Windows observations."""
+"""M32-009 / M32-010 / M32-021 / M32-022 / M32-084. Independent, test-only Windows observations."""
 import json
 from pathlib import Path
 import re
@@ -148,6 +148,71 @@ EXPECTED = json.loads(r'''{
         "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
         "evidence": "R5_PROFILE_AND_NAMED_LINEAGE_REFUSALS_SYNTHETIC_RAM_ONLY EVENT=pull_request SHA=76abaa4b8396143533c4832ec3a920ab0894676b RUN=#51770012505 JOB=#160044852879 STEP=85 SUCCESS NAMED_CASES=1 JOURNAL=#8066929011 NO_RUNTIME_ADMISSION"
     },
+    "M32-022": {
+        "proof": {
+            "scope": "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY",
+            "date": "2026-12-27",
+            "workflow_date": "2026-12-27",
+            "workflow_event": "pull_request",
+            "sha": "cdce59750464d495ed18ff00a6513467a504edfd",
+            "run": 52084723575,
+            "job": 161049468784,
+            "step": 75,
+            "step_name": "M3.2 Win32 read-only source lease toy adversarial qualification",
+            "journal_comment": 8116787642,
+            "cases": [
+                {
+                    "topic": "interrupted_journal_and_truncated_wal",
+                    "step": 75,
+                    "name": "test_hot_journal_sentinel_refused_before_sqlite",
+                    "path": "tools/test_m3_2_g3_win_read_lease_toy.py",
+                    "blob": "d21d66e9d160afd8da73948e23f2cb21ed4a0b4d"
+                },
+                {
+                    "topic": "held_file_identity",
+                    "step": 55,
+                    "name": "m32_r2_held_parent_chain_tests::m32_p1_r2_pinned_chain_refuses_unexpected_sidecar_without_editing_it",
+                    "path": "src-tauri/src/m32_r2_held_parent_chain_tests.rs",
+                    "blob": "3bbef36be5ba9695005523a7722690ec5f8a8bde"
+                },
+                {
+                    "topic": "foreign_schema_key_and_version",
+                    "step": 85,
+                    "name": "m32_preopened_query_only_toy::toy_08_unexpected_attached_ram_schema_stops",
+                    "path": "src-tauri/src/m32_preopened_query_only_toy.rs",
+                    "blob": "18a15e4f79fdde9f0ffe4243dd5b885e003ddf1c"
+                },
+                {
+                    "topic": "missing_migration",
+                    "step": 85,
+                    "name": "m32_preopened_query_only_toy::toy_09_missing_version_row_stops",
+                    "path": "src-tauri/src/m32_preopened_query_only_toy.rs",
+                    "blob": "18a15e4f79fdde9f0ffe4243dd5b885e003ddf1c"
+                }
+            ],
+            "observed_in_log": "ok",
+            "marker": "M32_022_HOT_JOURNAL_AND_TRUNCATED_WAL_REFUSED_BEFORE_OPEN_PASS",
+            "guard_blob": "f3f71e694038c9abe64e0ea40b7cb1c1866274a4",
+            "disposable_only": true,
+            "hot_journal_refused_before_open": true,
+            "truncated_wal_refused_before_open": true,
+            "ambiguous_inspection_refused": true,
+            "unknown_attachment_refused": true,
+            "missing_migration_refused": true,
+            "version_and_key_mismatch_refused": true,
+            "writer_stop": true,
+            "sqlite_reopen_after_interruption": false,
+            "recovery_executed": false,
+            "live_wal_proven": false,
+            "global_r5_proven": false,
+            "live_profile_verified": false,
+            "writer_admission": false,
+            "runtime_admission": false,
+            "operator_acceptance": false
+        },
+        "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
+        "evidence": "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY EVENT=pull_request SHA=cdce59750464d495ed18ff00a6513467a504edfd RUN=#52084723575 JOB=#161049468784 STEP=75 SUCCESS NAMED_CASES=4 JOURNAL=#8116787642 NO_RUNTIME_ADMISSION"
+    },
     "M32-084": {
         "proof": {
             "scope": "WINDOWS_NEGATIVE_FILE_AND_RIGHTS_TESTS_DISPOSABLE_ONLY",
@@ -283,6 +348,11 @@ def qualification_windows(checklist, task, matrix=None):
     if task == "M32-021":
         need(cases[0]["blob"] in block and "39 refus" in block
              and "Historique réel non authentifié" in block, "missing RAM provenance limits")
+    if task == "M32-022":
+        need(all(token in block for token in (
+            observed["guard_blob"], observed["marker"], *(case["blob"] for case in cases),
+            "WAL tronqué", "journal de transaction interrompue", "Aucune récupération",
+            "WAL actif NON PROVEN/STOP", "R5 global NON PROVEN")), "missing pre-open refusal limits")
     if task == "M32-084":
         supplement = observed["corroborating_pr_541"]
         cases.append(supplement["rights_case"])
