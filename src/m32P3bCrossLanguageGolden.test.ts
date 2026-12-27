@@ -71,13 +71,14 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
     const pages = fixture.event_pages;
     // Exercise the workshop reader with the same unordered input and
     // duplicate titles used by the Rust actor, independently of its replies.
-    const reader = createP3SampleReader(state, new Map([
+    const catalog = new Map([
       [fixture.universe_id, [
         { id: "fiction-event-b", name: "Eclipse" },
         { id: "fiction-event-a", name: "Eclipse" },
       ]],
       ["fiction-other", [{ id: "foreign", name: "Autre univers" }]],
-    ]));
+    ]);
+    const reader = createP3SampleReader(state, catalog);
     const signal = new AbortController().signal;
     expect(pages.refused).toHaveLength(11);
     for (const invalid of pages.refused) {
@@ -150,6 +151,12 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
     expect(() => late.receive(stale)).toThrow(/périmée/);
     // Misrouting the old reply to the new receiver must fail too.
     expect(() => again.receive(stale)).toThrow(/Réponse périmée/);
+    // An old reader would generate a fresh request_id for the same world.
+    // Reject it before dispatch, then prove a newly bound reader still works.
+    await expect(session.readEventPage(reset, pages.first, reader))
+      .rejects.toThrow(/^P3 fictif : Lecteur fictif périmé\.$/);
+    await expect(session.readEventPage(reset, pages.first, createP3SampleReader(reset, catalog)))
+      .resolves.toEqual(first.page);
     const pending = session.begin(reset);
     session.reset(state.draft.snapshot, state.draft.revisions);
     expect(() => pending.prepareEventPage(pages.next)).toThrow(/périmée/);

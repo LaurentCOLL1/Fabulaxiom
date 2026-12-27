@@ -195,6 +195,10 @@ function eventPageReply(
   return Object.freeze({ events: Object.freeze(copied), has_more });
 }
 
+// Only local sample readers have an owner. A reset of the same universe
+// creates a distinct state. Never add that identity to the wire format.
+const sampleOwners = new WeakMap<P3FictionalPageReader, P3State>();
+
 // Bind trusted, invented rows before decoding any request. An envelope
 // cannot select another collection, even when both worlds are in the lab.
 export function createP3SampleReader(
@@ -208,7 +212,7 @@ export function createP3SampleReader(
   if (rows.some((row, i) => !validId(row.id) || (i > 0 && rows[i - 1].id === row.id)))
     return refuse("Identifiant fictif invalide ou dupliqué.");
 
-  return async (bytes, signal) => {
+  const reader: P3FictionalPageReader = async (bytes, signal) => {
     if (signal.aborted || bytes.byteLength > 512) return refuse("Lecture fictive refusée.");
     const raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
     const input = decodePageJson(raw);
@@ -233,6 +237,8 @@ export function createP3SampleReader(
     if (encoded.byteLength > 32768) return refuse("Taille de réponse invalide.");
     return encoded.buffer;
   };
+  sampleOwners.set(reader, state);
+  return reader;
 }
 
 function boundedText(value: unknown): void {
@@ -433,6 +439,9 @@ export function createP3Session(initial: P3State, now = () => performance.now())
     async readEventPage(
       expected: P3State, input: unknown, reader: P3FictionalPageReader,
     ): Promise<P3EventPage> {
+      const sampleOwner = sampleOwners.get(reader);
+      if (sampleOwner && sampleOwner !== expected)
+        return refuse("Lecteur fictif périmé.");
       const request = session.requestEventPage(expected, input);
       const owner = active;
       if (!owner) return refuse("Lecture annulée.");
