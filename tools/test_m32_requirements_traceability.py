@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import re
 import unittest
+from m32_038_closure_contract import qualification_038
 from m32_050_closure_contract import qualification, legacy_gate_valid, forged_checked
 from m32_007_closure_contract import qualification_007
 from m32_101_closure_contract import qualification_101
@@ -167,6 +168,9 @@ for task in ("M32-023", "M32-028"):
 observed = qualification_052(CHECK, MATRIX)
 if observed is not None:
     WINDOWS_PROOFS["M32-052"] = observed
+observed = qualification_038(CHECK, MATRIX)
+if observed is not None:
+    WINDOWS_PROOFS["M32-038"] = observed
 SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | frozenset(WINDOWS_PROOFS)
 M32_018_PROOF = qualification_018(CHECK, MATRIX)
 if M32_018_PROOF is not None:
@@ -223,6 +227,16 @@ class TraceabilityAndScope(unittest.TestCase):
                     self.assertIs(M32_063_PROOF["duplicate_refusal_only"], True)
                     for key in ("distributed_replay_proven", "native_writer_proven", "runtime_admission", "operator_acceptance"):
                         self.assertIs(M32_063_PROOF[key], False)
+                elif n == 38 and "M32-038" in WINDOWS_PROOFS:
+                    decision = WINDOWS_PROOFS["M32-038"]
+                    self.assertEqual(index["M32-038"]["status"], "CLOSED_SCOPED")
+                    self.assertEqual(index["M32-038"]["gate"], "REQUIRES_INDEPENDENT_R1_G2_PROOFS")
+                    self.assertEqual(decision["decision"], "APPROVED_POLICY_ONLY")
+                    self.assertEqual(decision["prospective"], "NOT_STARTED")
+                    self.assertEqual(decision["historical"], "PENDING_EXTERNAL_ATTESTATION(21/3/2)")
+                    for key in ("windows_authorized", "independent_review", "risk_signed",
+                                "writer_admission", "runtime_admission"):
+                        self.assertIs(decision[key], False)
                 elif n == 15 and M32_015_PROOF is not None:
                     self.assertEqual(index["M32-015"]["status"], "CLOSED_SCOPED")
                     self.assertEqual(index["M32-015"]["gate"], "REQUIRES_INDEPENDENT_R1_G2_PROOFS")
