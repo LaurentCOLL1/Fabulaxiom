@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
-const { allowed, pinStaticBytes } = require("./m32_ci_static_byte_snapshot.cjs");
+const { allowed, pinStaticBytes, prepareStaticResponses } = require("./m32_ci_static_byte_snapshot.cjs");
 
 assert.equal(process.env.CI?.toLowerCase(), "true", "STOP: fixture audit only in CI");
 assert.equal(process.env.RUNNER_OS, "Windows", "STOP: fixture audit only on Windows runner");
@@ -91,6 +91,7 @@ test("03 previously pinned body unaffected by source overwrite and deletion", ()
   const root = fixture();
   const seal = pinStaticBytes(root);
   const first = seal.get("assets/main.abcdef.js");
+  const { send } = prepareStaticResponses(root);
   const originalHtml = seal.get("m32-browser-lab.html").body;
   fs.writeFileSync(path.join(root, "assets", "main.abcdef.js"), "throw Error('tamper');");
   fs.unlinkSync(path.join(root, "m32-browser-lab.html"));
@@ -98,6 +99,26 @@ test("03 previously pinned body unaffected by source overwrite and deletion", ()
   assert.deepEqual(first.body, second.body);
   assert.equal(first.sha256, second.sha256);
   assert.deepEqual(seal.get("m32-browser-lab.html").body, originalHtml);
+
+  // The HTTP path must still serve the original bytes after the overwrite.
+  // Observe the buffers handed to Node, independently of get()'s copies.
+  const bodies = [];
+  const response = {
+    writeHead(status, headers) {
+      assert.equal(status, 200);
+      assert.equal(headers["X-M32-Local-SHA256"], first.sha256);
+    },
+    end(body) { bodies.push(body); },
+  };
+  for (const headOnly of [false, true, false]) {
+    assert.equal(send("assets/main.abcdef.js", headOnly, response, {}), true);
+  }
+  assert.equal(send("assets/absent.js", false, response, {}), false);
+  assert.equal(bodies.length, 3);
+  assert.deepEqual(bodies[0], first.body);
+  assert.equal(bodies[1], undefined);
+  assert.strictEqual(bodies[2], bodies[0]);
+  console.log("M32_091_STATIC_HTTP_BUFFER_REUSE_PASS");
 });
 
 test("04 returned Buffer is a copy and cannot change sealed RAM", () => {

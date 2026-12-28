@@ -42,7 +42,7 @@ function readExact(file, stat) {
   }
 }
 
-function pinStaticBytes(directory) {
+function readStaticBundle(directory) {
   let totalBytes = 0;
   const entries = new Map();
   const root = fs.realpathSync(directory);
@@ -110,6 +110,12 @@ function pinStaticBytes(directory) {
     "STOP: inline styles/events in compiled entry");
   assert.ok(!html.includes("/src/App.tsx") && !html.includes("/src/main.tsx"),
     "STOP: ordinary Fabulaxiom source in fictional bundle");
+  return { entries, html };
+}
+
+// Public readers receive detached copies, never the HTTP server's storage.
+function pinStaticBytes(directory) {
+  const { entries } = readStaticBundle(directory);
   const inventory = Object.freeze([...entries].map(([name, data]) =>
     Object.freeze({ name, bytes: data.bytes.length, sha256: data.sha256 })
   ).sort((a,b) => a.name.localeCompare(b.name)));
@@ -125,4 +131,26 @@ function pinStaticBytes(directory) {
   });
 }
 
-module.exports = { allowed, pinStaticBytes };
+// One private bundle per server. Only the server's own Node HTTP responses
+// consume these buffers. The bytes are never edited or recycled after a send,
+// including while another response for the same asset is still in flight.
+function prepareStaticResponses(directory) {
+  const { entries, html } = readStaticBundle(directory);
+  return Object.freeze({
+    html,
+    count: entries.size,
+    send(relative, headOnly, response, headers) {
+      const entry = entries.get(relative);
+      if (!entry) return false;
+      response.writeHead(200, {
+        ...headers,
+        // CI-local consistency metadata only, not a provenance attestation.
+        "X-M32-Local-SHA256": entry.sha256,
+      });
+      response.end(headOnly ? undefined : entry.bytes);
+      return true;
+    },
+  });
+}
+
+module.exports = { allowed, pinStaticBytes, prepareStaticResponses };

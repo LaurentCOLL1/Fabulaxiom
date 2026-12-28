@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const http = require("node:http");
-const { allowed, pinStaticBytes } = require("./m32_ci_static_byte_snapshot.cjs");
+const { allowed, prepareStaticResponses } = require("./m32_ci_static_byte_snapshot.cjs");
 
 assert.equal(process.env.CI?.toLowerCase(), "true", "STOP: static fixture server CI only");
 assert.equal(process.env.RUNNER_OS, "Windows", "STOP: Windows runner only");
@@ -51,9 +51,8 @@ const csp = [
 
 // The bounded snapshot validates the only two allowed directories.
 // Do not enumerate or recursively pre-scan untrusted entries first.
-const pinned = pinStaticBytes(out);
-const html = pinned.get("m32-browser-lab.html").body.toString("utf8");
-console.log("M32_CI_STATIC_BYTES_PINNED_PASS: " + pinned.inventory.length +
+const { html, count, send } = prepareStaticResponses(out);
+console.log("M32_CI_STATIC_BYTES_PINNED_PASS: " + count +
   " resources SHA256-pinned in RAM; no HTTP disk reopens");
 assert.ok(/<script\s+[^>]*src=["']\/assets\/[^"']+\.js["']/i.test(html),
   "STOP: fictional bundle JS not externalized");
@@ -92,22 +91,18 @@ const server = http.createServer((req, res) => {
   if (!allowed(relative)) {
     res.writeHead(404, { "Content-Type": "text/plain" }); res.end("Not Found"); return;
   }
-  const resource = pinned.get(relative);
-  if (!resource) {
-    res.writeHead(404, { "Content-Type": "text/plain" }); res.end("Not Found"); return;
-  }
   const type = relative.endsWith(".html") ? "text/html; charset=utf-8" :
     relative.endsWith(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8";
-  res.writeHead(200, {
+  const sent = send(relative, req.method === "HEAD", res, {
     "Content-Type": type,
     "Content-Security-Policy": csp,
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
     "Cache-Control": "no-store",
-    // CI-local consistency metadata only; not a provenance attestation.
-    "X-M32-Local-SHA256": resource.sha256,
   });
-  res.end(req.method === "HEAD" ? undefined : resource.body);
+  if (!sent) {
+    res.writeHead(404, { "Content-Type": "text/plain" }); res.end("Not Found");
+  }
 });
 server.on("connection", socket => {
   openedSockets++;
