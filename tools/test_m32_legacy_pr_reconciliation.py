@@ -6,6 +6,7 @@ observed externally and is a dated claim, not an offline live re-fetch.
 from pathlib import Path
 import re
 import unittest
+from m32_038_closure_contract import qualification_038
 from m32_050_closure_contract import legacy_gate_valid, forged_checked, qualification
 from m32_007_closure_contract import qualification_007
 from m32_101_closure_contract import qualification_101
@@ -192,6 +193,8 @@ class LegacyPRReconciliationTests(unittest.TestCase):
         for task in ("M32-023", "M32-028"):
             if qualification_lifetime(self.checklist, task) is not None:
                 expected_closed.add(task)
+        if qualification_038(self.checklist) is not None:
+            expected_closed.add("M32-038")
         self.assertEqual(actual_closed, expected_closed)
         with self.assertRaisesRegex(ValueError, "STOP M32-050 closure"):
             qualification(forged_checked(self.checklist, "M32-050"))

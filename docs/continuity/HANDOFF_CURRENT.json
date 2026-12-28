@@ -28,7 +28,8 @@
       51836596939,
       51917154899,
       51942821253,
-      52324419056
+      52324419056,
+      52358429990
     ],
     "frontend": 813,
     "chromium_per_mode": 119,
@@ -3968,6 +3969,19 @@
       "step": 32,
       "status": "FAILURE",
       "test": "test_open_never_receives_a_false_proof"
+    },
+    "m32_573_reconciliation_failure": {
+      "head": "c04863f0da2f24ec576bdd1a10a30628c463fe66",
+      "run": 52358429990,
+      "job": 161943850605,
+      "passed_steps_before_failure": [
+        31,
+        32
+      ],
+      "step": 33,
+      "status": "FAILURE",
+      "test": "test_04_master_checklist_not_falsely_closed",
+      "journal": 8160702338
     }
   },
   "m32_20261228_068_panel_cancel_after_pr571_pending_postmain": {

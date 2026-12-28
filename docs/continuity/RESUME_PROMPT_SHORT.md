@@ -8,7 +8,7 @@ Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #572 postmain PASS, #38 #8160083920. #573 CI #52324419056 FAIL étape 32. Vérifier la nouvelle CI HEAD après synchronisation de la matrice et du registre, puis #38. Cinq cas R7 (55), étapes 31/32/35/41/44/70.
+1. #572 postmain PASS, #38 #8160083920. #573 CI #52324419056 FAIL étape 32, puis #52358429990 PASS 31/32 et FAIL 33 (#38 #8160702338). Vérifier la nouvelle CI HEAD après correction de la réconciliation, puis #38. Étapes 31–33/35/41/44/55 (cinq cas R7)/70.
 2. M32-038 candidate limitée au choix documentaire #39/#37/#41. Vérifier CI HEAD puis postmain propre avant qualification. Aucune autorisation Windows. M32-025/026/027/030/068/091 ouvertes. R5 global NON PROVEN. Aucune liaison Tauri. Aucun IPC writer. CSP et racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
