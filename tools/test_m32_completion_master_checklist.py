@@ -1,5 +1,6 @@
 """No-I/O M3.2 checklist contracts: no operator data, SQLite, network or writer."""
 from pathlib import Path
+import hashlib
 import re
 import unittest
 from m32_038_closure_contract import qualification_038
@@ -265,8 +266,8 @@ EVIDENCE_REVIEW_PHASE = "M32_030_R1_R8_EVIDENCE_REVIEW_HEAD_CI_REQUIRED"
 CLOSE_REVIEW_PHASE = "M32_025_R7_CLOSE_PROVENANCE_HEAD_CI_REQUIRED"
 SAMPLE_INDEX_PHASE = "M32_068_091_BOUNDED_SAMPLE_INDEX_HEAD_CI_REQUIRED"
 PANEL_CANCEL_PHASE = "M32_068_091_PANEL_READ_CANCEL_HEAD_CI_REQUIRED"
-POLICY_DECISION_PHASE = "M32_038_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
-SAMPLE_INDEX_PHASES = (SAMPLE_INDEX_PHASE, PANEL_CANCEL_PHASE, POLICY_DECISION_PHASE)
+R7_REVIEW_PHASE = "M32_025_026_030_PHASE_EVIDENCE_HEAD_CI_REQUIRED"
+SAMPLE_INDEX_PHASES = (SAMPLE_INDEX_PHASE, PANEL_CANCEL_PHASE, R7_REVIEW_PHASE)
 READER_GENERATION_PHASES = (READER_GENERATION_PHASE, EVIDENCE_REVIEW_PHASE, CLOSE_REVIEW_PHASE, *SAMPLE_INDEX_PHASES)
 COMMAND_AUDIT_PHASES = (COMMAND_AUDIT_PHASE, STATIC_REUSE_PHASE, *READER_GENERATION_PHASES)
 STATIC_PHASES = (STATIC_DESCRIPTOR_PHASE, STATIC_METRICS_PHASE, *COMMAND_AUDIT_PHASES)
@@ -2532,7 +2533,7 @@ def guard_sample_index(entry, checklist):
               "M32_SECURITY_PREFLIGHT_STOP", "−3 handles et +479232 octets")
     if not all(token in block for token in fields):
         raise ValueError("STOP static HTTP observation M32-091")
-    if entry.get("current_phase") in (PANEL_CANCEL_PHASE, POLICY_DECISION_PHASE):
+    if entry.get("current_phase") in (PANEL_CANCEL_PHASE, R7_REVIEW_PHASE):
         return guard_panel_cancel(entry, checklist)
     parent = (570, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -2607,7 +2608,7 @@ def guard_panel_cancel(entry, checklist):
               "M32_SECURITY_PREFLIGHT_STOP", "−3 handles et +618496 octets", "Aucun relevé du tas React")
     if not all(token in block for token in fields):
         raise ValueError("STOP static HTTP observation M32-091")
-    if entry.get("current_phase") == POLICY_DECISION_PHASE:
+    if entry.get("current_phase") == R7_REVIEW_PHASE:
         return guard_policy_decision(entry, checklist)
     parent = (571, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -2662,28 +2663,55 @@ def guard_policy_decision(entry, checklist):
     proof = qualification_038(checklist)
     remaining = (8, 25, 26, 27, *range(30, 37), *range(39, 49), 67, 68, 77, 85,
                  *range(87, 92), *range(97, 101), 102, 103)
-    if (proof is None or entry.get("m32_038_policy_candidate") != proof
+    if (proof is None or entry.get("m32_038_policy_qualification") != proof
             or entry.get("m32_573_failed_ci") != failed
             or failed["run"] not in entry.get("prior_failed_ci_runs", [])
             or entry.get("m32_571_postmain_observation") != prior
             or entry.get("m32_572_static_observation") != observed
             or any(f"- [ ] **M32-{n:03d}**" not in checklist for n in remaining)):
-        raise ValueError("STOP M32-038 candidate phase promotion")
+        raise ValueError("STOP M32-038 qualification phase promotion")
     block = checklist.partition("- [ ] **M32-091**")[2].partition("\n- [")[0]
     if not all(t in block for t in (prior["sha"], observed["head"], "−2 handles et +651264 octets",
                                     "M32_091_STATIC_HTTP_DRAIN_AND_EXIT_PASS", "M32_SECURITY_PREFLIGHT_STOP")):
         raise ValueError("STOP M32-091 observation drift")
-    parent = (572, observed["sha"], observed["pending_run"], observed["pending_job"], observed["job"], 8160083920)
-    source = (observed["head"], observed["run"])
-    markers = ("M32-038 SCOPED_CLOSURE_CANDIDATE", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
+    qualified = proof["qualification"]
+    post = qualified["postmain"]
+    if (entry.get("m32_038_status") != proof["status"]
+            or entry.get("m32_038_qualified_postmain") != post
+            or entry.get("m32_573_observation") != qualified
+            or 52358429990 not in entry.get("prior_failed_ci_runs", [])):
+        raise ValueError("STOP M32-038 exact postmain qualification drift")
+    review = {'report': 'docs/qualification/M3_2_M32_025_026_030_R7_R9_PHASE_EVIDENCE_20261228.md',
+     'sha256': 'b03610ed8c8e98cbd96a55e872df1416388b3616214463213d7ed8f652eaec15',
+     'steps': {'55': 43, '75': 1, '85': 3},
+     'files': 13,
+     'distinct_cases': 47,
+     'parent_tests': 3,
+     'phase_labels': 6,
+     'sql_branches': 4,
+     'internal_interruption_proven': False,
+     'durable_provenance': False,
+     'independent_review': False,
+     'writer_admission': False,
+     'runtime_admission': False}
+    report = ROOT / review["report"]
+    if (entry.get("m32_025_026_030_review") != review
+            or hashlib.sha256(report.read_text(encoding="utf-8").encode("utf-8")).hexdigest() != review["sha256"]
+            or any(report.name not in checklist.partition(f"- [ ] **M32-{n:03d}**")[2].partition("\n- [")[0]
+                   for n in (25, 26, 30))):
+        raise ValueError("STOP M32-025/026/030 evidence drift")
+    parent = (573, post["sha"], post["run"], post["job"], qualified["job"], post["journal"])
+    source = (qualified["head"], qualified["run"])
+    markers = ("M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
                "G5 non signé", proof["historical"], "M32-022 QUALIFIED_SCOPED", "R5 global NON PROVEN",
                "M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
                "M32-068 ouverte", "Aucune liaison Tauri", "Aucun IPC writer", "M32-091 ouverte",
                "M32_SECURITY_PREFLIGHT_STOP", "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT",
-               "Aucune récupération", "Aucun lancement Tauri", "M32-025 ouverte", "#52300881900 PASS",
-               "#161749024656", "#8160083920", "#52323386173 PASS", "#52324419056 FAIL", "#161823544871",
+               "Aucune récupération", "Aucun lancement Tauri", "M32-025 ouverte", "47 noms distincts",
+               "#161955631419", "#8162114658", "#52366917453 PASS", "#161972841021",
+               "M32-026 et M32-030 ouvertes", "Aucune interruption interne attestée",
                "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
-               "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
+               "239/236/236", "24358912/24805376/25022464")
     return parent, source, markers
 
 
@@ -2777,7 +2805,7 @@ def guard_dated_status(short, entry, leads, checklist):
                                 if phase in WIRE_PHASES:
                                     counts = (67 if phase == REFUSAL_CANDIDATE_PHASE else 66, 66, 38)
                                     if phase in SAMPLE_PHASES:
-                                        counts = (68 if phase == POLICY_DECISION_PHASE else 67, 67, 37)
+                                        counts = (68, 68, 36) if phase == R7_REVIEW_PHASE else (67, 67, 37)
                     elif phase == LIFETIME_PHASE:
                         counts = (63, 61, 43)
                     elif phase == "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED":
@@ -2804,7 +2832,7 @@ def guard_dated_status(short, entry, leads, checklist):
                             if phase in HOSTED_PHASES:
                                 qualified_counts = (66, 38) if phase in QUALIFIED_OWNER_PHASES else (65, 39)
                                 if phase in SAMPLE_PHASES:
-                                    qualified_counts = (67, 37)
+                                    qualified_counts = (68, 36) if phase == R7_REVIEW_PHASE else (67, 37)
                         chain_status = "QUALIFIED_SCOPED"
                     elif provenance:
                         chain_status = "MERGED_PENDING_POSTMAIN"
@@ -4480,7 +4508,7 @@ def guard_dated_status(short, entry, leads, checklist):
             raise ValueError("STOP postmain success without same SHA attestation")
     else:
         raise ValueError("STOP postmain status unrecognized")
-    if phase in (HOSTED_PHASE, SAMPLE_PHASE, POLICY_DECISION_PHASE):
+    if phase in (HOSTED_PHASE, SAMPLE_PHASE, R7_REVIEW_PHASE):
         if post_state != "COMPLETED_SUCCESS_EXACT_MAIN":
             raise ValueError("STOP exact parent postmain proof required")
     elif phase in (*REPLY_PHASES, SERVICE_PHASE, READER_PHASE, COMMAND_PHASE, LIFETIME_PHASE, "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED", "M32_010_084_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED",
