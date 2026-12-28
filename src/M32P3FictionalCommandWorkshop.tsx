@@ -1,5 +1,5 @@
 import M32FictionalPersistenceNotice from "./m32FictionalPersistenceNotice";
-import { useId, useMemo, useState, type FormEvent, type ReactElement } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactElement } from "react";
 import M32ChronologyPreview from "./M32ChronologyPreview";
 import type { M32ChronologyProjection, M32TimeKind } from "./M32ChronologyPreview";
 import { previewFictionalCorrection, type FictionalRevision } from "./m32FictionalManualChronology";
@@ -30,27 +30,38 @@ function SampleEvents({ session, state }: {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const universe = state.draft.snapshot.universe_id;
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    pending.current?.abort();
+    pending.current = null;
+  }, []);
   // Lazily bind one snapshot per panel and state. No reader is registered
   // during render, and a new generation never reuses a previous reader.
   const readPage = useMemo(() => {
     let reader: P3FictionalPageReader | undefined;
-    return (query: P3EventPageQuery) => {
+    return (query: P3EventPageQuery, signal: AbortSignal) => {
       reader ??= session.createSampleReader(state, sampleEvents);
-      return session.readEventPage(state, query, reader);
+      return session.readEventPage(state, query, reader, signal);
     };
   }, [session, state]);
   async function read() {
-    if (busy) return;
+    if (pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
     setBusy(true);
     setFailed(false);
     try {
       const after_id = page?.has_more ? page.events[page.events.length - 1].id : null;
       const query: P3EventPageQuery = { kind: "list_events", universe_id: universe, after_id, limit: 2 };
-      setPage(await readPage(query));
+      const next = await readPage(query, controller.signal);
+      if (pending.current === controller) setPage(next);
     } catch {
-      setFailed(true);
+      if (pending.current === controller) setFailed(true);
     } finally {
-      setBusy(false);
+      if (pending.current === controller) {
+        pending.current = null;
+        setBusy(false);
+      }
     }
   }
   return <section aria-label="Événements fictifs en lecture seule">

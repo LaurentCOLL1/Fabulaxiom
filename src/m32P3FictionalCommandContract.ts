@@ -477,7 +477,9 @@ export function createP3Session(initial: P3State, now = () => performance.now())
     },
     async readEventPage(
       expected: P3State, input: unknown, reader: P3FictionalPageReader,
+      panelSignal?: AbortSignal,
     ): Promise<P3EventPage> {
+      if (panelSignal?.aborted) return refuse("Lecture annulée.");
       const sampleOwner = sampleOwners.get(reader);
       if (sampleOwner !== undefined && sampleOwner !== generation)
         return refuse("Lecteur fictif périmé.");
@@ -487,17 +489,25 @@ export function createP3Session(initial: P3State, now = () => performance.now())
       const controller = new AbortController();
       let timer: ReturnType<typeof setTimeout> | undefined;
       let settled = false;
+      // Release only this reservation, even if an old panel goes away
+      // after a reset. Never forward a caller's signal or abort reason.
+      const detach = () => {
+        request.cancel();
+        owner.revoke?.();
+      };
       try {
         const remaining = owner.deadline - now();
         if (!Number.isFinite(remaining) || remaining <= 0)
           return refuse("Délai de lecture dépassé.");
         // Stop waiting even when the reader ignores cancellation. A late
         // reply has no receiver and cannot cancel the next reservation.
+        if (panelSignal?.aborted) return refuse("Lecture annulée.");
         const stopped = new Promise<never>((_, reject) => {
           owner.revoke = () => reject(new Error("P3 fictif : Lecture annulée."));
           timer = setTimeout(() => reject(new Error("P3 fictif : Délai de lecture dépassé.")),
             Math.min(remaining, budgetMs));
         });
+        panelSignal?.addEventListener("abort", detach, { once: true });
         const send = async () => {
           try {
             return await reader(request.requestBytes, controller.signal);
@@ -510,6 +520,7 @@ export function createP3Session(initial: P3State, now = () => performance.now())
         };
         return request.receiveBytes(await Promise.race([stopped, send()]));
       } finally {
+        panelSignal?.removeEventListener("abort", detach);
         if (timer !== undefined) clearTimeout(timer);
         delete owner.revoke;
         request.cancel();

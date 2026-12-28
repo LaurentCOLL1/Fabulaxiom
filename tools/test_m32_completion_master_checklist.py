@@ -263,7 +263,9 @@ READER_GENERATION_PHASE = "M32_068_SAMPLE_READER_SESSION_GENERATION_HEAD_CI_REQU
 EVIDENCE_REVIEW_PHASE = "M32_030_R1_R8_EVIDENCE_REVIEW_HEAD_CI_REQUIRED"
 CLOSE_REVIEW_PHASE = "M32_025_R7_CLOSE_PROVENANCE_HEAD_CI_REQUIRED"
 SAMPLE_INDEX_PHASE = "M32_068_091_BOUNDED_SAMPLE_INDEX_HEAD_CI_REQUIRED"
-READER_GENERATION_PHASES = (READER_GENERATION_PHASE, EVIDENCE_REVIEW_PHASE, CLOSE_REVIEW_PHASE, SAMPLE_INDEX_PHASE)
+PANEL_CANCEL_PHASE = "M32_068_091_PANEL_READ_CANCEL_HEAD_CI_REQUIRED"
+SAMPLE_INDEX_PHASES = (SAMPLE_INDEX_PHASE, PANEL_CANCEL_PHASE)
+READER_GENERATION_PHASES = (READER_GENERATION_PHASE, EVIDENCE_REVIEW_PHASE, CLOSE_REVIEW_PHASE, *SAMPLE_INDEX_PHASES)
 COMMAND_AUDIT_PHASES = (COMMAND_AUDIT_PHASE, STATIC_REUSE_PHASE, *READER_GENERATION_PHASES)
 STATIC_PHASES = (STATIC_DESCRIPTOR_PHASE, STATIC_METRICS_PHASE, *COMMAND_AUDIT_PHASES)
 SAMPLE_PHASES = (SAMPLE_PHASE, *STATIC_PHASES)
@@ -2306,7 +2308,7 @@ def guard_reader_generation(entry, checklist):
               "M32_SECURITY_PREFLIGHT_STOP", "−3 handles et +602112 octets")
     if not all(token in block for token in fields):
         raise ValueError("STOP static HTTP observation M32-091")
-    if entry.get("current_phase") in (EVIDENCE_REVIEW_PHASE, CLOSE_REVIEW_PHASE, SAMPLE_INDEX_PHASE):
+    if entry.get("current_phase") in (EVIDENCE_REVIEW_PHASE, CLOSE_REVIEW_PHASE, *SAMPLE_INDEX_PHASES):
         return guard_evidence_review(entry, checklist)
     parent = (567, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -2391,7 +2393,7 @@ def guard_evidence_review(entry, checklist):
               "M32_SECURITY_PREFLIGHT_STOP", "−3 handles et +643072 octets")
     if not all(token in block for token in fields):
         raise ValueError("STOP static HTTP observation M32-091")
-    if entry.get("current_phase") in (CLOSE_REVIEW_PHASE, SAMPLE_INDEX_PHASE):
+    if entry.get("current_phase") in (CLOSE_REVIEW_PHASE, *SAMPLE_INDEX_PHASES):
         return guard_close_review(entry, checklist)
     parent = (568, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -2449,7 +2451,7 @@ def guard_close_review(entry, checklist):
         note = checklist.partition(f"- [ ] **M32-{task}**")[2].split("\n", 2)
         if len(note) < 2 or not all(t in note[1] for t in (report.name, "OPEN_NOT_ACCEPTED", limit)):
             raise ValueError("STOP R7 review scope M32-" + task)
-    if entry.get("current_phase") == SAMPLE_INDEX_PHASE:
+    if entry.get("current_phase") in SAMPLE_INDEX_PHASES:
         return guard_sample_index(entry, checklist)
     parent = (569, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -2528,6 +2530,8 @@ def guard_sample_index(entry, checklist):
               "M32_SECURITY_PREFLIGHT_STOP", "−3 handles et +479232 octets")
     if not all(token in block for token in fields):
         raise ValueError("STOP static HTTP observation M32-091")
+    if entry.get("current_phase") == PANEL_CANCEL_PHASE:
+        return guard_panel_cancel(entry, checklist)
     parent = (570, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
     markers = ("M32-022 QUALIFIED_SCOPED", "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY", candidate["marker"],
@@ -2539,6 +2543,79 @@ def guard_sample_index(entry, checklist):
                "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
                "#52219866296 PASS", "#161485303648", "#8147201407", "#52275514609 PENDING_UNQUALIFIED",
                "#161662652194", "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
+               "M32_091_P3_COMMAND_JOURNAL_OFFLINE_NO_CONSOLE_PASS", "M32_091_STATIC_HTTP_BUFFER_REUSE_PASS",
+               "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
+    return parent, source, markers
+
+
+def guard_panel_cancel(entry, checklist):
+    prior = {'sha': 'fc9b4f4868f82337d5d1eeca74129089207bfca7',
+     'run': 52275514609,
+     'job': 161662652194,
+     'handles': [239, 236, 236],
+     'private_bytes': [24092672, 23924736, 24567808],
+     'status': 'COMPLETED_SUCCESS_EXACT_MAIN',
+     'journal': 8151161728}
+    observed = {'sha': 'a0705eae156203999299885e93664341605f2c91',
+     'head': 'a61d71324916eac0ead69e4efb6185af149dd2e4',
+     'run': 52276156044,
+     'job': 161664851027,
+     'steps': [35, 41, 44, 55, 70, 75, 85],
+     'r7_cases': 5,
+     'static_suite': 9,
+     'descriptor_marker': 'M32_091_STATIC_DESCRIPTORS_CLOSED_ON_SUCCESS_AND_READ_ERROR_PASS',
+     'chromium_per_mode': 119,
+     'modes': ['vite', 'precompiled'],
+     'pending_run': 52300881900,
+     'pending_job': 161747196122,
+     'journal': 8151161728,
+     'postmain_at_checkpoint': 'PENDING_UNQUALIFIED',
+     'server_only': True,
+     'cases': [1, 60, 119],
+     'handles': [239, 236, 236],
+     'private_bytes': [24444928, 24453120, 25063424],
+     'delta_handles': -3,
+     'delta_private_bytes': 618496}
+    candidate = {'scope': 'P3_PANEL_READ_CANCELLATION_FIXTURE_ONLY',
+     'contract': 'ced0375c81d868cb902ae7cceec0cdbcdaeb4c8d',
+     'panel': 'e2c611fc4b2845491e1c7eab1e65afdc4be426ba',
+     'golden': '9d1e2aded480293f1f41dd00efb15ed4bfcf1508',
+     'marker': 'M32_068_WORKSHOP_EVENT_PAGES_FIXTURE_PASS',
+     'steps': [35, 44],
+     'abort_on_unmount': True,
+     'release_reservation': True,
+     'forward_abort_reason': False,
+     'wire_format_changed': False,
+     'new_standalone_tests': 0,
+     'runtime_admission': False}
+    if (entry.get("m32_570_postmain_observation") != prior
+            or entry.get("m32_571_static_observation") != observed
+            or entry.get("m32_068_panel_cancel_candidate") != candidate):
+        raise ValueError("STOP M32-068 panel cancellation drift")
+    block = checklist.partition("- [ ] **M32-091**")[2].partition("\n- [")[0]
+    reader = checklist.partition("- [ ] **M32-068**")[2].partition("\n- [")[0]
+    required = (candidate["scope"], candidate["contract"], candidate["panel"], candidate["golden"],
+                candidate["marker"], "Au démontage du panneau fictif", "sans le motif privé", "OPEN_NOT_ACCEPTED", "Aucune liaison Tauri", "Aucun IPC writer")
+    if not all(token in reader for token in required):
+        raise ValueError("STOP M32-068 panel cancellation scope")
+    fields = ("M32_091_STATIC_HTTP_BUFFER_REUSE_PASS", "M32_CI_STATIC_HTTP_DIGEST_PASS", "OPEN_NOT_ACCEPTED",
+              prior["sha"], "#52275514609 PASS", "#161662652194", "#8151161728", observed["head"],
+              observed["descriptor_marker"], "#52276156044 PASS", "#161664851027",
+              "#52300881900 PENDING_UNQUALIFIED", "M32_091_STATIC_HTTP_DRAIN_AND_EXIT_PASS",
+              "M32_SECURITY_PREFLIGHT_STOP", "−3 handles et +618496 octets", "Aucun relevé du tas React")
+    if not all(token in block for token in fields):
+        raise ValueError("STOP static HTTP observation M32-091")
+    parent = (571, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
+    source = (observed["head"], observed["run"])
+    markers = ("M32-022 QUALIFIED_SCOPED", "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY", candidate["marker"],
+               "M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-068 ouverte", "Aucune liaison Tauri", "Aucun IPC writer", "R5 global NON PROVEN",
+               "M32-091 ouverte", "connect-src 'none'", "M32_SECURITY_PREFLIGHT_STOP", observed["descriptor_marker"],
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "WAL actif NON PROVEN/STOP",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
+               "#52275514609 PASS", "#161664851027", "#8151161728", "#52300881900 PENDING_UNQUALIFIED",
+               "#161747196122", "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
                "M32_091_P3_COMMAND_JOURNAL_OFFLINE_NO_CONSOLE_PASS", "M32_091_STATIC_HTTP_BUFFER_REUSE_PASS",
                "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
     return parent, source, markers
