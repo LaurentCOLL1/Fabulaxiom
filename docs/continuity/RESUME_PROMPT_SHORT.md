@@ -1,14 +1,14 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=fef2dbc68a80ab351a10ed23a42c8f10671b89fa ; #572 MERGED CI #52301428556 PASS HEAD exact 4b8a2711a3dfdef8b7efbb0a479083dbbefac8b2 · postmain #52323386173 PENDING_UNQUALIFIED · date=2026-12-28 · M32-038 [x] candidate documentaire · 68/36 branche, 67/37 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=fef2dbc68a80ab351a10ed23a42c8f10671b89fa ; #572 MERGED CI #52301428556 PASS HEAD exact 4b8a2711a3dfdef8b7efbb0a479083dbbefac8b2 · postmain #52323386173 PASS SHA exact main · date=2026-12-28 · M32-038 [x] candidate documentaire · 68/36 branche, 67/37 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. Vérifier #572 postmain #52323386173 sur main exact puis #38 (relevé #8154771455). Cinq cas R7 (55), étapes 41/44/70. #571 postmain PASS.
+1. #572 postmain PASS, #38 #8160083920. #573 CI #52324419056 FAIL étape 32. Vérifier la nouvelle CI HEAD après synchronisation de la matrice et du registre, puis #38. Cinq cas R7 (55), étapes 31/32/35/41/44/70.
 2. M32-038 candidate limitée au choix documentaire #39/#37/#41. Vérifier CI HEAD puis postmain propre avant qualification. Aucune autorisation Windows. M32-025/026/027/030/068/091 ouvertes. R5 global NON PROVEN. Aucune liaison Tauri. Aucun IPC writer. CSP et racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 

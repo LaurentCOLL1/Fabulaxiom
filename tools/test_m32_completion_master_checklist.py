@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 import unittest
+from m32_038_closure_contract import qualification_038
 from m32_050_closure_contract import qualification, legacy_gate_valid
 from m32_007_closure_contract import qualification_007
 from m32_101_closure_contract import qualification_101
@@ -2624,46 +2625,6 @@ def guard_panel_cancel(entry, checklist):
     return parent, source, markers
 
 
-def qualification_038(checklist):
-    """Check the recorded policy decision only. No live authorization follows."""
-    import hashlib
-    row = checklist.partition("- [x] **M32-038**")[2].partition("\n- [")[0]
-    if not row:
-        return None
-    proof = {'scope': 'PROSPECTIVE_POLICY_DECISION_ONLY',
-     'report': 'docs/qualification/M3_2_M32_038_PROSPECTIVE_POLICY_DECISION_20261228.md',
-     'sha256': '6b192960c287c41edc2ee68d0a896f89bff2db4574806f186b7143b89fe3f5e3',
-     'decision': 'APPROVED_POLICY_ONLY',
-     'status': 'SCOPED_CLOSURE_CANDIDATE',
-     'prospective': 'NOT_STARTED',
-     'historical': 'PENDING_EXTERNAL_ATTESTATION(21/3/2)',
-     'policy_prs': [39, 37, 41],
-     'runs': [38799012304, 38806464803, 38806963562, 38807800706, 38818174164, 38818932508],
-     'owner_record': 6202167296,
-     'coordination': 6202332112,
-     'windows_authorized': False,
-     'independent_review': False,
-     'risk_signed': False,
-     'writer_admission': False,
-     'runtime_admission': False}
-    report = ROOT / proof["report"]
-    raw = report.read_text(encoding="utf-8").encode("utf-8")
-    fields = (proof["scope"], report.name, str(proof["owner_record"]), str(proof["coordination"]),
-              proof["decision"], proof["historical"], "Prospective NOT_STARTED", "aucune signature G5",
-              "7470731669189d4b29cbcceb83bc646dac70e58b", "tentative 1 completed/SUCCESS",
-              *(f"#{run}" for run in proof["runs"]))
-    if hashlib.sha256(raw).hexdigest() != proof["sha256"] or not all(t in row for t in fields):
-        raise ValueError("STOP M32-038 documentary proof drift")
-    for filename, expected in (
-        ("M3_2_PROSPECTIVE_TRUST_BASELINE_DECISION.md", "e0db478e50384e17caf25ff4106315868dfb45c1"),
-        ("M3_2_SOLO_OPERATOR_COMPENSATING_CONTROLS.md", "b97045bf9b144b1dd1946ad373ded5350bfb2ca0"),
-    ):
-        data = (report.parent / filename).read_text(encoding="utf-8").encode("utf-8")
-        if hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest() != expected:
-            raise ValueError("STOP M32-038 governance document changed")
-    return proof
-
-
 def guard_policy_decision(entry, checklist):
     prior = {'sha': 'a0705eae156203999299885e93664341605f2c91',
      'run': 52300881900,
@@ -2692,10 +2653,18 @@ def guard_policy_decision(entry, checklist):
      'private_bytes': [24199168, 24035328, 24850432],
      'delta_handles': -2,
      'delta_private_bytes': 651264}
+    failed = {'head': '3bb493adcd84acee9c68bf507c7a8a856c06f7fd',
+     'run': 52324419056,
+     'job': 161827099408,
+     'step': 32,
+     'status': 'FAILURE',
+     'test': 'test_open_never_receives_a_false_proof'}
     proof = qualification_038(checklist)
     remaining = (8, 25, 26, 27, *range(30, 37), *range(39, 49), 67, 68, 77, 85,
                  *range(87, 92), *range(97, 101), 102, 103)
     if (proof is None or entry.get("m32_038_policy_candidate") != proof
+            or entry.get("m32_573_failed_ci") != failed
+            or failed["run"] not in entry.get("prior_failed_ci_runs", [])
             or entry.get("m32_571_postmain_observation") != prior
             or entry.get("m32_572_static_observation") != observed
             or any(f"- [ ] **M32-{n:03d}**" not in checklist for n in remaining)):
@@ -2704,7 +2673,7 @@ def guard_policy_decision(entry, checklist):
     if not all(t in block for t in (prior["sha"], observed["head"], "−2 handles et +651264 octets",
                                     "M32_091_STATIC_HTTP_DRAIN_AND_EXIT_PASS", "M32_SECURITY_PREFLIGHT_STOP")):
         raise ValueError("STOP M32-091 observation drift")
-    parent = (572, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
+    parent = (572, observed["sha"], observed["pending_run"], observed["pending_job"], observed["job"], 8160083920)
     source = (observed["head"], observed["run"])
     markers = ("M32-038 SCOPED_CLOSURE_CANDIDATE", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
                "G5 non signé", proof["historical"], "M32-022 QUALIFIED_SCOPED", "R5 global NON PROVEN",
@@ -2712,7 +2681,7 @@ def guard_policy_decision(entry, checklist):
                "M32-068 ouverte", "Aucune liaison Tauri", "Aucun IPC writer", "M32-091 ouverte",
                "M32_SECURITY_PREFLIGHT_STOP", "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT",
                "Aucune récupération", "Aucun lancement Tauri", "M32-025 ouverte", "#52300881900 PASS",
-               "#161749024656", "#8154771455", "#52323386173 PENDING_UNQUALIFIED", "#161823544871",
+               "#161749024656", "#8160083920", "#52323386173 PASS", "#52324419056 FAIL", "#161823544871",
                "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
                "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
     return parent, source, markers
@@ -4511,7 +4480,7 @@ def guard_dated_status(short, entry, leads, checklist):
             raise ValueError("STOP postmain success without same SHA attestation")
     else:
         raise ValueError("STOP postmain status unrecognized")
-    if phase in (HOSTED_PHASE, SAMPLE_PHASE):
+    if phase in (HOSTED_PHASE, SAMPLE_PHASE, POLICY_DECISION_PHASE):
         if post_state != "COMPLETED_SUCCESS_EXACT_MAIN":
             raise ValueError("STOP exact parent postmain proof required")
     elif phase in (*REPLY_PHASES, SERVICE_PHASE, READER_PHASE, COMMAND_PHASE, LIFETIME_PHASE, "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED", "M32_010_084_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED",

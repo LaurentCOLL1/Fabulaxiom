@@ -1,5 +1,5 @@
 {
-  "m32_20261228_038_policy_after_pr572_pending_postmain": {
+  "m32_20261228_038_policy_after_pr572_postmain_pass": {
     "date": "2026-12-28",
     "parent_main": "fef2dbc68a80ab351a10ed23a42c8f10671b89fa",
     "parent_pr": 572,
@@ -7,11 +7,11 @@
     "source_ci_head": "4b8a2711a3dfdef8b7efbb0a479083dbbefac8b2",
     "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
     "parent_postmain_run": 52323386173,
-    "parent_postmain_status": "PENDING_UNQUALIFIED",
-    "attested_postmain_sha": null,
+    "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+    "attested_postmain_sha": "fef2dbc68a80ab351a10ed23a42c8f10671b89fa",
     "parent_windows_job": 161749024656,
-    "parent_postmain_job": null,
-    "issue38_comment": 8154771455,
+    "parent_postmain_job": 161823544871,
+    "issue38_comment": 8160083920,
     "prior_failed_ci_runs": [
       47493335194,
       47370711799,
@@ -27,7 +27,8 @@
       51809306726,
       51836596939,
       51917154899,
-      51942821253
+      51942821253,
+      52324419056
     ],
     "frontend": 813,
     "chromium_per_mode": 119,
@@ -3950,7 +3951,23 @@
       "independent_review": false,
       "risk_signed": false,
       "writer_admission": false,
-      "runtime_admission": false
+      "runtime_admission": false,
+      "date": "2026-12-28",
+      "workflow_date": "2026-10-15",
+      "workflow_event": "push",
+      "sha": "bf9a423639ed35231928c3ec7631d348ee151fea",
+      "run": 38818932508,
+      "job": 116710453494,
+      "step": 2,
+      "step_name": "Checkout"
+    },
+    "m32_573_failed_ci": {
+      "head": "3bb493adcd84acee9c68bf507c7a8a856c06f7fd",
+      "run": 52324419056,
+      "job": 161827099408,
+      "step": 32,
+      "status": "FAILURE",
+      "test": "test_open_never_receives_a_false_proof"
     }
   },
   "m32_20261228_068_panel_cancel_after_pr571_pending_postmain": {
