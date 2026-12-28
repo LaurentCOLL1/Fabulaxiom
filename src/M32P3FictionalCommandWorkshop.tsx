@@ -1,12 +1,12 @@
 import M32FictionalPersistenceNotice from "./m32FictionalPersistenceNotice";
-import { useId, useState, type FormEvent, type ReactElement } from "react";
+import { useId, useMemo, useState, type FormEvent, type ReactElement } from "react";
 import M32ChronologyPreview from "./M32ChronologyPreview";
 import type { M32ChronologyProjection, M32TimeKind } from "./M32ChronologyPreview";
 import { previewFictionalCorrection, type FictionalRevision } from "./m32FictionalManualChronology";
 import {
   P3_NEW_ANCHOR, createP3Session,
   readP3FictionalSnapshot, startP3FictionalState,
-  type P3Command, type P3EventPage, type P3EventPageQuery, type P3State,
+  type P3Command, type P3EventPage, type P3EventPageQuery, type P3FictionalPageReader, type P3State,
 } from "./m32P3FictionalCommandContract";
 
 // Only requests encoded by the local session reach this reader. These sample
@@ -30,6 +30,15 @@ function SampleEvents({ session, state }: {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const universe = state.draft.snapshot.universe_id;
+  // Lazily bind one snapshot per panel and state. No reader is registered
+  // during render, and a new generation never reuses a previous reader.
+  const readPage = useMemo(() => {
+    let reader: P3FictionalPageReader | undefined;
+    return (query: P3EventPageQuery) => {
+      reader ??= session.createSampleReader(state, sampleEvents);
+      return session.readEventPage(state, query, reader);
+    };
+  }, [session, state]);
   async function read() {
     if (busy) return;
     setBusy(true);
@@ -37,8 +46,7 @@ function SampleEvents({ session, state }: {
     try {
       const after_id = page?.has_more ? page.events[page.events.length - 1].id : null;
       const query: P3EventPageQuery = { kind: "list_events", universe_id: universe, after_id, limit: 2 };
-      const reader = session.createSampleReader(state, sampleEvents);
-      setPage(await session.readEventPage(state, query, reader));
+      setPage(await readPage(query));
     } catch {
       setFailed(true);
     } finally {

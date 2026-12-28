@@ -125,6 +125,23 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
       .toEqual(replies.first.page);
     const between = { ...pages.next, after_id: "fiction-event-aa" };
     await expect(session.readEventPage(state, between, reader)).resolves.toEqual(replies.next.page);
+    // The local index is bounded before any row is read and keeps its
+    // own sorted values, even if the original catalog changes between pages.
+    const rows = Array.from({ length: 512 }, (_, i) => ({
+      id: "ev-" + String(511 - i).padStart(3, "0"), name: "Eclipse",
+    }));
+    const samples = new Map([[fixture.universe_id, rows]]);
+    const indexed = session.createSampleReader(state, samples);
+    rows[0].name = "Modified";
+    const tail = { ...pages.first, after_id: "ev-510", limit: 32 };
+    await expect(session.readEventPage(state, tail, indexed)).resolves.toEqual({
+      events: [{ id: "ev-511", name: "Eclipse" }], has_more: false,
+    });
+    await expect(session.readEventPage(state, { ...tail, after_id: "ev-511" }, indexed))
+      .resolves.toEqual({ events: [], has_more: false });
+    rows.length = 513;
+    Object.defineProperty(rows, "0", { get() { throw Error("Row accessed before size check"); } });
+    expect(() => session.createSampleReader(state, samples)).toThrow(/Taille du catalogue/);
     const jsonRead = session.requestEventPage(state, pages.first);
     const json = JSON.stringify({ ...replies.first, request_id: jsonRead.request_id });
     expect(jsonRead.receiveJson(json)).toEqual(replies.first.page);
