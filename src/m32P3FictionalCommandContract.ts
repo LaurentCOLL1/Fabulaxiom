@@ -157,6 +157,18 @@ function decodePageBytes(value: unknown): unknown {
   return decodePageJson(text);
 }
 
+function copyEvent(events: readonly unknown[], index: number) {
+  const field = Object.getOwnPropertyDescriptor(events, String(index));
+  if (!field?.enumerable || !("value" in field)) return refuse("Événement invalide.");
+  requireFields(field.value, ["id", "name"]);
+  const { id, name } = field.value as Record<string, unknown>;
+  if (!validId(id) ||
+      typeof name !== "string" || name.length < 1 || name.length > 160 ||
+      /[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u.test(name))
+    return refuse("Événement invalide ou hors ordre.");
+  return Object.freeze({ id, name });
+}
+
 // Correlation only, never authority. Do not recycle numbers across resets
 // or panels in this JS module. No session credential crosses the boundary.
 let lastPageRequest = 0;
@@ -181,16 +193,11 @@ function eventPageReply(
   const copied: { id: string; name: string }[] = [];
   let previous = expected.after_id;
   for (let index = 0; index < events.length; ++index) {
-    const field = Object.getOwnPropertyDescriptor(events, String(index));
-    if (!field?.enumerable || !("value" in field)) return refuse("Événement invalide.");
-    requireFields(field.value, ["id", "name"]);
-    const { id, name } = field.value as Record<string, unknown>;
-    if (!validId(id) || (previous !== null && id <= previous) ||
-        typeof name !== "string" || name.length < 1 || name.length > 160 ||
-        /[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/u.test(name))
+    const row = copyEvent(events, index);
+    if (previous !== null && row.id <= previous)
       return refuse("Événement invalide ou hors ordre.");
-    copied.push(Object.freeze({ id, name }));
-    previous = id;
+    copied.push(row);
+    previous = row.id;
   }
   return Object.freeze({ events: Object.freeze(copied), has_more });
 }
@@ -208,10 +215,14 @@ function createP3SampleReader(
   const universe = state.draft.snapshot.universe_id;
   const source = catalog.get(universe);
   if (!source) return refuse("Univers fictif indisponible.");
-  const rows = source.map(({ id, name }) => ({ id, name }))
+  // Same local ceiling as the fictional event notebook. Reject before
+  // touching any row or allocating the snapshot, including for sparse arrays.
+  if (!Array.isArray(source) || source.length > 512)
+    return refuse("Taille du catalogue fictif invalide.");
+  const rows = Array.from({ length: source.length }, (_, i) => copyEvent(source, i))
     .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  if (rows.some((row, i) => !validId(row.id) || (i > 0 && rows[i - 1].id === row.id)))
-    return refuse("Identifiant fictif invalide ou dupliqué.");
+  if (rows.some((row, i) => i > 0 && rows[i - 1].id === row.id))
+    return refuse("Identifiant fictif dupliqué.");
 
   return async (bytes, signal) => {
     if (signal.aborted || bytes.byteLength > 512) return refuse("Lecture fictive refusée.");
@@ -230,8 +241,16 @@ function createP3SampleReader(
     // Same strict ID boundary as the Rust fixture. The cursor need not
     // still exist, and two different events may have the same title.
     const { after_id, limit } = query;
-    const index = after_id === null ? 0 : rows.findIndex(row => row.id > after_id);
-    const start = index < 0 ? rows.length : index;
+    let start = 0;
+    if (after_id !== null) {
+      // Upper bound also handles a missing cursor and the end of the catalog.
+      let end = rows.length;
+      while (start < end) {
+        const mid = Math.floor((start + end) / 2);
+        if (rows[mid].id <= after_id) start = mid + 1;
+        else end = mid;
+      }
+    }
     const events = rows.slice(start, start + limit);
     const page = { events, has_more: start + events.length < rows.length };
     const reply = { request_id, query, page };
