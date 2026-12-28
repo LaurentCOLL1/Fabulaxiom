@@ -219,6 +219,23 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
     const stalled = () => new Promise<ArrayBuffer>(() => {});
     vi.useFakeTimers();
     try {
+      // Detaching one panel releases its slot before the next read, even
+      // if the old reader ignores cancellation and produces a late reply.
+      const panel = new AbortController();
+      const detached = asyncSession.readEventPage(reopened, pages.first, (bytes, signal) => {
+        oldSignal = signal;
+        return new Promise<ArrayBuffer>(resolve => { release = () => resolve(respond(bytes)); });
+      }, panel.signal);
+      panel.abort("INVENTED_PRIVATE_REASON");
+      const replacement = asyncSession.requestEventPage(reopened, pages.first);
+      await expect(detached).rejects.toThrow(/^P3 fictif : Lecture annulée\.$/);
+      expect(oldSignal.aborted).toBe(true);
+      expect(oldSignal.reason).not.toBe(panel.signal.reason);
+      expect(vi.getTimerCount()).toBe(0);
+      release();
+      await expect(asyncSession.readEventPage(reopened, pages.first, stalled, panel.signal))
+        .rejects.toThrow(/Lecture annulée/);
+      expect(replacement.receiveBytes(respond(replacement.requestBytes))).toEqual(first.page);
       const timed = asyncSession.readEventPage(reopened, pages.first, stalled);
       const expiry = expect(timed).rejects.toThrow(/Délai de lecture dépassé/);
       await vi.advanceTimersByTimeAsync(5000);
