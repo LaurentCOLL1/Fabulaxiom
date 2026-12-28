@@ -3,7 +3,7 @@ import fixture from "../fixtures/m32_p3b_typed_chronology_contract_v1.json";
 import type { M32ChronologyProjection } from "./M32ChronologyPreview";
 import type { FictionalRevision } from "./m32FictionalManualChronology";
 import {
-  P3_NEW_ANCHOR, applyP3FictionalCommand, createP3SampleReader, createP3Session,
+  P3_NEW_ANCHOR, applyP3FictionalCommand, createP3Session,
   startP3FictionalState,
 } from "./m32P3FictionalCommandContract";
 
@@ -78,7 +78,7 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
       ]],
       ["fiction-other", [{ id: "foreign", name: "Autre univers" }]],
     ]);
-    const reader = createP3SampleReader(state, catalog);
+    const reader = session.createSampleReader(state, catalog);
     const signal = new AbortController().signal;
     expect(pages.refused).toHaveLength(11);
     for (const invalid of pages.refused) {
@@ -109,6 +109,20 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
       expect(page.events[0]).not.toBe(replies[key].page.events[0]);
       expect(() => pendingRead.receive(reply)).toThrow(/périmée/);
     }
+    // A second panel can start with the same state and catalog. It still
+    // must not dispatch the first panel's reader or reuse its reservation.
+    const other = createP3Session(state);
+    await expect(other.readEventPage(state, pages.first, reader))
+      .rejects.toThrow(/^P3 fictif : Lecteur fictif périmé\.$/);
+    const foreign = other.requestEventPage(state, pages.first);
+    const own = session.requestEventPage(state, pages.first);
+    await expect(reader(foreign.requestBytes, signal)).rejects.toThrow(/Lecture fictive refusée/);
+    const ownBytes = await reader(own.requestBytes, signal);
+    await expect(reader(own.requestBytes, signal)).rejects.toThrow(/Lecture fictive refusée/);
+    expect(own.receiveBytes(ownBytes)).toEqual(replies.first.page);
+    const otherReader = other.createSampleReader(state, catalog);
+    expect(foreign.receiveBytes(await otherReader(foreign.requestBytes, signal)))
+      .toEqual(replies.first.page);
     const between = { ...pages.next, after_id: "fiction-event-aa" };
     await expect(session.readEventPage(state, between, reader)).resolves.toEqual(replies.next.page);
     const jsonRead = session.requestEventPage(state, pages.first);
@@ -155,7 +169,7 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
     // Reject it before dispatch, then prove a newly bound reader still works.
     await expect(session.readEventPage(reset, pages.first, reader))
       .rejects.toThrow(/^P3 fictif : Lecteur fictif périmé\.$/);
-    await expect(session.readEventPage(reset, pages.first, createP3SampleReader(reset, catalog)))
+    await expect(session.readEventPage(reset, pages.first, session.createSampleReader(reset, catalog)))
       .resolves.toEqual(first.page);
     const pending = session.begin(reset);
     session.reset(state.draft.snapshot, state.draft.revisions);

@@ -195,14 +195,15 @@ function eventPageReply(
   return Object.freeze({ events: Object.freeze(copied), has_more });
 }
 
-// Only local sample readers have an owner. A reset of the same universe
-// creates a distinct state. Never add that identity to the wire format.
-const sampleOwners = new WeakMap<P3FictionalPageReader, P3State>();
+// Even two panels created with the very same initial object have distinct
+// generations. This identity never becomes part of either JSON envelope.
+const sampleOwners = new WeakMap<P3FictionalPageReader, symbol>();
 
 // Bind trusted, invented rows before decoding any request. An envelope
 // cannot select another collection, even when both worlds are in the lab.
-export function createP3SampleReader(
+function createP3SampleReader(
   state: P3State, catalog: ReadonlyMap<string, P3EventPage["events"]>,
+  claim: (raw: string) => void,
 ): P3FictionalPageReader {
   const universe = state.draft.snapshot.universe_id;
   const source = catalog.get(universe);
@@ -212,7 +213,7 @@ export function createP3SampleReader(
   if (rows.some((row, i) => !validId(row.id) || (i > 0 && rows[i - 1].id === row.id)))
     return refuse("Identifiant fictif invalide ou dupliqué.");
 
-  const reader: P3FictionalPageReader = async (bytes, signal) => {
+  return async (bytes, signal) => {
     if (signal.aborted || bytes.byteLength > 512) return refuse("Lecture fictive refusée.");
     const raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
     const input = decodePageJson(raw);
@@ -223,6 +224,8 @@ export function createP3SampleReader(
     if (typeof request_id !== "number" || !Number.isSafeInteger(request_id) || request_id < 1 ||
         query.universe_id !== universe || JSON.stringify({ request_id, query }) !== raw)
       return refuse("Demande de page invalide.");
+
+    claim(raw);
 
     // Same strict ID boundary as the Rust fixture. The cursor need not
     // still exist, and two different events may have the same title.
@@ -237,8 +240,6 @@ export function createP3SampleReader(
     if (encoded.byteLength > 32768) return refuse("Taille de réponse invalide.");
     return encoded.buffer;
   };
-  sampleOwners.set(reader, state);
-  return reader;
 }
 
 function boundedText(value: unknown): void {
@@ -346,7 +347,9 @@ export function applyP3FictionalCommand(state: P3State, command: P3Command): P3S
 export function createP3Session(initial: P3State, now = () => performance.now()) {
   let current = initial;
   let closed = false;
-  let active: { deadline: number; revoke?: () => void } | undefined;
+  type Reservation = { deadline: number; revoke?: () => void; requestJson?: string };
+  let active: Reservation | undefined;
+  let generation = Symbol();
   const budgetMs = 5000;
   function reserve(expected: P3State) {
     if (expected !== current)
@@ -357,7 +360,7 @@ export function createP3Session(initial: P3State, now = () => performance.now())
     if (active && time < active.deadline)
       return refuse("Atelier occupé. Attendez la fin de la commande puis réessayez.");
     active?.revoke?.();
-    const token = { deadline: time + budgetMs };
+    const token: Reservation = { deadline: time + budgetMs };
     active = token;
     function cancel() {
       if (active === token) active = undefined;
@@ -369,7 +372,7 @@ export function createP3Session(initial: P3State, now = () => performance.now())
       if (!Number.isFinite(time) || time >= token.deadline)
         refuse("Délai dépassé. La commande reste sans effet. Réessayez.");
     }
-    return { check, cancel };
+    return { check, cancel, token };
   }
   function begin(expected: P3State) {
     const { check, cancel } = reserve(expected);
@@ -390,6 +393,7 @@ export function createP3Session(initial: P3State, now = () => performance.now())
           check();
           const next = applyP3FictionalCommand(expected, command);
           check();
+          generation = Symbol();
           current = next;
           return next;
         } finally {
@@ -400,8 +404,23 @@ export function createP3Session(initial: P3State, now = () => performance.now())
   }
   const session = {
     begin,
+    createSampleReader(expected: P3State, catalog: ReadonlyMap<string, P3EventPage["events"]>) {
+      if (closed || current !== expected) return refuse("Lecteur fictif périmé.");
+      const owner = generation;
+      const reader = createP3SampleReader(expected, catalog, raw => {
+        // Also check direct or wrapped calls. Only the exact live request
+        // may read rows, once. A foreign request cannot consume that right.
+        const time = now();
+        if (generation !== owner || !active || active.requestJson !== raw ||
+            !Number.isFinite(time) || time >= active.deadline)
+          return refuse("Lecture fictive refusée.");
+        delete active.requestJson;
+      });
+      sampleOwners.set(reader, owner);
+      return reader;
+    },
     requestEventPage(expected: P3State, input: unknown) {
-      const { check, cancel } = reserve(expected);
+      const { check, cancel, token } = reserve(expected);
       try {
         check();
         const query = Object.freeze(eventPageQuery(expected, input));
@@ -414,6 +433,7 @@ export function createP3Session(initial: P3State, now = () => performance.now())
         const requestBytes = new TextEncoder().encode(requestJson);
         if (requestBytes.byteLength > 512)
           return refuse("Demande de page trop longue.");
+        token.requestJson = requestJson;
         function deliver(value: unknown, decode?: (input: unknown) => unknown): P3EventPage {
           try {
             check();
@@ -440,7 +460,7 @@ export function createP3Session(initial: P3State, now = () => performance.now())
       expected: P3State, input: unknown, reader: P3FictionalPageReader,
     ): Promise<P3EventPage> {
       const sampleOwner = sampleOwners.get(reader);
-      if (sampleOwner && sampleOwner !== expected)
+      if (sampleOwner !== undefined && sampleOwner !== generation)
         return refuse("Lecteur fictif périmé.");
       const request = session.requestEventPage(expected, input);
       const owner = active;
@@ -483,12 +503,14 @@ export function createP3Session(initial: P3State, now = () => performance.now())
       // Revocation only: preserve the last accepted snapshot and journal.
       active?.revoke?.();
       active = undefined;
+      generation = Symbol();
       closed = true;
     },
     reset(snapshot: M32ChronologyProjection, revisions: readonly FictionalRevision[]) {
       const next = startP3FictionalState(snapshot, revisions);
       active?.revoke?.();
       active = undefined;
+      generation = Symbol();
       current = next;
       closed = false;
       return next;

@@ -259,7 +259,8 @@ STATIC_DESCRIPTOR_PHASE = "M32_091_STATIC_DESCRIPTOR_BALANCE_HEAD_CI_REQUIRED"
 STATIC_METRICS_PHASE = "M32_091_STATIC_WIN32_RESOURCE_SAMPLES_HEAD_CI_REQUIRED"
 COMMAND_AUDIT_PHASE = "M32_091_P3_COMMAND_JOURNAL_OFFLINE_HEAD_CI_REQUIRED"
 STATIC_REUSE_PHASE = "M32_091_STATIC_HTTP_BUFFER_REUSE_HEAD_CI_REQUIRED"
-COMMAND_AUDIT_PHASES = (COMMAND_AUDIT_PHASE, STATIC_REUSE_PHASE)
+READER_GENERATION_PHASE = "M32_068_SAMPLE_READER_SESSION_GENERATION_HEAD_CI_REQUIRED"
+COMMAND_AUDIT_PHASES = (COMMAND_AUDIT_PHASE, STATIC_REUSE_PHASE, READER_GENERATION_PHASE)
 STATIC_PHASES = (STATIC_DESCRIPTOR_PHASE, STATIC_METRICS_PHASE, *COMMAND_AUDIT_PHASES)
 SAMPLE_PHASES = (SAMPLE_PHASE, *STATIC_PHASES)
 REFUSAL_CHECKED_PHASES = (REFUSAL_CANDIDATE_PHASE, *SAMPLE_PHASES)
@@ -2161,7 +2162,7 @@ def guard_command_audit(entry, checklist):
               "M32_SECURITY_PREFLIGHT_STOP", "−3 handles et −172032 octets")
     if not all(token in block for token in fields):
         raise ValueError("STOP command audit scope M32-091")
-    if entry.get("current_phase") == STATIC_REUSE_PHASE:
+    if entry.get("current_phase") in (STATIC_REUSE_PHASE, READER_GENERATION_PHASE):
         return guard_static_reuse(entry, checklist)
     parent = (565, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -2228,6 +2229,8 @@ def guard_static_reuse(entry, checklist):
               "M32_SECURITY_PREFLIGHT_STOP", "−3 handles et +4272128 octets")
     if not all(token in block for token in fields):
         raise ValueError("STOP static reuse scope M32-091")
+    if entry.get("current_phase") == READER_GENERATION_PHASE:
+        return guard_reader_generation(entry, checklist)
     parent = (566, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
     markers = ("M32-022 QUALIFIED_SCOPED", "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY", candidate["marker"],
@@ -2240,6 +2243,77 @@ def guard_static_reuse(entry, checklist):
                "#52152538095 PASS", "#161268161283", "#8132752864", "#52185522969 PENDING_UNQUALIFIED",
                "#161372782307", "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
                "M32_091_P3_COMMAND_JOURNAL_OFFLINE_NO_CONSOLE_PASS",
+               "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
+    return parent, source, markers
+
+
+def guard_reader_generation(entry, checklist):
+    prior = {'sha': '0d592ee500f6eb4c17cc3865acb41a18a0ffc467',
+     'run': 52185522969,
+     'job': 161372782307,
+     'handles': [239, 236, 236],
+     'private_bytes': [25485312, 27176960, 25657344],
+     'status': 'COMPLETED_SUCCESS_EXACT_MAIN',
+     'journal': 8134549358}
+    observed = {'sha': '842b359863c2b719a2aab3c68b040af2f7d2043b',
+     'head': '925632e37283d15843a016f3c730e0f5035b2067',
+     'run': 52185930361,
+     'job': 161374120756,
+     'steps': [41, 44, 70],
+     'static_suite': 9,
+     'descriptor_marker': 'M32_091_STATIC_DESCRIPTORS_CLOSED_ON_SUCCESS_AND_READ_ERROR_PASS',
+     'chromium_per_mode': 119,
+     'modes': ['vite', 'precompiled'],
+     'pending_run': 52196347482,
+     'pending_job': 161407619780,
+     'journal': 8134549358,
+     'postmain_at_checkpoint': 'PENDING_UNQUALIFIED',
+     'server_only': True,
+     'cases': [1, 60, 119],
+     'handles': [239, 236, 236],
+     'private_bytes': [24555520, 24551424, 25157632],
+     'delta_handles': -3,
+     'delta_private_bytes': 602112}
+    candidate = {'scope': 'P3_SAMPLE_READER_LOCAL_SESSION_AND_SINGLE_REQUEST_ONLY',
+     'contract': 'e91d3677f77a85123466c97adb9def74c56803c1',
+     'panel': 'fedadde866457241b8546f25bc81a37b1d8552bf',
+     'golden': '4d43ce6f1559cda9b1c3576d588c87a0664cb57f',
+     'marker': 'M32_068_WORKSHOP_EVENT_PAGES_FIXTURE_PASS',
+     'steps': [35, 44],
+     'shared_state': True,
+     'single_use': True,
+     'wire_format_changed': False,
+     'new_standalone_tests': 0,
+     'runtime_admission': False}
+    if (entry.get("m32_566_postmain_observation") != prior
+            or entry.get("m32_567_static_observation") != observed
+            or entry.get("m32_068_reader_generation_candidate") != candidate):
+        raise ValueError("STOP M32-068 reader generation drift")
+    block = checklist.partition("- [ ] **M32-091**")[2].partition("\n- [")[0]
+    reader = checklist.partition("- [ ] **M32-068**")[2].partition("\n- [")[0]
+    required = (candidate["scope"], candidate["contract"], candidate["panel"], candidate["golden"],
+                candidate["marker"], "OPEN_NOT_ACCEPTED", "Aucune liaison Tauri", "Aucun IPC writer")
+    if not all(token in reader for token in required):
+        raise ValueError("STOP M32-068 session binding scope")
+    fields = ("M32_091_STATIC_HTTP_BUFFER_REUSE_PASS", "M32_CI_STATIC_HTTP_DIGEST_PASS", "OPEN_NOT_ACCEPTED",
+              prior["sha"], "#52185522969 PASS", "#161372782307", "#8134549358", observed["head"],
+              observed["descriptor_marker"], "#52185930361 PASS", "#161374120756",
+              "#52196347482 PENDING_UNQUALIFIED", "M32_091_STATIC_HTTP_DRAIN_AND_EXIT_PASS",
+              "M32_SECURITY_PREFLIGHT_STOP", "−3 handles et +602112 octets")
+    if not all(token in block for token in fields):
+        raise ValueError("STOP static HTTP observation M32-091")
+    parent = (567, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
+    source = (observed["head"], observed["run"])
+    markers = ("M32-022 QUALIFIED_SCOPED", "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY", candidate["marker"],
+               "M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-068 ouverte", "Aucune liaison Tauri", "Aucun IPC writer", "R5 global NON PROVEN",
+               "M32-091 ouverte", "connect-src 'none'", "M32_SECURITY_PREFLIGHT_STOP", observed["descriptor_marker"],
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "WAL actif NON PROVEN/STOP",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucun lancement Tauri",
+               "#52185522969 PASS", "#161374120756", "#8134549358", "#52196347482 PENDING_UNQUALIFIED",
+               "#161407619780", "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
+               "M32_091_P3_COMMAND_JOURNAL_OFFLINE_NO_CONSOLE_PASS", "M32_091_STATIC_HTTP_BUFFER_REUSE_PASS",
                "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
     return parent, source, markers
 
