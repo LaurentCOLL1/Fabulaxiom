@@ -261,7 +261,8 @@ COMMAND_AUDIT_PHASE = "M32_091_P3_COMMAND_JOURNAL_OFFLINE_HEAD_CI_REQUIRED"
 STATIC_REUSE_PHASE = "M32_091_STATIC_HTTP_BUFFER_REUSE_HEAD_CI_REQUIRED"
 READER_GENERATION_PHASE = "M32_068_SAMPLE_READER_SESSION_GENERATION_HEAD_CI_REQUIRED"
 EVIDENCE_REVIEW_PHASE = "M32_030_R1_R8_EVIDENCE_REVIEW_HEAD_CI_REQUIRED"
-READER_GENERATION_PHASES = (READER_GENERATION_PHASE, EVIDENCE_REVIEW_PHASE)
+CLOSE_REVIEW_PHASE = "M32_025_R7_CLOSE_PROVENANCE_HEAD_CI_REQUIRED"
+READER_GENERATION_PHASES = (READER_GENERATION_PHASE, EVIDENCE_REVIEW_PHASE, CLOSE_REVIEW_PHASE)
 COMMAND_AUDIT_PHASES = (COMMAND_AUDIT_PHASE, STATIC_REUSE_PHASE, *READER_GENERATION_PHASES)
 STATIC_PHASES = (STATIC_DESCRIPTOR_PHASE, STATIC_METRICS_PHASE, *COMMAND_AUDIT_PHASES)
 SAMPLE_PHASES = (SAMPLE_PHASE, *STATIC_PHASES)
@@ -2304,7 +2305,7 @@ def guard_reader_generation(entry, checklist):
               "M32_SECURITY_PREFLIGHT_STOP", "−3 handles et +602112 octets")
     if not all(token in block for token in fields):
         raise ValueError("STOP static HTTP observation M32-091")
-    if entry.get("current_phase") == EVIDENCE_REVIEW_PHASE:
+    if entry.get("current_phase") in (EVIDENCE_REVIEW_PHASE, CLOSE_REVIEW_PHASE):
         return guard_evidence_review(entry, checklist)
     parent = (567, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -2389,6 +2390,8 @@ def guard_evidence_review(entry, checklist):
               "M32_SECURITY_PREFLIGHT_STOP", "−3 handles et +643072 octets")
     if not all(token in block for token in fields):
         raise ValueError("STOP static HTTP observation M32-091")
+    if entry.get("current_phase") == CLOSE_REVIEW_PHASE:
+        return guard_close_review(entry, checklist)
     parent = (568, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
     markers = ("M32-030 ouverte", "Revue indépendante manquante", "M32-022 QUALIFIED_SCOPED", "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY", observed["reader_marker"],
@@ -2402,6 +2405,62 @@ def guard_evidence_review(entry, checklist):
                "#161436188793", "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
                "M32_091_P3_COMMAND_JOURNAL_OFFLINE_NO_CONSOLE_PASS", "M32_091_STATIC_HTTP_BUFFER_REUSE_PASS",
                "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
+    return parent, source, markers
+
+
+def guard_close_review(entry, checklist):
+    import hashlib
+    prior = {'sha': 'f256d3747bfa70183ccba55d0700bcc0e78b2d6d',
+     'run': 52205264551,
+     'job': 161436188793,
+     'status': 'COMPLETED_SUCCESS_EXACT_MAIN',
+     'journal': 8138373288}
+    observed = {'sha': '60baf5830e3fe5009fe4a1e7b8112bb763d7c62b',
+     'head': '0ff87093025ec38e72dc39ec496333a4603d2813',
+     'run': 52205943770,
+     'job': 161438367818,
+     'steps': [55, 75, 85],
+     'named_cases': [40, 1, 3],
+     'pending_run': 52219866296,
+     'pending_job': 161483009546,
+     'journal': 8138373288}
+    candidate = {'scope': 'R7_DOCUMENTARY_REVIEW_ONLY',
+     'report': 'docs/qualification/M3_2_M32_025_R7_CLOSE_PROVENANCE_20261228.md',
+     'sha256': '38987c802232b0ea16862a0e4fb14db98031fbcbc793e21e355c857ad8e025da',
+     'step': 55,
+     'runs': [52205264551, 52205943770],
+     'named_cases': 5,
+     'refusal_after_final_close_observed': False,
+     'durable_predecessor_proven': False,
+     'recovery_authorized': False,
+     'runtime_admission': False}
+    if (entry.get("m32_568_postmain_observation") != prior
+            or entry.get("m32_569_review_observation") != observed
+            or entry.get("m32_025_provenance_design") != candidate):
+        raise ValueError("STOP M32-025 R7 observation drift")
+    report = ROOT / candidate["report"]
+    if hashlib.sha256(report.read_text(encoding="utf-8").encode("utf-8")).hexdigest() != candidate["sha256"]:
+        raise ValueError("STOP M32-025 R7 provenance report drift")
+    for task, limit in (("025", "le seul refus précède la fermeture finale"),
+                        ("026", "Les interruptions internes aux opérations restent hors preuve"),
+                        ("027", "aucune autorisation de récupération"),
+                        ("030", "Les cinq cas étudiés sont inclus dans les 44 cas du dossier")):
+        note = checklist.partition(f"- [ ] **M32-{task}**")[2].split("\n", 2)
+        if len(note) < 2 or not all(t in note[1] for t in (report.name, "OPEN_NOT_ACCEPTED", limit)):
+            raise ValueError("STOP R7 review scope M32-" + task)
+    parent = (569, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
+    source = (observed["head"], observed["run"])
+    markers = ("M32-025 à 027 ouvertes", "M32-030 ouverte", "Revue indépendante manquante",
+               "le refus précède la fermeture finale", "Aucune preuve durable du prédécesseur",
+               "M32-022 QUALIFIED_SCOPED", "R5_DISPOSABLE_PREOPEN_REFUSAL_ONLY", "R5 global NON PROVEN",
+               "M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite", "R1 global NON PROVEN",
+               "M32-052 QUALIFIED_SCOPED", "M32-021 QUALIFIED_SCOPED", "WAL actif NON PROVEN/STOP",
+               "M32-025 ouverte", "Historique réel non authentifié", "Aucune récupération",
+               "M32-068 ouverte", "Aucune liaison Tauri", "Aucun IPC writer", "M32-091 ouverte",
+               "M32_SECURITY_PREFLIGHT_STOP", "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT",
+               "Aucun lancement Tauri", prior["sha"], "#52205264551 PASS", "#161436188793",
+               "#161438367818", "#8138373288", "#52219866296 PENDING_UNQUALIFIED", "#161483009546",
+               "44 cas nommés aux étapes 55/75/85")
     return parent, source, markers
 
 
