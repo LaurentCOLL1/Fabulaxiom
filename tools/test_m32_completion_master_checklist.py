@@ -268,7 +268,8 @@ SAMPLE_INDEX_PHASE = "M32_068_091_BOUNDED_SAMPLE_INDEX_HEAD_CI_REQUIRED"
 PANEL_CANCEL_PHASE = "M32_068_091_PANEL_READ_CANCEL_HEAD_CI_REQUIRED"
 R7_REVIEW_PHASE = "M32_025_026_030_PHASE_EVIDENCE_HEAD_CI_REQUIRED"
 RENDERER_PHASE = "M32_091_P3_RENDERER_SAMPLES_HEAD_CI_REQUIRED"
-REVIEW_PHASES = (R7_REVIEW_PHASE, RENDERER_PHASE)
+RELEASE_PHASE = "M32_068_091_P3_RELEASE_WAIT_HEAD_CI_REQUIRED"
+REVIEW_PHASES = (R7_REVIEW_PHASE, RENDERER_PHASE, RELEASE_PHASE)
 SAMPLE_INDEX_PHASES = (SAMPLE_INDEX_PHASE, PANEL_CANCEL_PHASE, *REVIEW_PHASES)
 READER_GENERATION_PHASES = (READER_GENERATION_PHASE, EVIDENCE_REVIEW_PHASE, CLOSE_REVIEW_PHASE, *SAMPLE_INDEX_PHASES)
 COMMAND_AUDIT_PHASES = (COMMAND_AUDIT_PHASE, STATIC_REUSE_PHASE, *READER_GENERATION_PHASES)
@@ -2702,7 +2703,7 @@ def guard_policy_decision(entry, checklist):
             or any(report.name not in checklist.partition(f"- [ ] **M32-{n:03d}**")[2].partition("\n- [")[0]
                    for n in (25, 26, 30))):
         raise ValueError("STOP M32-025/026/030 evidence drift")
-    if entry.get("current_phase") == RENDERER_PHASE:
+    if entry.get("current_phase") in (RENDERER_PHASE, RELEASE_PHASE):
         return guard_renderer_samples(entry, checklist)
     parent = (573, post["sha"], post["run"], post["job"], qualified["job"], post["journal"])
     source = (qualified["head"], qualified["run"])
@@ -2778,6 +2779,8 @@ def guard_renderer_samples(entry, checklist):
               candidate["source"], "Aucun relevé mémoire admis")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 renderer scope")
+    if entry.get("current_phase") == RELEASE_PHASE:
+        return guard_release_wait(entry, checklist)
     parent = (574, post["sha"], post["run"], post["job"], observed["job"], post["journal"])
     source = (observed["head"], observed["run"])
     markers = ("M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
@@ -2790,6 +2793,100 @@ def guard_renderer_samples(entry, checklist):
                "Aucune interruption interne attestée", candidate["marker"], "#161989307211",
                "#8176919507", "#52439235851 PASS", "#162217876760", "#52439868891 FAIL",
                candidate["source"], "Aucun relevé recevable",
+               "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
+               "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
+    return parent, source, markers
+
+
+def guard_release_wait(entry, checklist):
+    observed = {'sha': 'ede3c6979505ba5fab229d41a60a9cd71ab0cb78',
+     'head': '468a2b08c8e61aee4a4750c1676bb4fe4e120556',
+     'run': 52466130934,
+     'job': 162306472520,
+     'steps': [31, 32, 33, 34, 35, 41, 44, 55, 70, 75, 85],
+     'tree': 'c1103f5a6ba1261e40401ad540d158b96f10f720',
+     'r1_r8_distinct_names': 47,
+     'handles': [239, 236, 236],
+     'private_bytes': [24489984, 24322048, 24793088],
+     'pending_run': 52514197983,
+     'pending_job': 162467172416,
+     'journal': 8184488604,
+     'postmain_at_checkpoint': 'PENDING_UNQUALIFIED',
+     'renderer': {'vite': [{'stage': 'initial',
+                            'usedSize': 79821812,
+                            'totalSize': 125267968,
+                            'documents': 5,
+                            'nodes': 6577,
+                            'jsEventListeners': 765},
+                           {'stage': 'paged',
+                            'usedSize': 77882940,
+                            'totalSize': 127172608,
+                            'documents': 5,
+                            'nodes': 6927,
+                            'jsEventListeners': 828},
+                           {'stage': 'closed',
+                            'usedSize': 80111880,
+                            'totalSize': 127172608,
+                            'documents': 5,
+                            'nodes': 6931,
+                            'jsEventListeners': 830},
+                           {'stage': 'reset',
+                            'usedSize': 83852652,
+                            'totalSize': 127172608,
+                            'documents': 5,
+                            'nodes': 6948,
+                            'jsEventListeners': 835}],
+                  'precompiled': [{'stage': 'initial',
+                                   'usedSize': 76335056,
+                                   'totalSize': 97353728,
+                                   'documents': 5,
+                                   'nodes': 6573,
+                                   'jsEventListeners': 741},
+                                  {'stage': 'paged',
+                                   'usedSize': 86271516,
+                                   'totalSize': 107122688,
+                                   'documents': 5,
+                                   'nodes': 6923,
+                                   'jsEventListeners': 804},
+                                  {'stage': 'closed',
+                                   'usedSize': 87415412,
+                                   'totalSize': 108433408,
+                                   'documents': 5,
+                                   'nodes': 6927,
+                                   'jsEventListeners': 806},
+                                  {'stage': 'reset',
+                                   'usedSize': 63784764,
+                                   'totalSize': 108433408,
+                                   'documents': 5,
+                                   'nodes': 6944,
+                                   'jsEventListeners': 811}]}}
+    candidate = {'scope': 'P3_FICTIONAL_READ_RELEASE_ON_REVOCATION_ONLY',
+     'contract': '2827b579a4f57be6dc35bfb7a2297c9e8f716382',
+     'p3b': 'b3d613ae686d4563a9b56917c6835c10bce9c440',
+     'new_scenarios': 0,
+     'stability_proven': False,
+     'runtime_admission': False}
+    if (entry.get("m32_575_observation") != observed
+            or entry.get("m32_068_091_release_candidate") != candidate):
+        raise ValueError("STOP M32-068/091 release evidence drift")
+    for number, fields in (
+        ("068", (candidate["scope"], candidate["contract"], candidate["p3b"], "Aucun scénario ajouté")),
+        ("091", (observed["head"], observed["sha"], "#52514197983 PENDING_UNQUALIFIED",
+                 "#8184488604", "M32_091_P3_RENDERER_SAMPLES", "aucune conclusion de fuite"))):
+        block = checklist.partition(f"- [ ] **M32-{number}**")[2].partition("\n- [")[0]
+        if not all(token in block for token in (*fields, "OPEN_NOT_ACCEPTED")):
+            raise ValueError("STOP P3 release scope")
+    parent = (575, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
+    source = (observed["head"], observed["run"])
+    markers = ("M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
+               "G5 non signé", "PENDING_EXTERNAL_ATTESTATION(21/3/2)", "M32-022 QUALIFIED_SCOPED",
+               "R5 global NON PROVEN", "M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite",
+               "R1 global NON PROVEN", "M32-068 ouverte", "Aucune liaison Tauri", "Aucun IPC writer",
+               "M32-091 ouverte", "M32_SECURITY_PREFLIGHT_STOP", "M32_CSP_UNCONFIGURED",
+               "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucune récupération", "Aucun lancement Tauri",
+               "M32-025 ouverte", "M32-026 et M32-030 ouvertes", "47 noms distincts",
+               "Aucune interruption interne attestée", "M32_091_P3_RENDERER_SAMPLES", "#162306472520",
+               "#8184488604", "#52514197983 PENDING_UNQUALIFIED", "#162467172416",
                "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
                "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
     return parent, source, markers
@@ -4588,7 +4685,7 @@ def guard_dated_status(short, entry, leads, checklist):
             raise ValueError("STOP postmain success without same SHA attestation")
     else:
         raise ValueError("STOP postmain status unrecognized")
-    if phase in (HOSTED_PHASE, SAMPLE_PHASE, *REVIEW_PHASES):
+    if phase in (HOSTED_PHASE, SAMPLE_PHASE, R7_REVIEW_PHASE, RENDERER_PHASE):
         if post_state != "COMPLETED_SUCCESS_EXACT_MAIN":
             raise ValueError("STOP exact parent postmain proof required")
     elif phase in (*REPLY_PHASES, SERVICE_PHASE, READER_PHASE, COMMAND_PHASE, LIFETIME_PHASE, "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED", "M32_010_084_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED",
