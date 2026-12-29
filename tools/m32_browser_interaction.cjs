@@ -279,6 +279,57 @@ const hostedWindows = process.platform === "win32" && process.env.GITHUB_ACTIONS
   && process.env.RUNNER_ENVIRONMENT === "github-hosted";
 const sampleCases = [1, 60, 119];
 const staticSamples = [];
+
+// Observe the existing offline command cycle on the hosted Windows runner.
+// These totals include the whole renderer and automation overhead. Never
+// inspect DOM content, enumerate listeners, force GC or take a heap snapshot.
+const rendererSamples = [];
+const rendererStages = ["initial", "paged", "closed", "reset"];
+async function observeP3Resources(context, page, action) {
+  if (!hostedWindows) return action(async () => {});
+  // Attach before the offline window. Keep the existing request, socket,
+  // console and CSP checks active throughout the command cycle.
+  phase = "case-84-attach";
+  const session = await context.newCDPSession(page);
+  try {
+    phase = "case-84-enable";
+    await session.send("Performance.enable");
+    phase = "case-84-enter";
+    await action(async stage => {
+      const expected = rendererStages[rendererSamples.length];
+      phase = "case-84-order";
+      assert.ok(expected && stage === expected);
+      // One protocol response per boundary. Only fixed labels and numeric
+      // counters can reach the log, never protocol errors or page data.
+      phase = "case-84-read-" + expected;
+      const { metrics } = await session.send("Performance.getMetrics");
+      function counter(name) {
+        phase = "case-84-" + expected + "-" + name;
+        const matches = metrics.filter(item => item.name === name);
+        assert.equal(matches.length, 1);
+        const value = matches[0].value;
+        assert.ok(Number.isSafeInteger(value) && value >= 0);
+        return value;
+      }
+      rendererSamples.push({
+        stage: expected,
+        usedSize: counter("JSHeapUsedSize"),
+        totalSize: counter("JSHeapTotalSize"),
+        documents: counter("Documents"),
+        nodes: counter("Nodes"),
+        jsEventListeners: counter("JSEventListeners"),
+      });
+      phase = "case-84-after-" + expected;
+    });
+  } finally {
+    try {
+      await session.detach();
+    } catch {
+      phase = "case-84-detach";
+      throw new Error("STOP M32-091: Chromium session detach failed");
+    }
+  }
+}
 let serverStart;
 function sampleStaticChild(caseNumber) {
   if (!staticMode || !hostedWindows || !sampleCases.includes(caseNumber)) return;
@@ -1518,12 +1569,14 @@ async function run() {
         await context.setOffline(true);
         assert.equal(await page.evaluate(() => navigator.onLine), false);
         await action();
+        if (phase.startsWith("case-84-")) phase = "case-84-offline-check";
         assert.equal(await page.evaluate(() => navigator.onLine), false);
         // Yield to queued policy violation events before checking counters.
         assert.equal(await probe.evaluate(async p => {
           await new Promise(resolve => setTimeout(resolve, 0));
           return p.count();
         }), 0);
+        if (phase === "case-84-offline-check") phase = "case-84-offline-counts";
         assert.deepEqual(counts, { requests: 0, sockets: 0, console: 0 });
       } finally {
         context.off("request", request);
@@ -1537,7 +1590,9 @@ async function run() {
         }
       }
     }
-    await caseRun("84-p3a-refused-incomplete-relation-rolls-back", () => offlineWorkshop(async () => {
+    await caseRun("84-p3a-refused-incomplete-relation-rolls-back", () =>
+      observeP3Resources(context, page, sample => offlineWorkshop(() => commandCycle(sample))));
+    async function commandCycle(sample) {
       await page.getByRole("button", { name: "Ouvrir P3a — commandes fictives typées" }).click();
       const workshop = page.getByRole("region", {
         name: "P3a atelier de commandes de chronologie fictive",
@@ -1555,6 +1610,7 @@ async function run() {
       const result = workshop.getByRole("region", { name: "Résultat des commandes fictives" });
       const committed = workshop.getByRole("list", { name: "Journal fictif des actions acceptées" });
       const initialResult = await result.innerText();
+      await sample("initial");
 
       await timeKind.selectOption("approximate");
       const precision = form.getByRole("textbox", { name: "Précision fictive" });
@@ -1611,12 +1667,14 @@ async function run() {
       assert.equal(await committed.innerText(), beforeCloseJournal);
       assert.ok(await closeSession.isVisible());
       assert.ok(await reset.isVisible());
+      await sample("paged");
       await closeSession.click();
       assert.match(await workshop.getByRole("status").innerText(), /Session fictive fermée/);
       assert.ok(await closeSession.isDisabled());
       assert.equal(await samples.count(), 0);
       assert.equal(await result.innerText(), beforeClose);
       assert.equal(await committed.innerText(), beforeCloseJournal);
+      await sample("closed");
       await submit.click();
       assert.match(await alert.innerText(), /Session fictive fermée/);
       assert.equal(await result.innerText(), beforeClose);
@@ -1627,6 +1685,7 @@ async function run() {
       assert.match(await workshop.getByRole("status").innerText(), /réinitialisées/);
       assert.ok(await readEvents.isEnabled());
       assert.equal(await sampleNames.count(), 0);
+      await sample("reset");
       await readEvents.click();
       await samples.getByText("Arrivée des voiliers", { exact: true }).waitFor();
       assert.equal(await result.innerText(), initialResult);
@@ -1643,7 +1702,7 @@ async function run() {
       await submit.click();
       assert.equal(await alert.count(), 0);
       assert.match(await result.innerText(), /1 commande\(s\)/);
-    }));
+    }
     await caseRun("85-p3a-second-universe-has-no-historical-revision-leak", async () => {
       await offlineWorkshop(async () => {
         await page.getByRole("button", { name: "Charger un autre univers fictif" }).click();
@@ -2873,6 +2932,11 @@ async function run() {
     // Emit measurements only after successful drain and exit. These are
     // observations, not an arbitrary stability threshold or a runtime gate.
     console.log("M32_091_STATIC_WIN32_RESOURCE_SAMPLES " + JSON.stringify(staticSamples));
+  }
+  if (hostedWindows) {
+    assert.deepEqual(rendererSamples.map(sample => sample.stage), rendererStages);
+    console.log("M32_091_P3_RENDERER_SAMPLES " + (staticMode ? "precompiled " : "vite ") +
+      JSON.stringify(rendererSamples));
   }
   console.log("M32_091_CONTEXT_AND_CHILD_CLOSED_PASS " + (staticMode ? "precompiled" : "vite"));
 }
