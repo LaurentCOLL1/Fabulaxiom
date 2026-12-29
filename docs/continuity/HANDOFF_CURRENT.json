@@ -1,5 +1,5 @@
 {
-  "m32_20261229_091_renderer_after_pr574_pending_postmain": {
+  "m32_20261229_091_renderer_after_pr574_postmain_pass": {
     "date": "2026-12-29",
     "parent_main": "0eeafdc32d054c02267be553f67149ce4976e59f",
     "parent_pr": 574,
@@ -7,11 +7,11 @@
     "source_ci_head": "fa65088fe8afb3bb3645f56366772de742b013a7",
     "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
     "parent_postmain_run": 52439235851,
-    "parent_postmain_status": "PENDING_UNQUALIFIED",
-    "attested_postmain_sha": null,
+    "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+    "attested_postmain_sha": "0eeafdc32d054c02267be553f67149ce4976e59f",
     "parent_windows_job": 161989307211,
-    "parent_postmain_job": null,
-    "issue38_comment": 8172697736,
+    "parent_postmain_job": 162217876760,
+    "issue38_comment": 8176919507,
     "prior_failed_ci_runs": [
       47493335194,
       47370711799,
@@ -29,7 +29,8 @@
       51917154899,
       51942821253,
       52324419056,
-      52358429990
+      52358429990,
+      52439868891
     ],
     "frontend": 813,
     "chromium_per_mode": 119,
@@ -4097,7 +4098,7 @@
     },
     "m32_091_renderer_candidate": {
       "scope": "CHROMIUM_P3_OFFLINE_RENDERER_COUNTERS_ONLY",
-      "driver": "8ff3b2205b184105f8dfe1288fccc63a225bd3d1",
+      "driver": "83e063814531327c7a8ee6659055f98b0dad1ec8",
       "marker": "M32_091_P3_RENDERER_SAMPLES",
       "case": 84,
       "stages": [
@@ -4119,7 +4120,40 @@
       ],
       "new_scenarios": 0,
       "stability_proven": false,
-      "runtime_admission": false
+      "runtime_admission": false,
+      "source": "Performance.getMetrics",
+      "reads_per_stage": 1
+    },
+    "m32_574_postmain_observation": {
+      "sha": "0eeafdc32d054c02267be553f67149ce4976e59f",
+      "run": 52439235851,
+      "job": 162217876760,
+      "status": "COMPLETED_SUCCESS_EXACT_MAIN",
+      "journal": 8176919507,
+      "handles": [
+        239,
+        236,
+        236
+      ],
+      "private_bytes": [
+        24363008,
+        24379392,
+        24453120
+      ],
+      "r1_r8_distinct_names": 47
+    },
+    "m32_575_renderer_failure": {
+      "head": "6a00fca4ce493f4764686ec24f95681655289784",
+      "run": 52439868891,
+      "job": 162219978614,
+      "status": "FAILURE",
+      "step": 44,
+      "case": 84,
+      "mode": "vite",
+      "page_errors": 0,
+      "network_violations": 0,
+      "stage_identified": false,
+      "accepted_samples": 0
     }
   },
   "m32_20261228_038_qualified_r7_r9_after_pr573": {

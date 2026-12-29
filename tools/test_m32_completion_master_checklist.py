@@ -2733,8 +2733,27 @@ def guard_renderer_samples(entry, checklist):
      'pending_job': 162217876760,
      'journal': 8172697736,
      'postmain_at_checkpoint': 'PENDING_UNQUALIFIED'}
+    post = {'sha': '0eeafdc32d054c02267be553f67149ce4976e59f',
+     'run': 52439235851,
+     'job': 162217876760,
+     'status': 'COMPLETED_SUCCESS_EXACT_MAIN',
+     'journal': 8176919507,
+     'handles': [239, 236, 236],
+     'private_bytes': [24363008, 24379392, 24453120],
+     'r1_r8_distinct_names': 47}
+    failure = {'head': '6a00fca4ce493f4764686ec24f95681655289784',
+     'run': 52439868891,
+     'job': 162219978614,
+     'status': 'FAILURE',
+     'step': 44,
+     'case': 84,
+     'mode': 'vite',
+     'page_errors': 0,
+     'network_violations': 0,
+     'stage_identified': False,
+     'accepted_samples': 0}
     candidate = {'scope': 'CHROMIUM_P3_OFFLINE_RENDERER_COUNTERS_ONLY',
-     'driver': '8ff3b2205b184105f8dfe1288fccc63a225bd3d1',
+     'driver': '83e063814531327c7a8ee6659055f98b0dad1ec8',
      'marker': 'M32_091_P3_RENDERER_SAMPLES',
      'case': 84,
      'stages': ['initial', 'paged', 'closed', 'reset'],
@@ -2742,17 +2761,24 @@ def guard_renderer_samples(entry, checklist):
      'counters': ['usedSize', 'totalSize', 'documents', 'nodes', 'jsEventListeners'],
      'new_scenarios': 0,
      'stability_proven': False,
-     'runtime_admission': False}
+     'runtime_admission': False,
+     'source': 'Performance.getMetrics',
+     'reads_per_stage': 1}
     if (entry.get("m32_574_observation") != observed
+            or entry.get("m32_574_postmain_observation") != post
+            or entry.get("m32_575_renderer_failure") != failure
+            or failure["run"] not in entry.get("prior_failed_ci_runs", [])
             or entry.get("m32_091_renderer_candidate") != candidate):
         raise ValueError("STOP M32-091 renderer observation drift")
     block = checklist.partition("- [ ] **M32-091**")[2].partition("\n- [")[0]
     fields = (candidate["scope"], candidate["driver"], candidate["marker"], "OPEN_NOT_ACCEPTED",
               "Aucun scénario ajouté", "initial, paged, closed et reset", observed["head"],
-              observed["sha"], "#52439235851 PENDING_UNQUALIFIED", "#8172697736")
+              observed["sha"], "#52439235851 PENDING_UNQUALIFIED", "#8172697736",
+              "#52439235851 PASS", "#8176919507", failure["head"], "#52439868891 FAIL",
+              candidate["source"], "Aucun relevé mémoire admis")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 renderer scope")
-    parent = (574, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
+    parent = (574, post["sha"], post["run"], post["job"], observed["job"], post["journal"])
     source = (observed["head"], observed["run"])
     markers = ("M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
                "G5 non signé", "PENDING_EXTERNAL_ATTESTATION(21/3/2)", "M32-022 QUALIFIED_SCOPED",
@@ -2762,7 +2788,8 @@ def guard_renderer_samples(entry, checklist):
                "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucune récupération", "Aucun lancement Tauri",
                "M32-025 ouverte", "M32-026 et M32-030 ouvertes", "47 noms distincts",
                "Aucune interruption interne attestée", candidate["marker"], "#161989307211",
-               "#8172697736", "#52439235851 PENDING_UNQUALIFIED", "#162217876760",
+               "#8176919507", "#52439235851 PASS", "#162217876760", "#52439868891 FAIL",
+               candidate["source"], "Aucun relevé recevable",
                "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
                "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
     return parent, source, markers
@@ -4561,7 +4588,7 @@ def guard_dated_status(short, entry, leads, checklist):
             raise ValueError("STOP postmain success without same SHA attestation")
     else:
         raise ValueError("STOP postmain status unrecognized")
-    if phase in (HOSTED_PHASE, SAMPLE_PHASE, R7_REVIEW_PHASE):
+    if phase in (HOSTED_PHASE, SAMPLE_PHASE, *REVIEW_PHASES):
         if post_state != "COMPLETED_SUCCESS_EXACT_MAIN":
             raise ValueError("STOP exact parent postmain proof required")
     elif phase in (*REPLY_PHASES, SERVICE_PHASE, READER_PHASE, COMMAND_PHASE, LIFETIME_PHASE, "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED", "M32_010_084_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED",

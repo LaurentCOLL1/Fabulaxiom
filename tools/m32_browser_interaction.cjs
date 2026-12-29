@@ -287,19 +287,47 @@ const rendererSamples = [];
 const rendererStages = ["initial", "paged", "closed", "reset"];
 async function observeP3Resources(context, page, action) {
   if (!hostedWindows) return action(async () => {});
+  // Attach before the offline window. Keep the existing request, socket,
+  // console and CSP checks active throughout the command cycle.
+  phase = "case-84-attach";
   const session = await context.newCDPSession(page);
   try {
+    phase = "case-84-enable";
+    await session.send("Performance.enable");
+    phase = "case-84-enter";
     await action(async stage => {
-      assert.equal(stage, rendererStages[rendererSamples.length]);
-      const { usedSize, totalSize } = await session.send("Runtime.getHeapUsage");
-      const { documents, nodes, jsEventListeners } = await session.send("Memory.getDOMCounters");
-      assert.ok([usedSize, totalSize, documents, nodes, jsEventListeners].every(
-        value => Number.isSafeInteger(value) && value >= 0),
-        "STOP M32-091: invalid Chromium counters");
-      rendererSamples.push({ stage, usedSize, totalSize, documents, nodes, jsEventListeners });
+      const expected = rendererStages[rendererSamples.length];
+      phase = "case-84-order";
+      assert.ok(expected && stage === expected);
+      // One protocol response per boundary. Only fixed labels and numeric
+      // counters can reach the log, never protocol errors or page data.
+      phase = "case-84-read-" + expected;
+      const { metrics } = await session.send("Performance.getMetrics");
+      function counter(name) {
+        phase = "case-84-" + expected + "-" + name;
+        const matches = metrics.filter(item => item.name === name);
+        assert.equal(matches.length, 1);
+        const value = matches[0].value;
+        assert.ok(Number.isSafeInteger(value) && value >= 0);
+        return value;
+      }
+      rendererSamples.push({
+        stage: expected,
+        usedSize: counter("JSHeapUsedSize"),
+        totalSize: counter("JSHeapTotalSize"),
+        documents: counter("Documents"),
+        nodes: counter("Nodes"),
+        jsEventListeners: counter("JSEventListeners"),
+      });
+      phase = "case-84-after-" + expected;
     });
   } finally {
-    await session.detach();
+    try {
+      await session.detach();
+    } catch {
+      phase = "case-84-detach";
+      throw new Error("STOP M32-091: Chromium session detach failed");
+    }
   }
 }
 let serverStart;
@@ -1541,12 +1569,14 @@ async function run() {
         await context.setOffline(true);
         assert.equal(await page.evaluate(() => navigator.onLine), false);
         await action();
+        if (phase.startsWith("case-84-")) phase = "case-84-offline-check";
         assert.equal(await page.evaluate(() => navigator.onLine), false);
         // Yield to queued policy violation events before checking counters.
         assert.equal(await probe.evaluate(async p => {
           await new Promise(resolve => setTimeout(resolve, 0));
           return p.count();
         }), 0);
+        if (phase === "case-84-offline-check") phase = "case-84-offline-counts";
         assert.deepEqual(counts, { requests: 0, sockets: 0, console: 0 });
       } finally {
         context.off("request", request);
@@ -1561,7 +1591,7 @@ async function run() {
       }
     }
     await caseRun("84-p3a-refused-incomplete-relation-rolls-back", () =>
-      offlineWorkshop(() => observeP3Resources(context, page, commandCycle)));
+      observeP3Resources(context, page, sample => offlineWorkshop(() => commandCycle(sample))));
     async function commandCycle(sample) {
       await page.getByRole("button", { name: "Ouvrir P3a — commandes fictives typées" }).click();
       const workshop = page.getByRole("region", {
