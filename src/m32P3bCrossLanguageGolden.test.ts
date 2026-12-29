@@ -227,6 +227,7 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
         return new Promise<ArrayBuffer>(resolve => { release = () => resolve(respond(bytes)); });
       }, panel.signal);
       panel.abort("INVENTED_PRIVATE_REASON");
+      expect(vi.getTimerCount()).toBe(0);
       const replacement = asyncSession.requestEventPage(reopened, pages.first);
       await expect(detached).rejects.toThrow(/^P3 fictif : Lecture annulée\.$/);
       expect(oldSignal.aborted).toBe(true);
@@ -241,8 +242,13 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
       await vi.advanceTimersByTimeAsync(5000);
       await expiry;
       expect(vi.getTimerCount()).toBe(0);
-      const closing = asyncSession.readEventPage(reopened, pages.first, stalled);
+      const closingPanel = new AbortController();
+      const removed = vi.spyOn(closingPanel.signal, "removeEventListener");
+      const closing = asyncSession.readEventPage(reopened, pages.first, stalled, closingPanel.signal);
       asyncSession.close(reopened);
+      expect(vi.getTimerCount()).toBe(0);
+      expect(removed).toHaveBeenCalledWith("abort", expect.any(Function));
+      removed.mockRestore();
       await expect(closing).rejects.toThrow(/Lecture annulée/);
       expect(vi.getTimerCount()).toBe(0);
     } finally {

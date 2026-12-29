@@ -495,6 +495,15 @@ export function createP3Session(initial: P3State, now = () => performance.now())
         request.cancel();
         owner.revoke?.();
       };
+      // Drop the wait resources before a replacement read can start.
+      // Reader abort stays in finally so its callbacks cannot re-enter
+      // close or reset while the session is changing generations.
+      const releaseWait = () => {
+        if (!owner.revoke) return;
+        delete owner.revoke;
+        if (timer !== undefined) clearTimeout(timer);
+        panelSignal?.removeEventListener("abort", detach);
+      };
       try {
         const remaining = owner.deadline - now();
         if (!Number.isFinite(remaining) || remaining <= 0)
@@ -503,7 +512,10 @@ export function createP3Session(initial: P3State, now = () => performance.now())
         // reply has no receiver and cannot cancel the next reservation.
         if (panelSignal?.aborted) return refuse("Lecture annulée.");
         const stopped = new Promise<never>((_, reject) => {
-          owner.revoke = () => reject(new Error("P3 fictif : Lecture annulée."));
+          owner.revoke = () => {
+            releaseWait();
+            reject(new Error("P3 fictif : Lecture annulée."));
+          };
           timer = setTimeout(() => reject(new Error("P3 fictif : Délai de lecture dépassé.")),
             Math.min(remaining, budgetMs));
         });
@@ -520,9 +532,7 @@ export function createP3Session(initial: P3State, now = () => performance.now())
         };
         return request.receiveBytes(await Promise.race([stopped, send()]));
       } finally {
-        panelSignal?.removeEventListener("abort", detach);
-        if (timer !== undefined) clearTimeout(timer);
-        delete owner.revoke;
+        releaseWait();
         request.cancel();
         if (!settled) controller.abort();
       }
