@@ -267,7 +267,9 @@ CLOSE_REVIEW_PHASE = "M32_025_R7_CLOSE_PROVENANCE_HEAD_CI_REQUIRED"
 SAMPLE_INDEX_PHASE = "M32_068_091_BOUNDED_SAMPLE_INDEX_HEAD_CI_REQUIRED"
 PANEL_CANCEL_PHASE = "M32_068_091_PANEL_READ_CANCEL_HEAD_CI_REQUIRED"
 R7_REVIEW_PHASE = "M32_025_026_030_PHASE_EVIDENCE_HEAD_CI_REQUIRED"
-SAMPLE_INDEX_PHASES = (SAMPLE_INDEX_PHASE, PANEL_CANCEL_PHASE, R7_REVIEW_PHASE)
+RENDERER_PHASE = "M32_091_P3_RENDERER_SAMPLES_HEAD_CI_REQUIRED"
+REVIEW_PHASES = (R7_REVIEW_PHASE, RENDERER_PHASE)
+SAMPLE_INDEX_PHASES = (SAMPLE_INDEX_PHASE, PANEL_CANCEL_PHASE, *REVIEW_PHASES)
 READER_GENERATION_PHASES = (READER_GENERATION_PHASE, EVIDENCE_REVIEW_PHASE, CLOSE_REVIEW_PHASE, *SAMPLE_INDEX_PHASES)
 COMMAND_AUDIT_PHASES = (COMMAND_AUDIT_PHASE, STATIC_REUSE_PHASE, *READER_GENERATION_PHASES)
 STATIC_PHASES = (STATIC_DESCRIPTOR_PHASE, STATIC_METRICS_PHASE, *COMMAND_AUDIT_PHASES)
@@ -2533,7 +2535,7 @@ def guard_sample_index(entry, checklist):
               "M32_SECURITY_PREFLIGHT_STOP", "−3 handles et +479232 octets")
     if not all(token in block for token in fields):
         raise ValueError("STOP static HTTP observation M32-091")
-    if entry.get("current_phase") in (PANEL_CANCEL_PHASE, R7_REVIEW_PHASE):
+    if entry.get("current_phase") in (PANEL_CANCEL_PHASE, *REVIEW_PHASES):
         return guard_panel_cancel(entry, checklist)
     parent = (570, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -2608,7 +2610,7 @@ def guard_panel_cancel(entry, checklist):
               "M32_SECURITY_PREFLIGHT_STOP", "−3 handles et +618496 octets", "Aucun relevé du tas React")
     if not all(token in block for token in fields):
         raise ValueError("STOP static HTTP observation M32-091")
-    if entry.get("current_phase") == R7_REVIEW_PHASE:
+    if entry.get("current_phase") in REVIEW_PHASES:
         return guard_policy_decision(entry, checklist)
     parent = (571, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -2700,6 +2702,8 @@ def guard_policy_decision(entry, checklist):
             or any(report.name not in checklist.partition(f"- [ ] **M32-{n:03d}**")[2].partition("\n- [")[0]
                    for n in (25, 26, 30))):
         raise ValueError("STOP M32-025/026/030 evidence drift")
+    if entry.get("current_phase") == RENDERER_PHASE:
+        return guard_renderer_samples(entry, checklist)
     parent = (573, post["sha"], post["run"], post["job"], qualified["job"], post["journal"])
     source = (qualified["head"], qualified["run"])
     markers = ("M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
@@ -2712,6 +2716,55 @@ def guard_policy_decision(entry, checklist):
                "M32-026 et M32-030 ouvertes", "Aucune interruption interne attestée",
                "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
                "239/236/236", "24358912/24805376/25022464")
+    return parent, source, markers
+
+
+def guard_renderer_samples(entry, checklist):
+    observed = {'sha': '0eeafdc32d054c02267be553f67149ce4976e59f',
+     'head': 'fa65088fe8afb3bb3645f56366772de742b013a7',
+     'run': 52371702773,
+     'job': 161989307211,
+     'steps': [31, 32, 33, 34, 35, 41, 44, 55, 70, 75, 85],
+     'tree': '423696193a5ee8844e06908188e993c7e266d494',
+     'r1_r8_distinct_names': 47,
+     'handles': [239, 236, 236],
+     'private_bytes': [24723456, 24875008, 25272320],
+     'pending_run': 52439235851,
+     'pending_job': 162217876760,
+     'journal': 8172697736,
+     'postmain_at_checkpoint': 'PENDING_UNQUALIFIED'}
+    candidate = {'scope': 'CHROMIUM_P3_OFFLINE_RENDERER_COUNTERS_ONLY',
+     'driver': '8ff3b2205b184105f8dfe1288fccc63a225bd3d1',
+     'marker': 'M32_091_P3_RENDERER_SAMPLES',
+     'case': 84,
+     'stages': ['initial', 'paged', 'closed', 'reset'],
+     'modes': ['vite', 'precompiled'],
+     'counters': ['usedSize', 'totalSize', 'documents', 'nodes', 'jsEventListeners'],
+     'new_scenarios': 0,
+     'stability_proven': False,
+     'runtime_admission': False}
+    if (entry.get("m32_574_observation") != observed
+            or entry.get("m32_091_renderer_candidate") != candidate):
+        raise ValueError("STOP M32-091 renderer observation drift")
+    block = checklist.partition("- [ ] **M32-091**")[2].partition("\n- [")[0]
+    fields = (candidate["scope"], candidate["driver"], candidate["marker"], "OPEN_NOT_ACCEPTED",
+              "Aucun scénario ajouté", "initial, paged, closed et reset", observed["head"],
+              observed["sha"], "#52439235851 PENDING_UNQUALIFIED", "#8172697736")
+    if not all(token in block for token in fields):
+        raise ValueError("STOP M32-091 renderer scope")
+    parent = (574, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
+    source = (observed["head"], observed["run"])
+    markers = ("M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
+               "G5 non signé", "PENDING_EXTERNAL_ATTESTATION(21/3/2)", "M32-022 QUALIFIED_SCOPED",
+               "R5 global NON PROVEN", "M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite",
+               "R1 global NON PROVEN", "M32-068 ouverte", "Aucune liaison Tauri", "Aucun IPC writer",
+               "M32-091 ouverte", "M32_SECURITY_PREFLIGHT_STOP", "M32_CSP_UNCONFIGURED",
+               "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucune récupération", "Aucun lancement Tauri",
+               "M32-025 ouverte", "M32-026 et M32-030 ouvertes", "47 noms distincts",
+               "Aucune interruption interne attestée", candidate["marker"], "#161989307211",
+               "#8172697736", "#52439235851 PENDING_UNQUALIFIED", "#162217876760",
+               "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
+               "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
     return parent, source, markers
 
 
@@ -2805,7 +2858,7 @@ def guard_dated_status(short, entry, leads, checklist):
                                 if phase in WIRE_PHASES:
                                     counts = (67 if phase == REFUSAL_CANDIDATE_PHASE else 66, 66, 38)
                                     if phase in SAMPLE_PHASES:
-                                        counts = (68, 68, 36) if phase == R7_REVIEW_PHASE else (67, 67, 37)
+                                        counts = (68, 68, 36) if phase in REVIEW_PHASES else (67, 67, 37)
                     elif phase == LIFETIME_PHASE:
                         counts = (63, 61, 43)
                     elif phase == "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED":
@@ -2832,7 +2885,7 @@ def guard_dated_status(short, entry, leads, checklist):
                             if phase in HOSTED_PHASES:
                                 qualified_counts = (66, 38) if phase in QUALIFIED_OWNER_PHASES else (65, 39)
                                 if phase in SAMPLE_PHASES:
-                                    qualified_counts = (68, 36) if phase == R7_REVIEW_PHASE else (67, 37)
+                                    qualified_counts = (68, 36) if phase in REVIEW_PHASES else (67, 37)
                         chain_status = "QUALIFIED_SCOPED"
                     elif provenance:
                         chain_status = "MERGED_PENDING_POSTMAIN"
