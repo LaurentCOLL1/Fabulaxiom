@@ -3558,7 +3558,7 @@
       "status": "CLOSED_SCOPED",
       "track": "HISTORICAL_ATTESTATION",
       "verification_target": "docs/qualification/M3_2_M32_038_PROSPECTIVE_POLICY_DECISION_20261228.md",
-      "evidence": "PROSPECTIVE_POLICY_DECISION_ONLY APPROVED_POLICY_ONLY #36/6194062563 #39/6202167296 #38/6202332112. Version documentaire #41 uniquement, EVENT=push SHA=bf9a423639ed35231928c3ec7631d348ee151fea RUN=#38818932508 JOB=#116710453494 STEP=2 Checkout. Prospective NOT_STARTED. PENDING_EXTERNAL_ATTESTATION(21/3/2). Aucune autorisation Windows.",
+      "evidence": "PROSPECTIVE_POLICY_DECISION_ONLY APPROVED_POLICY_ONLY #36/6194062563 #39/6202167296 #38/6202332112. Version documentaire #41 uniquement, EVENT=push SHA=bf9a423639ed35231928c3ec7631d348ee151fea RUN=#38818932508 JOB=#116710453494 STEP=2 Checkout. Prospective NOT_STARTED. PENDING_EXTERNAL_ATTESTATION(21/3/2). Aucune autorisation Windows. QUALIFIED_SCOPED #573 HEAD f84d517cb054299b26e01061bfef36063c6b2e84 #52361873749, postmain 7ea6ccb643357d99f43a1691e40a7d066c267bae #52366917453, journal #38 #8162114658.",
       "next_proof": "SOLO_OPERATOR_COMPENSATING_CONTROLS est une politique documentaire, prospective NOT_STARTED ; le futur baseline n'atteste PAS le passé.",
       "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
       "proof_audit": {
@@ -3593,7 +3593,7 @@
         "report": "docs/qualification/M3_2_M32_038_PROSPECTIVE_POLICY_DECISION_20261228.md",
         "sha256": "6b192960c287c41edc2ee68d0a896f89bff2db4574806f186b7143b89fe3f5e3",
         "decision": "APPROVED_POLICY_ONLY",
-        "status": "SCOPED_CLOSURE_CANDIDATE",
+        "status": "QUALIFIED_SCOPED",
         "prospective": "NOT_STARTED",
         "historical": "PENDING_EXTERNAL_ATTESTATION(21/3/2)",
         "policy_prs": [
@@ -3623,7 +3623,32 @@
         "run": 38818932508,
         "job": 116710453494,
         "step": 2,
-        "step_name": "Checkout"
+        "step_name": "Checkout",
+        "qualification": {
+          "head": "f84d517cb054299b26e01061bfef36063c6b2e84",
+          "run": 52361873749,
+          "job": 161955631419,
+          "postmain": {
+            "sha": "7ea6ccb643357d99f43a1691e40a7d066c267bae",
+            "run": 52366917453,
+            "job": 161972841021,
+            "status": "COMPLETED_SUCCESS_EXACT_MAIN",
+            "journal": 8162114658
+          },
+          "steps": [
+            31,
+            32,
+            33,
+            35,
+            41,
+            44,
+            55,
+            70,
+            75,
+            85
+          ],
+          "tree": "8408557a6e368773341a083fdd028d680d9a4c76"
+        }
       }
     },
     {
