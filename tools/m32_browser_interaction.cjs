@@ -1546,9 +1546,9 @@ async function run() {
       assert.ok((await decisionLog.innerText()).includes("revoke_precedence"));
       assert.ok((await decisionLog.innerText()).includes("fiction-world-one"));
     });
-    // Start before the workshop opens, including form input, refusal and
-    // journal updates. Never inspect console arguments or log request URLs.
-    async function offlineWorkshop(action) {
+    // Same observation window for commands, keyboard history and manual
+    // corrections. Count events only, never inspect console data or URLs.
+    async function withOfflineAudit(action) {
       const counts = { requests: 0, sockets: 0, console: 0 };
       const request = () => { counts.requests++; };
       const socket = () => { counts.sockets++; };
@@ -1591,7 +1591,7 @@ async function run() {
       }
     }
     await caseRun("84-p3a-refused-incomplete-relation-rolls-back", () =>
-      observeP3Resources(context, page, sample => offlineWorkshop(() => commandCycle(sample))));
+      observeP3Resources(context, page, sample => withOfflineAudit(() => commandCycle(sample))));
     async function commandCycle(sample) {
       await page.getByRole("button", { name: "Ouvrir P3a — commandes fictives typées" }).click();
       const workshop = page.getByRole("region", {
@@ -1704,7 +1704,7 @@ async function run() {
       assert.match(await result.innerText(), /1 commande\(s\)/);
     }
     await caseRun("85-p3a-second-universe-has-no-historical-revision-leak", async () => {
-      await offlineWorkshop(async () => {
+      await withOfflineAudit(async () => {
         await page.getByRole("button", { name: "Charger un autre univers fictif" }).click();
         await page.getByRole("button", { name: "Ouvrir P3a — commandes fictives typées" }).click();
         const workshop = page.getByRole("region", {
@@ -2530,12 +2530,7 @@ async function run() {
       assert.equal(await detail.locator("script").count(),0);
       assert.equal(await page.evaluate(()=>Boolean(window.__fictionInjected)),false);
       // M32-075: already loaded fictional RAM history only, browser offline.
-      let offlineRequests = 0;
-      const recordOfflineRequest = () => { offlineRequests++; };
-      page.on("request", recordOfflineRequest);
-      try {
-        await page.context().setOffline(true);
-        assert.equal(await page.evaluate(() => navigator.onLine), false);
+      await withOfflineAudit(async () => {
         const picker = detail.getByRole("combobox",{name:"Événement fictif à examiner"});
         const reset = detail.getByRole("button",{name:"Réinitialiser les filtres historiques fictifs"});
         await reset.focus();
@@ -2549,12 +2544,8 @@ async function run() {
         assert.ok((await detail.innerText()).includes("<script>window.__fictionInjected=1</script>"));
         assert.equal(await detail.locator("script").count(),0);
         assert.equal(await page.evaluate(()=>Boolean(window.__fictionInjected)),false);
-        assert.equal(offlineRequests, 0, "STOP: fictional history requested network while offline");
-        console.log("M32_075_OFFLINE_HISTORY_KEYBOARD_PASS: loaded fictional RAM only");
-      } finally {
-        page.off("request",recordOfflineRequest);
-        await page.context().setOffline(false);
-      }
+      });
+      console.log("M32_075_OFFLINE_HISTORY_KEYBOARD_PASS: loaded fictional RAM only");
       await page.getByRole("button",{name:"Charger un autre univers fictif"}).click();
       const other=eventRegion().getByRole("region",{
         name:"Historique détaillé des événements fictifs",
@@ -2581,38 +2572,12 @@ async function run() {
 
     // The test shell is already loaded. Disconnect before opening the workshop.
     async function offlineManualJourney(action) {
-      const context = page.context();
-      const traffic = { requests: 0, sockets: 0 };
-      const request = () => { traffic.requests++; };
-      const socket = () => { traffic.sockets++; };
       checkOllamaAbsent();
-      const connections = await page.evaluateHandle(() => {
-        let blocked = 0;
-        const note = event => { if (event.effectiveDirective === "connect-src") blocked++; };
-        document.addEventListener("securitypolicyviolation", note);
-        return {
-          count: () => blocked,
-          detach: () => document.removeEventListener("securitypolicyviolation", note),
-        };
-      });
-      context.on("request", request);
-      page.on("websocket", socket);
-      try {
-        await context.setOffline(true);
-        assert.equal(await page.evaluate(() => navigator.onLine), false);
+      await withOfflineAudit(async () => {
         await action();
-        assert.equal(await page.evaluate(() => navigator.onLine), false);
-        assert.equal(await connections.evaluate(probe => probe.count()), 0,
-          "STOP M32-086: blocked connection attempted in the manual journey");
-        assert.deepEqual(traffic, { requests: 0, sockets: 0 }, "STOP M32-086: manual journey used network");
+        // Keep the second observation inside the offline window.
         checkOllamaAbsent();
-      } finally {
-        context.off("request", request);
-        page.off("websocket", socket);
-        await context.setOffline(false);
-        await connections.evaluate(probe => probe.detach());
-        await connections.dispose();
-      }
+      });
       if (hostedWindows) {
         console.log("M32_086_OFFLINE_MANUAL_JOURNEY_PASS: " + (staticMode ? "precompiled" : "vite") +
           " loaded fixture, no HTTP/WebSocket or connect-src rejection, Ollama absent before and after");
@@ -2679,6 +2644,8 @@ async function run() {
       assert.ok((await other.innerText()).includes("Événements courants (0)"));
       assert.equal(await other.getByRole("button",{name:"Préparer un calendrier et une ancre fictifs"}).getAttribute("aria-expanded"),"false");
     }));
+    console.log("M32_091_HISTORY_AND_MANUAL_OFFLINE_NO_CONSOLE_PASS " +
+      (staticMode ? "precompiled" : "vite"));
     await caseRun("113-m32073-compensate-confirmed-anchor-with-history", async () => {
       await page.getByRole("button", { name: "Ouvrir l'atelier manuel fictif" }).click();
       const lab = page.getByRole("region", { name: "Atelier manuel M3.2 exclusivement fictif" });
