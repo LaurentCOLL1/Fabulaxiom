@@ -126,12 +126,16 @@ export type P3FictionalPageReader = (
   request: Uint8Array, signal: AbortSignal,
 ) => Promise<ArrayBuffer>;
 
-// Only compact JSON for the synthetic reader. Bound allocation before parsing
-// and keep parser diagnostics (which can include input text) out of UI errors.
+// Only the string entry point needs to measure UTF-8. Both binary paths
+// already check the byte count before a strict decode.
 function decodePageJson(value: unknown): unknown {
   if (typeof value !== "string" || value.length > 32768 ||
       new TextEncoder().encode(value).length > 32768)
     return refuse("Taille de réponse invalide.");
+  return parseBoundedPageJson(value);
+}
+
+function parseBoundedPageJson(value: string): unknown {
   try {
     const decoded: unknown = JSON.parse(value);
     // Duplicate keys and alternate representations must not be normalized away.
@@ -154,7 +158,7 @@ function decodePageBytes(value: unknown): unknown {
   } catch {
     return refuse("Réponse binaire invalide.");
   }
-  return decodePageJson(text);
+  return parseBoundedPageJson(text);
 }
 
 function copyEvent(events: readonly unknown[], index: number) {
@@ -225,9 +229,18 @@ function createP3SampleReader(
     return refuse("Identifiant fictif dupliqué.");
 
   return async (bytes, signal) => {
-    if (signal.aborted || bytes.byteLength > 512) return refuse("Lecture fictive refusée.");
-    const raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-    const input = decodePageJson(raw);
+    if (signal.aborted) return refuse("Lecture fictive refusée.");
+    let raw: string;
+    try {
+      if (!(bytes instanceof Uint8Array)) throw new TypeError();
+      // Measure and decode the same slice, even for a nonzero byte offset.
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      if (view.byteLength > 512) throw new RangeError();
+      raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(view);
+    } catch {
+      return refuse("Demande binaire invalide.");
+    }
+    const input = parseBoundedPageJson(raw);
     requireFields(input, ["request_id", "query"]);
     const request = input as Record<string, unknown>;
     const request_id = request.request_id;

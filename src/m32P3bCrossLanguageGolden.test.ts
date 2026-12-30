@@ -117,6 +117,10 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
     const foreign = other.requestEventPage(state, pages.first);
     const own = session.requestEventPage(state, pages.first);
     await expect(reader(foreign.requestBytes, signal)).rejects.toThrow(/Lecture fictive refusée/);
+    // An undecodable request must not consume the live request or disclose
+    // the decoder's platform-specific diagnostic.
+    await expect(reader(new Uint8Array([0xff]), signal))
+      .rejects.toThrow(/^P3 fictif : Demande binaire invalide\.$/);
     const ownBytes = await reader(own.requestBytes, signal);
     await expect(reader(own.requestBytes, signal)).rejects.toThrow(/Lecture fictive refusée/);
     expect(own.receiveBytes(ownBytes)).toEqual(replies.first.page);
