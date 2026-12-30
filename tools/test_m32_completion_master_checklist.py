@@ -273,7 +273,8 @@ HISTORY_MANUAL_PHASE = "M32_091_HISTORY_MANUAL_OFFLINE_HEAD_CI_REQUIRED"
 BOUNDED_UTF8_PHASE = "M32_068_091_P3_BOUNDED_UTF8_HEAD_CI_REQUIRED"
 LAST_SESSION_PHASE = "M32_025_027_030_LAST_SESSION_REVIEW_HEAD_CI_REQUIRED"
 R7_TARGETS_PHASE = "M32_025_026_027_TARGETS_HEAD_CI_REQUIRED"
-REVIEW_PHASES = (R7_REVIEW_PHASE, RENDERER_PHASE, RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE)
+P2B_CLOSE_PHASE = "M32_025_P2B_RAM_CLOSE_HEAD_CI_REQUIRED"
+REVIEW_PHASES = (R7_REVIEW_PHASE, RENDERER_PHASE, RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, P2B_CLOSE_PHASE)
 SAMPLE_INDEX_PHASES = (SAMPLE_INDEX_PHASE, PANEL_CANCEL_PHASE, *REVIEW_PHASES)
 READER_GENERATION_PHASES = (READER_GENERATION_PHASE, EVIDENCE_REVIEW_PHASE, CLOSE_REVIEW_PHASE, *SAMPLE_INDEX_PHASES)
 COMMAND_AUDIT_PHASES = (COMMAND_AUDIT_PHASE, STATIC_REUSE_PHASE, *READER_GENERATION_PHASES)
@@ -2707,7 +2708,7 @@ def guard_policy_decision(entry, checklist):
             or any(report.name not in checklist.partition(f"- [ ] **M32-{n:03d}**")[2].partition("\n- [")[0]
                    for n in (25, 26, 30))):
         raise ValueError("STOP M32-025/026/030 evidence drift")
-    if entry.get("current_phase") in (RENDERER_PHASE, RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE):
+    if entry.get("current_phase") in (RENDERER_PHASE, RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, P2B_CLOSE_PHASE):
         return guard_renderer_samples(entry, checklist)
     parent = (573, post["sha"], post["run"], post["job"], qualified["job"], post["journal"])
     source = (qualified["head"], qualified["run"])
@@ -2783,7 +2784,7 @@ def guard_renderer_samples(entry, checklist):
               candidate["source"], "Aucun relevé mémoire admis")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 renderer scope")
-    if entry.get("current_phase") in (RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE):
+    if entry.get("current_phase") in (RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, P2B_CLOSE_PHASE):
         return guard_release_wait(entry, checklist)
     parent = (574, post["sha"], post["run"], post["job"], observed["job"], post["journal"])
     source = (observed["head"], observed["run"])
@@ -2880,7 +2881,7 @@ def guard_release_wait(entry, checklist):
         block = checklist.partition(f"- [ ] **M32-{number}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*fields, "OPEN_NOT_ACCEPTED")):
             raise ValueError("STOP P3 release scope")
-    if entry.get("current_phase") in (HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE):
+    if entry.get("current_phase") in (HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, P2B_CLOSE_PHASE):
         return guard_history_manual(entry, checklist)
     parent = (575, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -2949,7 +2950,7 @@ def guard_history_manual(entry, checklist):
               observed["sha"], "#52534461136 PENDING_UNQUALIFIED", "#8187678879")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 history and manual scope")
-    if entry.get("current_phase") in (BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE):
+    if entry.get("current_phase") in (BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, P2B_CLOSE_PHASE):
         return guard_bounded_utf8(entry, checklist)
     parent = (576, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -3027,7 +3028,7 @@ def guard_bounded_utf8(entry, checklist):
               observed["sha"], "#52669826630 PENDING_UNQUALIFIED", "#8208448030")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 history and manual scope")
-    if entry.get("current_phase") in (LAST_SESSION_PHASE, R7_TARGETS_PHASE):
+    if entry.get("current_phase") in (LAST_SESSION_PHASE, R7_TARGETS_PHASE, P2B_CLOSE_PHASE):
         return guard_last_session(entry, checklist)
     parent = (577, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -3106,7 +3107,7 @@ def guard_last_session(entry, checklist):
               observed["sha"], "#52715691501 PENDING_UNQUALIFIED", "#8215590787")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 history and manual scope")
-    if entry.get("current_phase") == R7_TARGETS_PHASE:
+    if entry.get("current_phase") in (R7_TARGETS_PHASE, P2B_CLOSE_PHASE):
         return guard_r7_targets(entry, checklist)
     parent = (578, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -3204,6 +3205,8 @@ def guard_r7_targets(entry, checklist):
               observed["sha"], "#52721490949 PENDING_UNQUALIFIED", "#8216491570")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 history and manual scope")
+    if entry.get("current_phase") == P2B_CLOSE_PHASE:
+        return guard_p2b_close(entry, checklist)
     parent = (579, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
     markers = ("M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
@@ -3219,6 +3222,56 @@ def guard_r7_targets(entry, checklist):
                "Les quatre volets de M32-025 restent incomplets", "Aucune preuve de continuité du prédécesseur", "Aucun avis indépendant",
                "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
                "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
+    return parent, source, markers
+
+
+def guard_p2b_close(entry, checklist):
+    candidate = {'scope': 'P2B_EXPLICIT_RAM_CLOSE_ONLY',
+     'actor': '1118909fc571a936af167521830bd056dbda660d',
+     'case': 'p2b_actor_shutdown_and_drop_revoke_cloned_clients',
+     'step': 55,
+     'new_standalone_tests': 0,
+     'local_rust': False,
+     'successor_admission': False,
+     'durable_provenance': False,
+     'runtime_admission': False,
+     'recovery_authorized': False}
+    parallel = {'pr': 581,
+     'head': '7f030db73e9b9e276c2d29183cd7dc36ebaef7d8',
+     'run': 52828983411,
+     'job': 163533556729,
+     'journal': 8233000168,
+     'status': 'PENDING_UNQUALIFIED',
+     'included': False}
+    parent = (580, "cf48d4f30537d9f44e87be8cda970a2421d0ebca", 52747097631,
+              163254458477, 163171527265, 8232918135)
+    source = ("67bf6efeb786e50170ee9662480b9020607f9e76", 52722507529)
+    observed = entry["m32_580_observation"]
+    post = entry["m32_580_postmain_observation"]
+    if (entry.get("m32_025_p2b_close_candidate") != candidate
+            or entry.get("m32_581_parallel") != parallel
+            or 52747682567 not in entry.get("prior_failed_ci_runs", [])
+            or (observed["head"], observed["run"]) != source
+            or (post["sha"], post["run"], post["job"], observed["job"], post["journal"]) != parent[1:]
+            or post["status"] != "COMPLETED_SUCCESS_EXACT_MAIN"
+            or observed["sha"] != post["sha"]):
+        raise ValueError("STOP M32-025 P2b RAM close evidence drift")
+    section = checklist.partition("- [ ] **M32-025**")[2].partition("\n- [")[0]
+    for token in (candidate["scope"], candidate["actor"], candidate["case"],
+                  "Connection::close", "OPEN_NOT_ACCEPTED", "aucun témoin durable"):
+        if token not in section:
+            raise ValueError("STOP M32-025 P2b scope drift")
+    markers = ("M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
+               "G5 non signé", "PENDING_EXTERNAL_ATTESTATION(21/3/2)", "M32-022 QUALIFIED_SCOPED",
+               "R5 global NON PROVEN", "M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite",
+               "R1 global NON PROVEN", "M32-068 ouverte", "Aucune liaison Tauri", "Aucun IPC writer",
+               "M32-091 ouverte", "M32_SECURITY_PREFLIGHT_STOP", "M32_CSP_UNCONFIGURED",
+               "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucune récupération", "Aucun lancement Tauri",
+               "M32-025 ouverte", "M32-026 et M32-030 ouvertes", "47 noms distincts",
+               "Aucune interruption interne attestée", "#163171527265", candidate["scope"],
+               "#8232918135", "#52747097631 PASS", "#163254458477", "#52747682567 FAIL",
+               "#52828983411 PENDING_UNQUALIFIED", "#8233000168", "Aucun avis indépendant",
+               "Les quatre volets de M32-025 restent incomplets", "Aucune preuve de continuité du prédécesseur")
     return parent, source, markers
 
 
@@ -5015,7 +5068,7 @@ def guard_dated_status(short, entry, leads, checklist):
             raise ValueError("STOP postmain success without same SHA attestation")
     else:
         raise ValueError("STOP postmain status unrecognized")
-    if phase in (HOSTED_PHASE, SAMPLE_PHASE, R7_REVIEW_PHASE, RENDERER_PHASE):
+    if phase in (HOSTED_PHASE, SAMPLE_PHASE, R7_REVIEW_PHASE, RENDERER_PHASE, P2B_CLOSE_PHASE):
         if post_state != "COMPLETED_SUCCESS_EXACT_MAIN":
             raise ValueError("STOP exact parent postmain proof required")
     elif phase in (*REPLY_PHASES, SERVICE_PHASE, READER_PHASE, COMMAND_PHASE, LIFETIME_PHASE, "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED", "M32_010_084_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED",
