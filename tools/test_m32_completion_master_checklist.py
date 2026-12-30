@@ -272,7 +272,8 @@ RELEASE_PHASE = "M32_068_091_P3_RELEASE_WAIT_HEAD_CI_REQUIRED"
 HISTORY_MANUAL_PHASE = "M32_091_HISTORY_MANUAL_OFFLINE_HEAD_CI_REQUIRED"
 BOUNDED_UTF8_PHASE = "M32_068_091_P3_BOUNDED_UTF8_HEAD_CI_REQUIRED"
 LAST_SESSION_PHASE = "M32_025_027_030_LAST_SESSION_REVIEW_HEAD_CI_REQUIRED"
-REVIEW_PHASES = (R7_REVIEW_PHASE, RENDERER_PHASE, RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE)
+R7_TARGETS_PHASE = "M32_025_026_027_TARGETS_HEAD_CI_REQUIRED"
+REVIEW_PHASES = (R7_REVIEW_PHASE, RENDERER_PHASE, RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE)
 SAMPLE_INDEX_PHASES = (SAMPLE_INDEX_PHASE, PANEL_CANCEL_PHASE, *REVIEW_PHASES)
 READER_GENERATION_PHASES = (READER_GENERATION_PHASE, EVIDENCE_REVIEW_PHASE, CLOSE_REVIEW_PHASE, *SAMPLE_INDEX_PHASES)
 COMMAND_AUDIT_PHASES = (COMMAND_AUDIT_PHASE, STATIC_REUSE_PHASE, *READER_GENERATION_PHASES)
@@ -2706,7 +2707,7 @@ def guard_policy_decision(entry, checklist):
             or any(report.name not in checklist.partition(f"- [ ] **M32-{n:03d}**")[2].partition("\n- [")[0]
                    for n in (25, 26, 30))):
         raise ValueError("STOP M32-025/026/030 evidence drift")
-    if entry.get("current_phase") in (RENDERER_PHASE, RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE):
+    if entry.get("current_phase") in (RENDERER_PHASE, RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE):
         return guard_renderer_samples(entry, checklist)
     parent = (573, post["sha"], post["run"], post["job"], qualified["job"], post["journal"])
     source = (qualified["head"], qualified["run"])
@@ -2782,7 +2783,7 @@ def guard_renderer_samples(entry, checklist):
               candidate["source"], "Aucun relevé mémoire admis")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 renderer scope")
-    if entry.get("current_phase") in (RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE):
+    if entry.get("current_phase") in (RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE):
         return guard_release_wait(entry, checklist)
     parent = (574, post["sha"], post["run"], post["job"], observed["job"], post["journal"])
     source = (observed["head"], observed["run"])
@@ -2879,7 +2880,7 @@ def guard_release_wait(entry, checklist):
         block = checklist.partition(f"- [ ] **M32-{number}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*fields, "OPEN_NOT_ACCEPTED")):
             raise ValueError("STOP P3 release scope")
-    if entry.get("current_phase") in (HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE):
+    if entry.get("current_phase") in (HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE):
         return guard_history_manual(entry, checklist)
     parent = (575, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -2948,7 +2949,7 @@ def guard_history_manual(entry, checklist):
               observed["sha"], "#52534461136 PENDING_UNQUALIFIED", "#8187678879")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 history and manual scope")
-    if entry.get("current_phase") in (BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE):
+    if entry.get("current_phase") in (BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE):
         return guard_bounded_utf8(entry, checklist)
     parent = (576, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -3026,7 +3027,7 @@ def guard_bounded_utf8(entry, checklist):
               observed["sha"], "#52669826630 PENDING_UNQUALIFIED", "#8208448030")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 history and manual scope")
-    if entry.get("current_phase") == LAST_SESSION_PHASE:
+    if entry.get("current_phase") in (LAST_SESSION_PHASE, R7_TARGETS_PHASE):
         return guard_last_session(entry, checklist)
     parent = (577, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -3105,6 +3106,8 @@ def guard_last_session(entry, checklist):
               observed["sha"], "#52715691501 PENDING_UNQUALIFIED", "#8215590787")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 history and manual scope")
+    if entry.get("current_phase") == R7_TARGETS_PHASE:
+        return guard_r7_targets(entry, checklist)
     parent = (578, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
     markers = ("M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
@@ -3118,6 +3121,102 @@ def guard_last_session(entry, checklist):
                "#8215590787", "#52715691501 PENDING_UNQUALIFIED", "#163148615119",
                "#52669826630 PASS", "#162998124034", candidate["marker"],
                "Aucune preuve de continuité du prédécesseur", "Aucun avis indépendant",
+               "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
+               "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
+    return parent, source, markers
+
+
+def guard_r7_targets(entry, checklist):
+    def samples(vite, precompiled):
+        keys = ("usedSize", "totalSize", "documents", "nodes", "jsEventListeners")
+        stages = ("initial", "paged", "closed", "reset")
+        return {mode: [dict(stage=stage, **dict(zip(keys, row))) for stage, row in zip(stages, rows)]
+                for mode, rows in (("vite", vite), ("precompiled", precompiled))}
+
+    post = {'sha': '62b8a567becdd940e2e38f11cfc25c403bec770b',
+     'run': 52715691501,
+     'job': 163148615119,
+     'status': 'COMPLETED_SUCCESS_EXACT_MAIN',
+     'journal': 8216491570,
+     'r1_r8_distinct_names': 47,
+     'handles': [239, 236, 236],
+     'private_bytes': [24354816, 24305664, 25018368],
+     'renderer': samples(
+         [(63066916, 123695104, 1, 1990, 204), (84468996, 124551168, 1, 2340, 267), (86694420, 124551168, 1, 2344, 269), (64497940, 124551168, 1, 2361, 274)],
+         [(57912732, 115179520, 1, 1988, 196), (67859020, 115511296, 1, 2338, 259), (68994600, 115511296, 1, 2342, 261), (70756500, 115511296, 1, 2359, 266)])}
+    observed = {'sha': '11bd61af47bec072134e2610154952855bcd9f4c',
+     'head': '9d1aee2e123aa9ced4b4c5886a20d13a39d7e378',
+     'run': 52716448313,
+     'job': 163151197732,
+     'steps': [31, 32, 33, 34, 35, 41, 44, 55, 70, 75, 85],
+     'tree': '9cdc8602b27a398a67a6985216d354bdfb0c6187',
+     'r1_r8_distinct_names': 47,
+     'handles': [239, 236, 236],
+     'private_bytes': [23949312, 25784320, 25718784],
+     'pending_run': 52721490949,
+     'pending_job': 163168156050,
+     'journal': 8216491570,
+     'postmain_at_checkpoint': 'PENDING_UNQUALIFIED',
+     'renderer': samples(
+         [(63049840, 111898624, 1, 1990, 204), (84444912, 112492544, 1, 2340, 267), (86668152, 112492544, 1, 2344, 269), (90410604, 113541120, 1, 2361, 274)],
+         [(76391288, 106266624, 5, 6573, 741), (86315952, 107384832, 5, 6923, 804), (87456948, 108171264, 5, 6927, 806), (63836624, 108433408, 5, 6944, 811)])}
+    candidate = {'scope': 'TRACEABILITY_ONLY',
+     'targets': {'M32-025': 'src-tauri/src/m32_sqlite_vfs_preopen_tests.rs',
+                 'M32-026': 'src-tauri/src/m32_d3b5_phase_matrix_tests.rs',
+                 'M32-027': 'docs/qualification/M3_2_V7_P1_R7_SQLITE_NATIVE_RECOVERY_VS_PROFILE_ADMISSION_DECISION_20261029.md'},
+     'previous_target': 'tools/test_m32_shared_ram_other_writer_counterexample.py',
+     'open_points': {'controlled_close': 'Après SQLITE_BUSY, la fermeture finale réussit '
+                                         'localement. Le processus suivant ne peut pas vérifier '
+                                         'son résultat.',
+                     'commit_checkpoint_interruption': 'Les arrêts encadrent des appels. Aucun '
+                                                       'arrêt interne attesté. Le contrôle de busy '
+                                                       'seul ne vérifie pas le traitement de '
+                                                       'toutes les pages du WAL.',
+                     'journal_wal_shm': 'La présence ou la taille des fichiers ne prouve pas leur '
+                                        'continuité avec la même session.',
+                     'last_session': 'Il manque une preuve durable et indépendante excluant une '
+                                     'session ultérieure interrompue sans publication.'},
+     'report': 'docs/qualification/M3_2_M32_025_027_030_R7_LAST_SESSION_20261230.md',
+     'sha256': '14afec66b5eaa470508a5d85ed1b357adf53dba788bca6d0fca77e6ca712498e',
+     'marker': 'M32_091_HISTORY_AND_MANUAL_OFFLINE_NO_CONSOLE_PASS',
+     'independent_review': False,
+     'successor_admission': False,
+     'recovery_authorized': False,
+     'new_scenarios': 0,
+     'runtime_admission': False}
+    if (entry.get("m32_578_postmain_observation") != post
+            or entry.get("m32_579_observation") != observed
+            or entry.get("m32_025_026_027_targets_candidate") != candidate):
+        raise ValueError("STOP M32-025/026/027 targets drift")
+    block = checklist.partition("- [ ] **M32-091**")[2].partition("\n- [")[0]
+    matrix = json.loads((ROOT / "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json")
+                        .read_text(encoding="utf-8"))
+    rows = {row["id"]: row for row in matrix["rows"]}
+    for key, path in candidate["targets"].items():
+        section = checklist.partition(f"- [ ] **{key}**")[2].partition("\n- [")[0]
+        if (f"](../../{path})" not in section or "OPEN_NOT_ACCEPTED" not in section
+                or rows[key]["verification_target"] != path or rows[key]["evidence"] != "NONE_ACCEPTED"):
+            raise ValueError("STOP R7 target scope")
+    if rows["M32-025"].get("open_points") != candidate["open_points"]:
+        raise ValueError("STOP R7 open points drift")
+    fields = (candidate["marker"], "OPEN_NOT_ACCEPTED",
+              post["sha"], "#52715691501 PASS", observed["head"],
+              observed["sha"], "#52721490949 PENDING_UNQUALIFIED", "#8216491570")
+    if not all(token in block for token in fields):
+        raise ValueError("STOP M32-091 history and manual scope")
+    parent = (579, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
+    source = (observed["head"], observed["run"])
+    markers = ("M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
+               "G5 non signé", "PENDING_EXTERNAL_ATTESTATION(21/3/2)", "M32-022 QUALIFIED_SCOPED",
+               "R5 global NON PROVEN", "M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite",
+               "R1 global NON PROVEN", "M32-068 ouverte", "Aucune liaison Tauri", "Aucun IPC writer",
+               "M32-091 ouverte", "M32_SECURITY_PREFLIGHT_STOP", "M32_CSP_UNCONFIGURED",
+               "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucune récupération", "Aucun lancement Tauri",
+               "M32-025 ouverte", "M32-026 et M32-030 ouvertes", "47 noms distincts",
+               "Aucune interruption interne attestée", "M32_091_P3_RENDERER_SAMPLES", "#163151197732",
+               "#8216491570", "#52721490949 PENDING_UNQUALIFIED", "#163168156050",
+               "#52715691501 PASS", "#163148615119", candidate["marker"],
+               "Les quatre volets de M32-025 restent incomplets", "Aucune preuve de continuité du prédécesseur", "Aucun avis indépendant",
                "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
                "/".join(map(str, observed["handles"])), "/".join(map(str, observed["private_bytes"])))
     return parent, source, markers

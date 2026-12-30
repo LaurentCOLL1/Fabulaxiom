@@ -2959,13 +2959,13 @@
       "criterion": "R7 — définir fermeture, checkpoint, crash, restart et transition RECOVERY_REQUIRED",
       "status": "OPEN_NOT_ACCEPTED",
       "track": "WRITER_R1_R9",
-      "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
+      "verification_target": "src-tauri/src/m32_sqlite_vfs_preopen_tests.rs",
       "evidence": "NONE_ACCEPTED",
       "next_proof": "Fermeture contrôlée, COMMIT/checkpoint/interruption, journal/WAL/SHM, preuve de provenance durable et non auto-fabriquée.",
       "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
       "proof_audit": {
-        "record_review_date": "2026-11-12",
-        "test_target_name": "test_m32_shared_ram_other_writer_counterexample.py",
+        "record_review_date": "2026-12-30",
+        "test_target_name": "m32_sqlite_vfs_preopen_tests.rs",
         "target_role": "CANDIDATE_VERIFICATION_TARGET_NOT_AN_INDIVIDUAL_TEST_ATTESTATION",
         "acceptance_expectation": "Fermeture contrôlée, COMMIT/checkpoint/interruption, journal/WAL/SHM, preuve de provenance durable et non auto-fabriquée.",
         "execution_scope": "NOT_QUALIFIED_FOR_ACCEPTANCE",
@@ -2989,6 +2989,12 @@
         "step_log_locator": null,
         "CI_step_does_not_equal_individual_test_assertion": true,
         "Windows_operator_workflow_admission": false
+      },
+      "open_points": {
+        "controlled_close": "Après SQLITE_BUSY, la fermeture finale réussit localement. Le processus suivant ne peut pas vérifier son résultat.",
+        "commit_checkpoint_interruption": "Les arrêts encadrent des appels. Aucun arrêt interne attesté. Le contrôle de busy seul ne vérifie pas le traitement de toutes les pages du WAL.",
+        "journal_wal_shm": "La présence ou la taille des fichiers ne prouve pas leur continuité avec la même session.",
+        "last_session": "Il manque une preuve durable et indépendante excluant une session ultérieure interrompue sans publication."
       }
     },
     {
@@ -2996,13 +3002,13 @@
       "criterion": "R7 — tester matrice de crash à phases bornées et restart jetable",
       "status": "OPEN_NOT_ACCEPTED",
       "track": "WRITER_R1_R9",
-      "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
+      "verification_target": "src-tauri/src/m32_d3b5_phase_matrix_tests.rs",
       "evidence": "NONE_ACCEPTED",
       "next_proof": "Crash pendant xOpen/xShm/transaction/close/recovery ; PAS de réadmission au seul motif « SQLite peut récupérer ».",
       "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
       "proof_audit": {
-        "record_review_date": "2026-11-12",
-        "test_target_name": "test_m32_shared_ram_other_writer_counterexample.py",
+        "record_review_date": "2026-12-30",
+        "test_target_name": "m32_d3b5_phase_matrix_tests.rs",
         "target_role": "CANDIDATE_VERIFICATION_TARGET_NOT_AN_INDIVIDUAL_TEST_ATTESTATION",
         "acceptance_expectation": "Crash pendant xOpen/xShm/transaction/close/recovery ; PAS de réadmission au seul motif « SQLite peut récupérer ».",
         "execution_scope": "NOT_QUALIFIED_FOR_ACCEPTANCE",
@@ -3033,13 +3039,13 @@
       "criterion": "R7 — décider et qualifier séparément la récupération native éventuelle",
       "status": "OPEN_NOT_ACCEPTED",
       "track": "WRITER_R1_R9",
-      "verification_target": "tools/test_m32_shared_ram_other_writer_counterexample.py",
+      "verification_target": "docs/qualification/M3_2_V7_P1_R7_SQLITE_NATIVE_RECOVERY_VS_PROFILE_ADMISSION_DECISION_20261029.md",
       "evidence": "NONE_ACCEPTED",
       "next_proof": "Recovery permis seulement après preuve de source et autorisation spécifique ; pas de nouveau marqueur durable ni réouverture EXISTING_PROFILE par défaut.",
       "gate": "REQUIRES_INDEPENDENT_R1_G2_PROOFS",
       "proof_audit": {
-        "record_review_date": "2026-11-12",
-        "test_target_name": "test_m32_shared_ram_other_writer_counterexample.py",
+        "record_review_date": "2026-12-30",
+        "test_target_name": "M3_2_V7_P1_R7_SQLITE_NATIVE_RECOVERY_VS_PROFILE_ADMISSION_DECISION_20261029.md",
         "target_role": "CANDIDATE_VERIFICATION_TARGET_NOT_AN_INDIVIDUAL_TEST_ATTESTATION",
         "acceptance_expectation": "Recovery permis seulement après preuve de source et autorisation spécifique ; pas de nouveau marqueur durable ni réouverture EXISTING_PROFILE par défaut.",
         "execution_scope": "NOT_QUALIFIED_FOR_ACCEPTANCE",

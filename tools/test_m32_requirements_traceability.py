@@ -44,6 +44,12 @@ from m32_010_084_closure_contract import qualification_windows
 from m32_024_029_closure_contract import qualification_refusals
 from m32_023_028_closure_contract import qualification_lifetime
 
+R7_TARGETS = {
+    "M32-025": "src-tauri/src/m32_sqlite_vfs_preopen_tests.rs",
+    "M32-026": "src-tauri/src/m32_d3b5_phase_matrix_tests.rs",
+    "M32-027": "docs/qualification/M3_2_V7_P1_R7_SQLITE_NATIVE_RECOVERY_VS_PROFILE_ADMISSION_DECISION_20261029.md",
+}
+
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = (ROOT / "docs/continuity/M3_2_COMPLETION_MASTER_CHECKLIST_20261109.md").read_text(encoding="utf-8")
 MATRIX = json.loads((ROOT / "docs/qualification/M3_2_REQUIREMENTS_TEST_EVIDENCE_MATRIX_20261111.json").read_text(encoding="utf-8"))
@@ -216,6 +222,14 @@ class TraceabilityAndScope(unittest.TestCase):
             with self.subTest(row=row["id"]):
                 self.assertTrue((ROOT/row["verification_target"]).is_file())
                 self.assertTrue(row["track"] and row["gate"])
+                if row["id"] in R7_TARGETS:
+                    self.assertEqual(row["verification_target"], R7_TARGETS[row["id"]])
+                if row["id"] == "M32-025":
+                    self.assertEqual(set(row["open_points"]), {
+                        "controlled_close", "commit_checkpoint_interruption",
+                        "journal_wal_shm", "last_session",
+                    })
+                    self.assertTrue(all(value.strip() for value in row["open_points"].values()))
 
     def test_r1_r9_g2_and_later_release_not_falsely_closed(self):
         index={x["id"]:x for x in MATRIX["rows"]}
@@ -563,6 +577,7 @@ class TraceabilityAndScope(unittest.TestCase):
             proof = row["proof_audit"]
             with self.subTest(row=row["id"]):
                 self.assertEqual(proof["record_review_date"],
+                                 "2026-12-30" if row["id"] in R7_TARGETS else
                                  WINDOWS_PROOFS[row["id"]]["date"] if row["id"] in WINDOWS_PROOFS else
                                  M32_011_PROOF["date"] if row["id"] == "M32-011" and M32_011_PROOF is not None else
                                  M32_012_PROOF["date"] if row["id"] == "M32-012" and M32_012_PROOF is not None else

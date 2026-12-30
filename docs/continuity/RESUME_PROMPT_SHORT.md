@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=62b8a567becdd940e2e38f11cfc25c403bec770b ; #578 MERGED CI #52670485774 PASS HEAD exact 8d1312ef9327cc05efde56091496753abb97365b · postmain #52715691501 PENDING_UNQUALIFIED · date=2026-12-30 · M32-038 QUALIFIED_SCOPED · 68/36 branche, 68/36 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=11bd61af47bec072134e2610154952855bcd9f4c ; #579 MERGED CI #52716448313 PASS HEAD exact 9d1aee2e123aa9ced4b4c5886a20d13a39d7e378 · postmain #52721490949 PENDING_UNQUALIFIED · date=2026-12-30 · M32-038 QUALIFIED_SCOPED · 68/36 branche, 68/36 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. Vérifier #578 postmain #52715691501 sur main exact puis #38 (relevé #8215590787). #577 postmain PASS. 47 noms aux étapes 55/75/85.
-2. M32-025/027/030, revue documentaire de la dernière session. Aucun avis indépendant. D3c conception uniquement. P3b 4/4 (35), cas Rust (55), Chromium 119/119 par mode et marqueurs 84/111/112 (44). Aucune autorisation Windows. M32-025/026/027/030/068/091 ouvertes. R5 global NON PROVEN. Aucune liaison Tauri. Aucun IPC writer. CSP et racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. Vérifier #579 postmain #52721490949 sur main exact puis #38 (relevé #8216491570). #578 postmain PASS. 47 noms aux étapes 55/75/85.
+2. M32-025/026/027, références R7 corrigées. M32-025, quatre volets incomplets dont la provenance durable de la dernière session. Aucun avis indépendant. D3c conception uniquement. P3b 4/4 (35), cas Rust (55), Chromium 119/119 par mode et marqueurs 84/111/112 (44). Aucune autorisation Windows. M32-025/026/027/030/068/091 ouvertes. R5 global NON PROVEN. Aucune liaison Tauri. Aucun IPC writer. CSP et racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
