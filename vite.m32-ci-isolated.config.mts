@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, normalizePath, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "node:path";
 import fs from "node:fs";
@@ -31,6 +31,32 @@ function checkedStage(): string {
   return stage;
 }
 
+// Vite 8.1.7 injects /@vite/client even with hmr disabled. Its startup
+// opens a socket and may retry. Preserve the client helpers used by CSS,
+// but omit that one call in the isolated dev response. Never edit the package.
+function offlineFixtureClient(): Plugin {
+  const client = normalizePath(path.resolve(
+    import.meta.dirname, "node_modules/vite/dist/client/client.mjs",
+  ));
+  return {
+    name: "m32-offline-fixture-client",
+    apply: "serve",
+    enforce: "pre",
+    transform(code, id) {
+      if (id.split("?", 1)[0] !== client) return null;
+      const start = /^[ \t]*transport\.connect\(createHMRHandler\(handleMessage\)\);?[ \t]*$/gm;
+      if (code.match(start)?.length !== 1) {
+        this.error("STOP: unexpected Vite client startup in isolated fixture");
+      }
+      return {
+        code: code.replace(start,
+          'Object.defineProperty(globalThis, "__m32OfflineViteClient", { value: true });'),
+        map: null,
+      };
+    },
+  };
+}
+
 export default defineConfig(() => {
   const stage = checkedStage();
   return {
@@ -38,7 +64,7 @@ export default defineConfig(() => {
     envDir: stage,
     publicDir: false,
     appType: "mpa",
-    plugins: [react()],
+    plugins: [offlineFixtureClient(), react()],
     // CI-only static build: exact invented HTML entry, no normal index.html.
     // The source stage is new and disposable. Never clean an existing folder.
     build: {
@@ -78,11 +104,9 @@ export default defineConfig(() => {
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",
       },
-      // Chromium fixture CI has no live edits. Do not inject the dev HMR
-      // WebSocket client: late-close during native-select reloads is a
-      // nondeterministic pageerror and adds no product interaction coverage.
-      // The separate precompiled strict-CSP browser run remains mandatory.
+      // Neither the dev server nor its client needs a socket in this lab.
       hmr: false,
+      ws: false,
       fs: {
         strict: true,
         allow: [stage, path.join(import.meta.dirname, "node_modules")],

@@ -27,6 +27,7 @@ const cases = [];
 // Retain bounded diagnostics only. A page error or a URL can contain a draft.
 let failures = 0;
 let outsideRequests = 0;
+let blockedSockets = 0;
 let phase = "startup";
 const env = { ...process.env, M32_CI_FIXTURE_STAGE: stage };
 const staticNonce = staticMode ? randomBytes(16).toString("hex") : null;
@@ -389,6 +390,7 @@ async function run() {
     });
     // Both fixtures disable HMR. Even a loopback socket is unexpected.
     await context.routeWebSocket(() => true, socket => {
+      blockedSockets++;
       outsideRequests++;
       return socket.close();
     });
@@ -417,6 +419,14 @@ async function run() {
     const second = () => page.getByRole("combobox", { name: "Deuxième événement" });
     async function fresh() {
       await page.goto(url, { waitUntil: "networkidle" });
+      if (cases.length === 0) {
+        phase = "case-1-client";
+        const offlineClient = await page.evaluate(() => window.__m32OfflineViteClient);
+        assert.equal(offlineClient, staticMode ? undefined : true,
+          "STOP: unexpected Vite client mode");
+        if (!staticMode) console.log("M32_091_VITE_CLIENT_AUTOCONNECT_REMOVED_PASS");
+        phase = "case-1";
+      }
       assert.equal(await page.locator("#m32-browser-lab-root").count(), 1);
       assert.equal(await first().inputValue(), "");
       assert.equal(await second().inputValue(), "");
@@ -2910,6 +2920,7 @@ async function run() {
 }
 run().catch(() => {
   console.error("M32_BROWSER_REAL_CHROMIUM_FAIL phase=" + phase +
-    " errors=" + failures + " networkViolations=" + outsideRequests);
+    " errors=" + failures + " networkViolations=" + outsideRequests +
+    " blockedSockets=" + blockedSockets);
   process.exitCode = 1;
 });

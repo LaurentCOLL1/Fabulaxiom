@@ -3259,8 +3259,30 @@ def guard_connect_audit(entry, checklist):
      'renderer': samples(
          [(63050956, 121860096, 1, 1990, 204), (84456612, 122716160, 1, 2340, 267), (86682096, 122716160, 1, 2344, 269), (63918776, 122978304, 1, 2361, 274)],
          [(57980068, 108625920, 1, 1988, 196), (67915152, 109481984, 1, 2338, 259), (69051080, 109481984, 1, 2342, 261), (70808568, 109481984, 1, 2359, 266)])}
+    post580 = {'sha': 'cf48d4f30537d9f44e87be8cda970a2421d0ebca',
+     'run': 52747097631,
+     'job': 163254458477,
+     'status': 'COMPLETED_SUCCESS_EXACT_MAIN',
+     'journal': 8232918135,
+     'handles': [239, 236, 236],
+     'private_bytes': [24363008, 24465408, 24379392],
+     'r1_r8_distinct_names': 47,
+     'renderer': samples(
+         [(86814496, 116879360, 3, 3889, 443), (82627772, 119046144, 3, 4239, 506), (84850080, 119046144, 3, 4243, 508), (88595024, 121405440, 3, 4260, 513)],
+         [(81167156, 101810176, 7, 8508, 1025), (61651820, 109481984, 1, 1538, 208), (62786168, 109481984, 1, 1542, 210), (64555852, 109481984, 1, 1559, 215)])}
+    failure = {'head': 'aeb3cf8d683189bd0ad8f822d863c577c97bd5df',
+     'run': 52747682567,
+     'job': 163256448026,
+     'status': 'FAILURE',
+     'step': 44,
+     'case': 1,
+     'mode': 'vite',
+     'page_errors': 0,
+     'network_violations': 2,
+     'origin_identified': False,
+     'precompiled_started': False}
     candidate = {'scope': 'CHROMIUM_FIXTURE_MAIN_DOCUMENT_ONLY',
-     'driver': 'a9c740f1d82a17b7943824f143f79542cf94eb89',
+     'driver': '5156aa4c3bc72289305e45094591ce595b0e56c6',
      'marker': 'M32_091_HISTORY_AND_MANUAL_OFFLINE_NO_CONSOLE_PASS',
      'required_marker': 'M32_091_CONNECT_AUDIT_119_PASS',
      'cases_per_mode': 119,
@@ -3268,19 +3290,26 @@ def guard_connect_audit(entry, checklist):
      'new_scenarios': 0,
      'runtime_admission': False,
      'application_stability_proven': False,
-     'tauri_authorized': False}
+     'tauri_authorized': False,
+     'fixture_config': '23b43820995f7eea0cc76588a25644b06071f4e3',
+     'vite_client_marker': 'M32_091_VITE_CLIENT_AUTOCONNECT_REMOVED_PASS'}
     if (entry.get("m32_579_postmain_observation") != post
             or entry.get("m32_580_observation") != observed
+            or entry.get("m32_580_postmain_observation") != post580
+            or entry.get("m32_581_connect_failure") != failure
+            or failure["run"] not in entry.get("prior_failed_ci_runs", [])
             or entry.get("m32_091_connect_audit_candidate") != candidate):
         raise ValueError("STOP M32-091 connect audit drift")
     block = checklist.partition("- [ ] **M32-091**")[2].partition("\n- [")[0]
     fields = (candidate["required_marker"], candidate["driver"], candidate["scope"],
               candidate["marker"], "OPEN_NOT_ACCEPTED",
               post["sha"], "#52721490949 PASS", observed["head"],
-              observed["sha"], "#52747097631 PENDING_UNQUALIFIED", "#8220417137")
+              observed["sha"], "#52747097631 PENDING_UNQUALIFIED", "#8220417137",
+              "#52747097631 PASS", "#8232918135", failure["head"], "#52747682567 FAIL",
+              candidate["fixture_config"], candidate["vite_client_marker"])
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 connect audit scope")
-    parent = (580, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
+    parent = (580, post580["sha"], post580["run"], post580["job"], observed["job"], post580["journal"])
     source = (observed["head"], observed["run"])
     markers = ("M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
                "G5 non signé", "PENDING_EXTERNAL_ATTESTATION(21/3/2)", "M32-022 QUALIFIED_SCOPED",
@@ -3290,7 +3319,7 @@ def guard_connect_audit(entry, checklist):
                "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucune récupération", "Aucun lancement Tauri",
                "M32-025 ouverte", "M32-026 et M32-030 ouvertes", "47 noms distincts",
                "Aucune interruption interne attestée", "M32_091_P3_RENDERER_SAMPLES", "#163171527265",
-               "#8220417137", "#52747097631 PENDING_UNQUALIFIED", "#163254458477",
+               "#8232918135", "#52747097631 PASS", "#163254458477", "#52747682567 FAIL",
                "#52721490949 PASS", "#163168156050", candidate["marker"], candidate["required_marker"],
                "Les quatre volets de M32-025 restent incomplets", "Aucune preuve de continuité du prédécesseur", "Aucun avis indépendant",
                "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
@@ -5091,7 +5120,7 @@ def guard_dated_status(short, entry, leads, checklist):
             raise ValueError("STOP postmain success without same SHA attestation")
     else:
         raise ValueError("STOP postmain status unrecognized")
-    if phase in (HOSTED_PHASE, SAMPLE_PHASE, R7_REVIEW_PHASE, RENDERER_PHASE):
+    if phase in (HOSTED_PHASE, SAMPLE_PHASE, R7_REVIEW_PHASE, RENDERER_PHASE, CONNECT_AUDIT_PHASE):
         if post_state != "COMPLETED_SUCCESS_EXACT_MAIN":
             raise ValueError("STOP exact parent postmain proof required")
     elif phase in (*REPLY_PHASES, SERVICE_PHASE, READER_PHASE, COMMAND_PHASE, LIFETIME_PHASE, "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED", "M32_010_084_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED",

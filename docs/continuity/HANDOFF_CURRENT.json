@@ -1,5 +1,5 @@
 {
-  "m32_20261230_091_connect_audit_after_pr580_pending_postmain": {
+  "m32_20261230_091_connect_audit_after_pr580_postmain_pass": {
     "date": "2026-12-30",
     "parent_main": "cf48d4f30537d9f44e87be8cda970a2421d0ebca",
     "parent_pr": 580,
@@ -7,11 +7,11 @@
     "source_ci_head": "67bf6efeb786e50170ee9662480b9020607f9e76",
     "source_ci_status": "COMPLETED_SUCCESS_EXACT_HEAD",
     "parent_postmain_run": 52747097631,
-    "parent_postmain_status": "PENDING_UNQUALIFIED",
-    "attested_postmain_sha": null,
+    "parent_postmain_status": "COMPLETED_SUCCESS_EXACT_MAIN",
+    "attested_postmain_sha": "cf48d4f30537d9f44e87be8cda970a2421d0ebca",
     "parent_windows_job": 163171527265,
-    "parent_postmain_job": null,
-    "issue38_comment": 8220417137,
+    "parent_postmain_job": 163254458477,
+    "issue38_comment": 8232918135,
     "prior_failed_ci_runs": [
       47493335194,
       47370711799,
@@ -30,7 +30,8 @@
       51942821253,
       52324419056,
       52358429990,
-      52439868891
+      52439868891,
+      52747682567
     ],
     "frontend": 813,
     "chromium_per_mode": 119,
@@ -5296,7 +5297,7 @@
     },
     "m32_091_connect_audit_candidate": {
       "scope": "CHROMIUM_FIXTURE_MAIN_DOCUMENT_ONLY",
-      "driver": "a9c740f1d82a17b7943824f143f79542cf94eb89",
+      "driver": "5156aa4c3bc72289305e45094591ce595b0e56c6",
       "marker": "M32_091_HISTORY_AND_MANUAL_OFFLINE_NO_CONSOLE_PASS",
       "required_marker": "M32_091_CONNECT_AUDIT_119_PASS",
       "cases_per_mode": 119,
@@ -5307,7 +5308,110 @@
       "new_scenarios": 0,
       "runtime_admission": false,
       "application_stability_proven": false,
-      "tauri_authorized": false
+      "tauri_authorized": false,
+      "fixture_config": "23b43820995f7eea0cc76588a25644b06071f4e3",
+      "vite_client_marker": "M32_091_VITE_CLIENT_AUTOCONNECT_REMOVED_PASS"
+    },
+    "m32_580_postmain_observation": {
+      "sha": "cf48d4f30537d9f44e87be8cda970a2421d0ebca",
+      "run": 52747097631,
+      "job": 163254458477,
+      "status": "COMPLETED_SUCCESS_EXACT_MAIN",
+      "journal": 8232918135,
+      "handles": [
+        239,
+        236,
+        236
+      ],
+      "private_bytes": [
+        24363008,
+        24465408,
+        24379392
+      ],
+      "r1_r8_distinct_names": 47,
+      "renderer": {
+        "vite": [
+          {
+            "stage": "initial",
+            "usedSize": 86814496,
+            "totalSize": 116879360,
+            "documents": 3,
+            "nodes": 3889,
+            "jsEventListeners": 443
+          },
+          {
+            "stage": "paged",
+            "usedSize": 82627772,
+            "totalSize": 119046144,
+            "documents": 3,
+            "nodes": 4239,
+            "jsEventListeners": 506
+          },
+          {
+            "stage": "closed",
+            "usedSize": 84850080,
+            "totalSize": 119046144,
+            "documents": 3,
+            "nodes": 4243,
+            "jsEventListeners": 508
+          },
+          {
+            "stage": "reset",
+            "usedSize": 88595024,
+            "totalSize": 121405440,
+            "documents": 3,
+            "nodes": 4260,
+            "jsEventListeners": 513
+          }
+        ],
+        "precompiled": [
+          {
+            "stage": "initial",
+            "usedSize": 81167156,
+            "totalSize": 101810176,
+            "documents": 7,
+            "nodes": 8508,
+            "jsEventListeners": 1025
+          },
+          {
+            "stage": "paged",
+            "usedSize": 61651820,
+            "totalSize": 109481984,
+            "documents": 1,
+            "nodes": 1538,
+            "jsEventListeners": 208
+          },
+          {
+            "stage": "closed",
+            "usedSize": 62786168,
+            "totalSize": 109481984,
+            "documents": 1,
+            "nodes": 1542,
+            "jsEventListeners": 210
+          },
+          {
+            "stage": "reset",
+            "usedSize": 64555852,
+            "totalSize": 109481984,
+            "documents": 1,
+            "nodes": 1559,
+            "jsEventListeners": 215
+          }
+        ]
+      }
+    },
+    "m32_581_connect_failure": {
+      "head": "aeb3cf8d683189bd0ad8f822d863c577c97bd5df",
+      "run": 52747682567,
+      "job": 163256448026,
+      "status": "FAILURE",
+      "step": 44,
+      "case": 1,
+      "mode": "vite",
+      "page_errors": 0,
+      "network_violations": 2,
+      "origin_identified": false,
+      "precompiled_started": false
     }
   },
   "m32_20261230_025_026_027_targets_after_pr579_pending_postmain": {
