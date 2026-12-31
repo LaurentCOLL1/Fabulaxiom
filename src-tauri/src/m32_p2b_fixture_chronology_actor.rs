@@ -38,6 +38,8 @@ pub(crate) enum ActorError {
     OutcomeUnknown,
     Disconnected,
     WorkerPanicked,
+    PendingTransactionAtClose,
+    CloseFailed,
     ShutdownUnconfirmed,
 }
 
@@ -413,10 +415,31 @@ impl FixtureChronologyClient {
 fn run(mut connection: Connection, rx: Receiver<Command>, closing: Arc<AtomicBool>)
     -> Result<(), ActorError>
 {
+    // End the service borrow before consuming this very connection. A
+    // command-loop error must also go through the explicit close path.
+    let result = run_commands(&mut connection, rx, closing);
+    finish_worker(connection, result)
+}
+
+fn finish_worker(connection: Connection, result: Result<(), ActorError>) -> Result<(), ActorError> {
+    // SQLite can close successfully by rolling back a pending transaction.
+    // Neither that nor a fallback Drop after a failed close is a clean stop.
+    let pending = !connection.is_autocommit();
+    connection.close().map_err(|_| ActorError::CloseFailed)?;
+    result?;
+    if pending {
+        return Err(ActorError::PendingTransactionAtClose);
+    }
+    Ok(())
+}
+
+fn run_commands(connection: &mut Connection, rx: Receiver<Command>, closing: Arc<AtomicBool>)
+    -> Result<(), ActorError>
+{
     // The exclusive fixture was validated BEFORE thread transfer; no reopening.
     // No additional SQLite busy-handler sleep after the queue deadline.
     connection.busy_timeout(Duration::ZERO).map_err(|e| ActorError::Rejected(e.into()))?;
-    let mut service = FixtureChronologyService::from_already_opened_disposable_v7(&mut connection)
+    let mut service = FixtureChronologyService::from_already_opened_disposable_v7(connection)
         .map_err(ActorError::Rejected)?;
     while let Ok(work) = rx.recv() {
         // A full queue is itself a wake-up. Discard outstanding work once
@@ -523,7 +546,6 @@ fn run(mut connection: Connection, rx: Receiver<Command>, closing: Arc<AtomicBoo
             }
         }
     }
-    // SQLite connection dropped on worker, never exported or reopened.
     Ok(())
 }
 
@@ -551,8 +573,8 @@ impl FixtureChronologyActor {
         let closing = Arc::new(AtomicBool::new(false));
         let stopping = closing.clone();
         let (done, finished) = mpsc::channel();
-        // Join off the caller thread. Only report success after the worker
-        // has exited and its connection has been dropped, even on timeout.
+        // Join off the caller thread. A successful receipt requires both
+        // explicit local close and worker exit. It cannot certify a restart.
         let worker = thread::Builder::new().spawn(move || run(connection, rx, stopping))
             .map_err(|_| ActorError::Disconnected)?;
         let supervisor = thread::Builder::new().spawn(move || {
@@ -1004,6 +1026,12 @@ mod tests {
 
     #[test]
     fn p2b_actor_shutdown_and_drop_revoke_cloned_clients() {
+        // An implicit rollback at close must not produce a clean receipt.
+        let unfinished = invented_v7();
+        unfinished.execute_batch("BEGIN").unwrap();
+        assert!(matches!(finish_worker(unfinished, Ok(())),
+                         Err(ActorError::PendingTransactionAtClose)));
+
         // A saturated mailbox and no completion must never imply success.
         // No real worker, SQL operation, sleep or clock race in this branch.
         let (queue, inbox) = mpsc::sync_channel(1);
