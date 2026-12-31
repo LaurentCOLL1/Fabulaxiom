@@ -1087,12 +1087,53 @@ mod tests {
         queued.deadline = Instant::now();
         assert!(matches!(queued.receive::<()>(rx), Err(ActorError::ExpiredBeforeStart)));
         assert!(!queued.start());
-        let mut buffered = Admission::new(Arc::new(AtomicBool::new(false)));
-        let (ready, rx) = mpsc::channel();
-        assert!(buffered.start());
-        ready.send(Ok(())).unwrap();
-        buffered.deadline = Instant::now();
-        assert!(matches!(buffered.receive::<()>(rx), Err(ActorError::OutcomeUnknown)));
+        // Contrast a veto at COMMIT with a successful transaction whose
+        // reply is processed too late. One worker, one invented RAM database.
+        let db = invented_v7();
+        let veto = Arc::new(AtomicBool::new(false));
+        let armed = veto.clone();
+        db.commit_hook(Some(move || armed.swap(false, Ordering::AcqRel))).unwrap();
+        let mut session = FixtureChronologyActor::from_preopened_invented_v7(db).unwrap();
+        let writer = session.client();
+        writer.create_anchor(anchor("a1", "u1"), None).unwrap();
+        veto.store(true, Ordering::Release);
+        assert!(matches!(
+            writer.create_anchor(anchor("a2", "u1"), Some(before("edge12", "a1", "a2"))),
+            Err(ActorError::Domain(FixtureError::Sql(rusqlite::Error::SqliteFailure(e, _))))
+                if e.extended_code == rusqlite::ffi::SQLITE_CONSTRAINT_COMMITHOOK
+        ));
+        assert!(!veto.load(Ordering::Acquire));
+        let rolled_back = writer.snapshot("u1".into()).unwrap();
+        assert_eq!(rolled_back.current_anchor_ids, vec!["a1"]);
+        assert!(rolled_back.precedences.is_empty());
+
+        // Split dispatch from receipt in this test only. The next FIFO read
+        // sees both writes after the worker's COMMIT and autocommit check.
+        let deciding = writer.revoked.read().unwrap();
+        let mut buffered = Arc::new(Admission::new(writer.uncertain.clone()));
+        let (reply, rx) = mpsc::channel();
+        let change = Operation::Anchor {
+            anchor: anchor("a3", "u1"),
+            relation: Some(before("edge13", "a1", "a3")),
+            reply,
+        };
+        assert!(writer.queue.try_send(Command::Execute(buffered.clone(), change)).is_ok());
+        // A separate caller observes the effect without recursively taking
+        // the writer's read lock or consuming its pending reply.
+        let observer = session.client();
+        let committed = thread::spawn(move || observer.snapshot("u1".into()))
+            .join().unwrap().unwrap();
+        assert_eq!(committed.current_anchor_ids, vec!["a1", "a3"]);
+        assert_eq!(committed.current_precedence_ids, vec!["edge13"]);
+        assert!(buffered.claimed.load(Ordering::Acquire));
+        assert!(!writer.uncertain.load(Ordering::Acquire));
+        // Only the client deadline is forced. No sleeps or SQLite interruption.
+        Arc::get_mut(&mut buffered).expect("worker released the admission").deadline = Instant::now();
+        assert!(matches!(buffered.receive(rx), Err(ActorError::OutcomeUnknown)));
+        drop(deciding);
+        assert!(matches!(writer.snapshot("u1".into()), Err(ActorError::OutcomeUnknown)));
+        assert!(matches!(session.renew_session(), Err(ActorError::OutcomeUnknown)));
+        assert!(matches!(session.shutdown(), Err(ActorError::ClosedWithUnconfirmedOutcome)));
         // A timely buffered reply must not publish success once another
         // operation has poisoned the shared session outcome.
         let uncertain = Arc::new(AtomicBool::new(false));
