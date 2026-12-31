@@ -185,6 +185,21 @@ fn m32_r4_default_win32_wal_shm_sidecar_identity_and_reader_snapshot_disposable(
     live.observe(&shm);
     writer.execute("INSERT INTO invented_r4(value) VALUES (2)",[]).unwrap();
     live.observe(&shm);
+    // PASSIVE can succeed without reaching the last frame while this reader
+    // holds its earlier snapshot. The third column is a cumulative count.
+    let passive = || -> (i64, i64, i64) {
+        writer
+            .query_row("PRAGMA main.wal_checkpoint(PASSIVE)", [], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+            })
+            .expect("passive checkpoint of the disposable WAL")
+    };
+    let (busy, total, done) = passive();
+    assert_eq!(busy, 0);
+    assert!(
+        total > 0 && done >= 0 && done < total,
+        "expected incomplete checkpoint with old reader, got {done}/{total}"
+    );
     let old:i64=reader.query_row("SELECT COUNT(*) FROM invented_r4",[],|r|r.get(0)).unwrap();
     assert_eq!(old,1,"reader end-mark must remain unchanged after writer commit");
     let writer_count:i64=writer.query_row("SELECT COUNT(*) FROM invented_r4",[],|r|r.get(0)).unwrap();
@@ -201,6 +216,10 @@ fn m32_r4_default_win32_wal_shm_sidecar_identity_and_reader_snapshot_disposable(
     assert_ne!(wal_id,shm_id);
     live.observe(&shm);
     reader.execute_batch("COMMIT").unwrap();
+    let (busy_after, total_after, done_after) = passive();
+    assert_eq!(busy_after, 0);
+    assert_eq!(total_after, total, "no intervening writes");
+    assert_eq!(done_after, total_after, "reader released its snapshot");
     let new:i64=reader.query_row("SELECT COUNT(*) FROM invented_r4",[],|r|r.get(0)).unwrap();
     assert_eq!(new,2);
     live.observe(&shm);

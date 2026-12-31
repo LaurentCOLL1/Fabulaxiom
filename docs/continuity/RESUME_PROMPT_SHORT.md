@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=a4deb6808dac354b722caae827dd779d6ee13805 ; #583 MERGED CI #52926118014 PASS HEAD exact e696cd69bfbe1c5213cd43bcecd7e599338ba6c5 · postmain #52937968024 PENDING_UNQUALIFIED · date=2026-12-31 · M32-038 QUALIFIED_SCOPED · 68/36 branche, 68/36 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=01c1210a743bcead7b56a1ceba78a051c919b3f1 ; #584 MERGED CI #52938671319 PASS HEAD exact 29f656839e406fd250464e230dc1b9eb2ec5c765 · postmain #53012443920 PENDING_UNQUALIFIED · date=2026-12-31 · M32-038 QUALIFIED_SCOPED · 68/36 branche, 68/36 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #582 postmain PASS. Vérifier #583 postmain #52937968024 sur main exact (44 et 55), puis #38 #8249867127. Aucun PASS transféré.
-2. M32-025, RAM seule, veto 531 et relecture avant réponse tardive proposés. Vérifier p2b_actor_shutdown_and_drop_revoke_cloned_clients (55) sur HEAD et postmain. Quatre volets incomplets. Aucun avis indépendant. D3c conception uniquement. Aucune autorisation Windows. M32-025/026/027/030/068/091 ouvertes. R5 global NON PROVEN. Aucune liaison Tauri. Aucun IPC writer. CSP et racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. #583 postmain PASS. Vérifier #584 postmain #53012443920 sur main exact (44 et 55, veto 531 et relecture RAM avant échéance), puis #38 #8261624549. Aucun PASS transféré.
+2. M32-025, checkpoint PASSIVE jetable CI Windows. Vérifier m32_r4_default_win32_wal_shm_sidecar_identity_and_reader_snapshot_disposable (55) sur HEAD et postmain, incomplet puis complet après COMMIT. Quatre volets incomplets. Aucun avis indépendant. D3c conception uniquement. Aucune autorisation Windows. M32-025/026/027/030/068/091 ouvertes. R5 global NON PROVEN. Aucune liaison Tauri. Aucun IPC writer. CSP et racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
