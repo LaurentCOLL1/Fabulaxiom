@@ -27,6 +27,7 @@ const cases = [];
 // Retain bounded diagnostics only. A page error or a URL can contain a draft.
 let failures = 0;
 let outsideRequests = 0;
+let blockedSockets = 0;
 let phase = "startup";
 const env = { ...process.env, M32_CI_FIXTURE_STAGE: stage };
 const staticNonce = staticMode ? randomBytes(16).toString("hex") : null;
@@ -387,7 +388,9 @@ async function run() {
       outsideRequests++;
       return route.abort("blockedbyclient");
     });
-    await context.routeWebSocket(target => target.origin !== "ws://127.0.0.1:" + port, socket => {
+    // Both fixtures disable HMR. Even a loopback socket is unexpected.
+    await context.routeWebSocket(() => true, socket => {
+      blockedSockets++;
       outsideRequests++;
       return socket.close();
     });
@@ -396,10 +399,34 @@ async function run() {
     });
     const page = await context.newPage();
     page.on("pageerror", () => { failures++; });
+    // A CSP veto can happen before Playwright sees a request. Count these
+    // events from document creation, including startup before networkidle.
+    // Keep only the count in this document, never a URL or a draft.
+    await page.addInitScript(() => {
+      let blocked = 0;
+      document.addEventListener("securitypolicyviolation", event => {
+        if (event.effectiveDirective === "connect-src") blocked++;
+      }, true);
+      Object.defineProperty(window, "__m32BlockedConnections", { get: () => blocked });
+    });
+    async function blockedConnections() {
+      return page.evaluate(async () => {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        return window.__m32BlockedConnections;
+      });
+    }
     const first = () => page.getByRole("combobox", { name: "Premier événement" });
     const second = () => page.getByRole("combobox", { name: "Deuxième événement" });
     async function fresh() {
       await page.goto(url, { waitUntil: "networkidle" });
+      if (cases.length === 0) {
+        phase = "case-1-client";
+        const offlineClient = await page.evaluate(() => window.__m32OfflineViteClient);
+        assert.equal(offlineClient, staticMode ? undefined : true,
+          "STOP: unexpected Vite client mode");
+        if (!staticMode) console.log("M32_091_VITE_CLIENT_AUTOCONNECT_REMOVED_PASS");
+        phase = "case-1";
+      }
       assert.equal(await page.locator("#m32-browser-lab-root").count(), 1);
       assert.equal(await first().inputValue(), "");
       assert.equal(await second().inputValue(), "");
@@ -410,6 +437,7 @@ async function run() {
       // Same network-idle boundary before each selected case acts.
       sampleStaticChild(cases.length + 1);
       await action();
+      assert.equal(await blockedConnections(), 0, "STOP: unexpected connect-src violation");
       if (failures || outsideRequests) throw new Error("STOP: browser or isolation failure");
       cases.push(name);
       console.log("M32_BROWSER_CASE_PASS " + name);
@@ -1553,15 +1581,6 @@ async function run() {
       const request = () => { counts.requests++; };
       const socket = () => { counts.sockets++; };
       const message = () => { counts.console++; };
-      const probe = await page.evaluateHandle(() => {
-        let blocked = 0;
-        const note = event => { if (event.effectiveDirective === "connect-src") blocked++; };
-        document.addEventListener("securitypolicyviolation", note);
-        return {
-          count: () => blocked,
-          detach: () => document.removeEventListener("securitypolicyviolation", note),
-        };
-      });
       context.on("request", request);
       page.on("websocket", socket);
       context.on("console", message);
@@ -1571,23 +1590,14 @@ async function run() {
         await action();
         if (phase.startsWith("case-84-")) phase = "case-84-offline-check";
         assert.equal(await page.evaluate(() => navigator.onLine), false);
-        // Yield to queued policy violation events before checking counters.
-        assert.equal(await probe.evaluate(async p => {
-          await new Promise(resolve => setTimeout(resolve, 0));
-          return p.count();
-        }), 0);
+        assert.equal(await blockedConnections(), 0, "STOP: offline connect-src violation");
         if (phase === "case-84-offline-check") phase = "case-84-offline-counts";
         assert.deepEqual(counts, { requests: 0, sockets: 0, console: 0 });
       } finally {
         context.off("request", request);
         page.off("websocket", socket);
         context.off("console", message);
-        try {
-          await context.setOffline(false);
-        } finally {
-          try { await probe.evaluate(p => p.detach()); }
-          finally { await probe.dispose(); }
-        }
+        await context.setOffline(false);
       }
     }
     await caseRun("84-p3a-refused-incomplete-relation-rolls-back", () =>
@@ -2844,26 +2854,26 @@ async function run() {
     // Historical #463 baseline: M32_BROWSER_REAL_CHROMIUM_PASS 117/117
     console.log("M32_BROWSER_REAL_CHROMIUM_PASS 119/119");
 
-    // Actual Chromium enforced-CSP veto, separate from the 36
-    // fictional interaction cases. Never make an off-loopback network call.
+    // Reuse the intentional CSP veto as a positive control for the same
+    // counter, after all fictional interactions have passed.
     phase = "csp";
     const cspVeto = await page.evaluate(async () => {
-      const notices = [];
-      const handler = event => notices.push({
-        directive: event.effectiveDirective, blocked: event.blockedURI,
-      });
+      let matched = false;
+      const handler = event => {
+        if (event.effectiveDirective === "connect-src" &&
+            event.blockedURI.includes("example.invalid")) matched = true;
+      };
       document.addEventListener("securitypolicyviolation", handler);
       let rejected = false;
       try { await fetch("https://example.invalid/m32-csp-must-block", { mode: "cors" }); }
       catch { rejected = true; }
       await new Promise(resolve => setTimeout(resolve, 200));
       document.removeEventListener("securitypolicyviolation", handler);
-      return { rejected, notices };
+      return { rejected, matched };
     });
     assert.equal(cspVeto.rejected, true, "STOP: Chromium permitted a remote fetch");
-    assert.ok(cspVeto.notices.some(x =>
-      x.directive === "connect-src" && x.blocked.includes("example.invalid")),
-      "STOP: missing actual browser CSP connect-src enforcement");
+    assert.ok(cspVeto.matched, "STOP: missing actual browser CSP connect-src enforcement");
+    assert.ok(await blockedConnections() > 0, "STOP: silent connect-src counter");
     assert.equal(outsideRequests, 0, "STOP: remote request escaped local CSP");
     console.log("M32_CI_CHROMIUM_CSP_CONNECT_BLOCK_PASS: external fetch denied by CSP");
     console.log("M32_091_FIXTURE_CONNECT_NONE_PASS " + (staticMode ? "precompiled" : "vite"));
@@ -2894,6 +2904,7 @@ async function run() {
   }
   assert.equal(failures, 0, "STOP: late browser or child error");
   assert.equal(outsideRequests, 0, "STOP: late request outside fixture");
+  console.log("M32_091_CONNECT_AUDIT_119_PASS " + (staticMode ? "precompiled" : "vite"));
   if (staticMode && hostedWindows) {
     assert.deepEqual(staticSamples.map(sample => sample.caseNumber), sampleCases);
     // Emit measurements only after successful drain and exit. These are
@@ -2909,6 +2920,7 @@ async function run() {
 }
 run().catch(() => {
   console.error("M32_BROWSER_REAL_CHROMIUM_FAIL phase=" + phase +
-    " errors=" + failures + " networkViolations=" + outsideRequests);
+    " errors=" + failures + " networkViolations=" + outsideRequests +
+    " blockedSockets=" + blockedSockets);
   process.exitCode = 1;
 });
