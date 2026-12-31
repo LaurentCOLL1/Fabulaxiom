@@ -40,6 +40,8 @@ pub(crate) enum ActorError {
     WorkerPanicked,
     PendingTransactionAtClose,
     CloseFailed,
+    // The local worker closed successfully, but command results are not settled.
+    ClosedWithUnconfirmedOutcome,
     ShutdownUnconfirmed,
 }
 
@@ -339,7 +341,11 @@ impl FixtureChronologyClient {
             TrySendError::Full(_) => ActorError::QueueFull,
             TrySendError::Disconnected(_) => ActorError::Disconnected,
         })?;
-        admission.receive(rx)
+        let result = admission.receive(rx);
+        // Publish the client's decision before renewal or shutdown can seal
+        // this generation. The worker may already have exited at this point.
+        drop(revoked);
+        result
     }
 
     pub(crate) fn create_calendar(
@@ -625,7 +631,11 @@ impl FixtureChronologyActor {
         // shutdown when the owner still holds it.
         let finished = self.finished.take().expect("owner holds completion receiver");
         let _ = self.client.queue.try_send(Command::Stop);
-        ShutdownReceipt { finished }
+        ShutdownReceipt {
+            finished,
+            revoked: self.client.revoked.clone(),
+            uncertain: self.client.uncertain.clone(),
+        }
     }
 
     pub(crate) fn begin_shutdown(mut self) -> ShutdownReceipt {
@@ -640,10 +650,12 @@ impl FixtureChronologyActor {
     }
 }
 
-// Holds only the supervisor's reply channel. The worker exclusively owns
-// the fixture. A timeout returns the receipt so completion stays observable.
+// The receipt keeps the final generation's metadata, never a command sender
+// or connection. A timeout returns it so completion stays observable.
 pub(crate) struct ShutdownReceipt {
     finished: Receiver<Result<(), ActorError>>,
+    revoked: Arc<RwLock<bool>>,
+    uncertain: Arc<AtomicBool>,
 }
 
 pub(crate) enum ShutdownWait {
@@ -652,9 +664,21 @@ pub(crate) enum ShutdownWait {
 }
 
 impl ShutdownReceipt {
+    fn seal_after_close(&self) -> Result<(), ActorError> {
+        // Joining the worker does not join callers still deciding whether a
+        // reply arrived in time. Never block shutdown behind such a caller.
+        let mut revoked = self.revoked.try_write()
+            .map_err(|_| ActorError::ClosedWithUnconfirmedOutcome)?;
+        *revoked = true;
+        if self.uncertain.load(Ordering::Acquire) {
+            return Err(ActorError::ClosedWithUnconfirmedOutcome);
+        }
+        Ok(())
+    }
+
     pub(crate) fn wait(self, budget: Duration) -> ShutdownWait {
         match self.finished.recv_timeout(budget) {
-            Ok(result) => ShutdownWait::Finished(result),
+            Ok(result) => ShutdownWait::Finished(result.and_then(|()| self.seal_after_close())),
             Err(mpsc::RecvTimeoutError::Disconnected) => ShutdownWait::Finished(Err(ActorError::WorkerPanicked)),
             Err(mpsc::RecvTimeoutError::Timeout) => ShutdownWait::Pending(self),
         }
@@ -1103,7 +1127,15 @@ mod tests {
         assert!(late.send(Ok(())).is_err());
         assert!(matches!(next.client().snapshot("u1".into()), Err(ActorError::OutcomeUnknown)));
         assert!(matches!(next.renew_session(), Err(ActorError::OutcomeUnknown)));
-        next.shutdown().unwrap();
+        assert!(matches!(next.shutdown(), Err(ActorError::ClosedWithUnconfirmedOutcome)));
+        // Model the interval between a buffered reply and the caller's final
+        // decision. The real worker can close, but this reader still exists.
+        let next = FixtureChronologyActor::from_preopened_invented_v7(invented_v7()).unwrap();
+        let reader = next.client();
+        let deciding = reader.revoked.read().unwrap();
+        assert!(matches!(next.shutdown(), Err(ActorError::ClosedWithUnconfirmedOutcome)));
+        drop(deciding);
+        assert!(matches!(reader.snapshot("u1".into()), Err(ActorError::Disconnected)));
         let next=FixtureChronologyActor::from_preopened_invented_v7(invented_v7()).unwrap();
         let another=next.client();
         drop(next);
