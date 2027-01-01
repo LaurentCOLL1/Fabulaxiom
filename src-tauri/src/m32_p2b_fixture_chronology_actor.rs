@@ -30,6 +30,8 @@ const RESPONSE_BUDGET: Duration = Duration::from_secs(5);
 pub(crate) enum ActorError {
     Rejected(FixtureError),
     RejectedAfterClose(FixtureError),
+    WorkerRejectedAfterClose(FixtureError),
+    StartupUnconfirmed,
     Domain(FixtureError),
     QueueFull,
     SessionBusy,
@@ -420,12 +422,13 @@ impl FixtureChronologyClient {
 
 }
 
-fn run(mut connection: Connection, rx: Receiver<Command>, closing: Arc<AtomicBool>)
+fn run(mut connection: Connection, rx: Receiver<Command>, closing: Arc<AtomicBool>,
+       ready: mpsc::Sender<()>)
     -> Result<(), ActorError>
 {
     // End the service borrow before consuming this very connection. A
     // command-loop error must also go through the explicit close path.
-    let result = run_commands(&mut connection, rx, closing);
+    let result = run_commands(&mut connection, rx, closing, ready);
     finish_worker(connection, result)
 }
 
@@ -448,7 +451,8 @@ fn close_idle_fixture(connection: Connection) -> Result<(), ActorError> {
     }
 }
 
-fn run_commands(connection: &mut Connection, rx: Receiver<Command>, closing: Arc<AtomicBool>)
+fn run_commands(connection: &mut Connection, rx: Receiver<Command>, closing: Arc<AtomicBool>,
+                ready: mpsc::Sender<()>)
     -> Result<(), ActorError>
 {
     // The exclusive fixture was validated BEFORE thread transfer; no reopening.
@@ -456,6 +460,10 @@ fn run_commands(connection: &mut Connection, rx: Receiver<Command>, closing: Arc
     connection.busy_timeout(Duration::ZERO).map_err(|e| ActorError::Rejected(e.into()))?;
     let mut service = FixtureChronologyService::from_already_opened_disposable_v7(connection)
         .map_err(ActorError::Rejected)?;
+    // Only the owning thread can confirm its own setup. No command has
+    // been admitted yet. A departed caller leaves through finish_worker.
+    ready.send(()).map_err(|_| ActorError::StartupUnconfirmed)?;
+    drop(ready);
     while let Ok(work) = rx.recv() {
         // A full queue is itself a wake-up. Discard outstanding work once
         // shutdown wins admission, even when the Stop marker did not fit.
@@ -597,15 +605,49 @@ impl FixtureChronologyActor {
         let closing = Arc::new(AtomicBool::new(false));
         let stopping = closing.clone();
         let (done, finished) = mpsc::channel();
-        // Join off the caller thread. A successful receipt requires both
-        // explicit local close and worker exit. It cannot certify a restart.
-        let worker = thread::Builder::new().spawn(move || run(connection, rx, stopping))
-            .map_err(|_| ActorError::Disconnected)?;
-        let supervisor = thread::Builder::new().spawn(move || {
+        // Keep the connection here until both threads exist. Losing a
+        // join handle on a failed supervisor spawn must not orphan SQLite.
+        let (handoff, incoming) = mpsc::channel();
+        let (ready, startup) = mpsc::channel();
+        let Ok(worker) = thread::Builder::new().spawn(move || {
+            let db = incoming.recv().map_err(|_| ActorError::StartupUnconfirmed)?;
+            run(db, rx, stopping, ready)
+        }) else {
+            close_idle_fixture(connection)?;
+            return Err(ActorError::StartupUnconfirmed);
+        };
+        let Ok(supervisor) = thread::Builder::new().spawn(move || {
             let _ = done.send(worker.join().unwrap_or(Err(ActorError::WorkerPanicked)));
-        }).map_err(|_| ActorError::ShutdownUnconfirmed)?;
-        // The supervisor owns only the join handle and completion sender.
+        }) else {
+            drop(handoff);
+            close_idle_fixture(connection)?;
+            return Err(ActorError::StartupUnconfirmed);
+        };
         drop(supervisor);
+        if let Err(undelivered) = handoff.send(connection) {
+            close_idle_fixture(undelivered.0)?;
+            return Err(ActorError::StartupUnconfirmed);
+        }
+        drop(handoff);
+        let start = Instant::now();
+        match startup.recv_timeout(RESPONSE_BUDGET) {
+            Ok(()) => {}
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                closing.store(true, Ordering::Release);
+                return Err(ActorError::StartupUnconfirmed);
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                // A missing ready signal alone says nothing about close.
+                // Charge the join receipt to the same startup wait budget.
+                drop(queue);
+                let remaining = RESPONSE_BUDGET.saturating_sub(start.elapsed());
+                return Err(match finished.recv_timeout(remaining) {
+                    Ok(Err(ActorError::Rejected(reason))) => ActorError::WorkerRejectedAfterClose(reason),
+                    Ok(Err(error)) => error,
+                    Ok(Ok(())) | Err(_) => ActorError::StartupUnconfirmed,
+                });
+            }
+        }
         Ok(Self {
             client: FixtureChronologyClient {
                 queue, closing, revoked: Arc::new(RwLock::new(false)),
@@ -1053,6 +1095,7 @@ mod tests {
 
     #[test]
     fn p2b_actor_rejects_unqualified_v6_and_query_only() {
+        use rusqlite::hooks::{AuthContext, Authorization};
         let v6=crate::world_time_schema_tests::v6();
         assert!(matches!(
             FixtureChronologyActor::from_preopened_invented_v7(v6),
@@ -1064,6 +1107,26 @@ mod tests {
             FixtureChronologyActor::from_preopened_invented_v7(db),
             Err(ActorError::RejectedAfterClose(FixtureError::Stop("query_only connection")))
         ));
+
+        // The caller's preflight succeeds. Deny SQL only after transfer,
+        // so returning a client before the second validation fails here.
+        let db = invented_v7();
+        let caller = thread::current().id();
+        let denied = Arc::new(AtomicBool::new(false));
+        let observed = denied.clone();
+        db.authorizer(Some(move |_: AuthContext<'_>| {
+            if thread::current().id() == caller {
+                Authorization::Allow
+            } else {
+                observed.store(true, Ordering::Release);
+                Authorization::Deny
+            }
+        })).unwrap();
+        assert!(matches!(
+            FixtureChronologyActor::from_preopened_invented_v7(db),
+            Err(ActorError::WorkerRejectedAfterClose(_))
+        ));
+        assert!(denied.load(Ordering::Acquire));
     }
 
     #[test]
