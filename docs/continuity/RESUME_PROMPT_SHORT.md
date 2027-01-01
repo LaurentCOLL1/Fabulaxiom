@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=65191770deb4ccea30142912227fd8b5221d357d ; #586 MERGED CI #53097349323 PASS HEAD exact e137aa573e739ed49122adacf844b9fa766da4dc · postmain #53098748037 PENDING_UNQUALIFIED · date=2027-01-01 · M32-038 QUALIFIED_SCOPED · 68/36 branche, 68/36 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=e75a994f20b63e3646469a0c3f41c20851c89413 ; #587 MERGED CI #53099175425 PASS HEAD exact 50cf789514a72f03fc5bd80aed509d57717f296e · postmain #53115372798 PENDING_UNQUALIFIED · date=2027-01-01 · M32-038 QUALIFIED_SCOPED · 68/36 branche, 68/36 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #585 postmain PASS. Vérifier #586 postmain #53098748037 sur main exact (44 et 55, trois fermetures explicites), puis #38 #8274606697. Aucun PASS transféré.
-2. M32-025, CI Windows jetable. Vérifier m32_d3b_busy_close_does_not_attest_restart_even_after_final_close (55) sur HEAD et postmain, deux WAIT_TIMEOUT puis refus après libération. Quatre volets incomplets. Aucun avis indépendant. D3c conception uniquement. Aucune autorisation Windows. M32-025/026/027/030/068/091 ouvertes. R5 global NON PROVEN. Aucune liaison Tauri. Aucun IPC writer. CSP et racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. #586 postmain PASS. Vérifier #587 postmain #53115372798 sur main exact (44 et 55, deux WAIT_TIMEOUT et refus après libération), puis #38 #8277342772.
+2. M32-025/027/030, revue des 47 cas et des limites USN/WAL. Vérifier HEAD et postmain. Quatre volets incomplets. Aucun avis indépendant. D3c conception uniquement. Aucune autorisation Windows. M32-025/026/027/030/068/091 ouvertes. R5 global NON PROVEN. Aucune liaison Tauri. Aucun IPC writer. CSP et racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité
