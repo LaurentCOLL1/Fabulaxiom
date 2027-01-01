@@ -31,7 +31,9 @@ let blockedSockets = 0;
 let phase = "startup";
 const env = { ...process.env, M32_CI_FIXTURE_STAGE: stage };
 const staticNonce = staticMode ? randomBytes(16).toString("hex") : null;
+const viteNonce = staticMode ? null : randomBytes(16).toString("hex");
 if (staticMode) env.M32_CI_READY_NONCE = staticNonce;
+else env.M32_CI_VITE_NONCE = viteNonce;
 if (staticMode) {
   const build = spawnSync(process.execPath, [
     path.join(root, "node_modules", "vite", "bin", "vite.js"),
@@ -45,10 +47,8 @@ const server = spawn(
   process.execPath,
   staticMode
     ? [path.join(root, "tools", "m32_ci_precompiled_server.cjs")]
-    : [path.join(root, "node_modules", "vite", "bin", "vite.js"),
-      "--config", path.join(root, "vite.m32-ci-isolated.config.mts"),
-      "--port", port, "--strictPort"],
-  { cwd: root, stdio: staticMode ? ["ignore", "pipe", "pipe", "ipc"] : "pipe",
+    : [path.join(root, "tools", "m32_ci_vite_server.mjs")],
+  { cwd: root, stdio: ["ignore", "pipe", "pipe", "ipc"],
     shell: false, windowsHide: true, env },
 );
 server.on("error", () => { failures++; });
@@ -56,6 +56,22 @@ server.on("error", () => { failures++; });
 server.stderr.resume();
 const serverClosed = new Promise(resolve =>
   server.once("close", (code, signal) => resolve({ code, signal })));
+// Vite must acknowledge both boundaries on this child's private channel.
+// A late, duplicate or out-of-order message vetoes the entire run.
+let viteState = "starting";
+if (!staticMode) server.on("message", message => {
+  const type = viteState === "starting" ? "M32_CI_VITE_LISTENING"
+    : viteState === "stopping" ? "M32_CI_VITE_HTTP_CLOSED" : null;
+  try {
+    assert.ok(type && Number.isSafeInteger(server.pid) && server.pid > 0);
+    assert.deepEqual(message, { type, pid: server.pid, nonce: viteNonce,
+      host: "127.0.0.1", port: 14279 });
+    viteState = viteState === "starting" ? "listening" : "closed";
+  } catch {
+    viteState = "invalid";
+    failures++;
+  }
+});
 async function stopFixtureServer() {
   let timeout;
   try {
@@ -65,8 +81,12 @@ async function stopFixtureServer() {
       assert.ok(server.connected && server.exitCode === null && server.signalCode === null,
         "STOP: static child already disconnected");
       server.send({ type: "M32_CI_STATIC_DRAIN", nonce: staticNonce });
-    } else if (server.exitCode === null && server.signalCode === null) {
-      server.kill();
+    } else {
+      assert.ok(viteState === "listening" && server.connected &&
+        server.exitCode === null && server.signalCode === null,
+        "STOP: Vite child exited before drain");
+      viteState = "stopping";
+      server.send({ type: "M32_CI_VITE_DRAIN", nonce: viteNonce });
     }
     const result = await Promise.race([
       serverClosed,
@@ -87,6 +107,10 @@ async function stopFixtureServer() {
       assert.ok(staticBalanced, "STOP: static socket or response closure unconfirmed");
       console.log("M32_091_STATIC_SOCKETS_AND_RESPONSES_BALANCED_PASS");
       console.log("M32_091_STATIC_HTTP_DRAIN_AND_EXIT_PASS");
+    } else {
+      assert.ok(result.code === 0 && result.signal === null && viteState === "closed" &&
+        !server.connected && !failures, "STOP: Vite HTTP closure or child exit unconfirmed");
+      console.log("M32_091_VITE_HTTP_CLOSE_AND_EXIT_PASS");
     }
   } finally {
     clearTimeout(timeout);
@@ -122,12 +146,16 @@ async function awaitLocalServer() {
       const witness = ownedReady.status();
       if (witness.error) throw new Error("STOP: child IPC witness invalid: " + witness.error);
       if (!witness.ready) { await sleep(350); continue; }
+    } else if (viteState !== "listening") {
+      await sleep(350);
+      continue;
     }
     try {
       const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(900) });
       await response.body?.cancel();
       if (response.ok) {
-        if (staticMode && (!ownedReady.status().ready || server.exitCode !== null)) {
+        if (!server.connected || server.exitCode !== null || server.signalCode !== null ||
+            !(staticMode ? ownedReady.status().ready : viteState === "listening")) {
           throw Error("STOP: own server no longer owns a live IPC witness");
         }
         return;
