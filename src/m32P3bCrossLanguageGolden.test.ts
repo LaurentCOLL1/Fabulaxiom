@@ -147,6 +147,16 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
     rows.length = 513;
     Object.defineProperty(rows, "0", { get() { throw Error("Row accessed before size check"); } });
     expect(() => session.createSampleReader(state, samples)).toThrow(/Taille du catalogue/);
+    // Same UTF-16 boundary and ASCII identifier limit as the RAM actor.
+    const edgeName = "界".repeat(158) + "🚂";
+    const bindRow = (id: string, name: string) => session.createSampleReader(
+      state, new Map([[fixture.universe_id, [{ id, name }]]]),
+    );
+    await expect(session.readEventPage(state, pages.first, bindRow("a", edgeName)))
+      .resolves.toEqual({ events: [{ id: "a", name: edgeName }], has_more: false });
+    expect(() => bindRow("b", "x".repeat(159) + "🚂")).toThrow(/Événement invalide/);
+    expect(() => bindRow("c", "界".repeat(161))).toThrow(/Événement invalide/);
+    expect(() => bindRow("z".repeat(161), "Eclipse")).toThrow(/Événement invalide/);
     const jsonRead = session.requestEventPage(state, pages.first);
     const json = JSON.stringify({ ...replies.first, request_id: jsonRead.request_id });
     expect(jsonRead.receiveJson(json)).toEqual(replies.first.page);

@@ -9,7 +9,7 @@
 use crate::{
     m32_manual_chronology as chronology,
     m32_p2_fixture_chronology_service::{
-        EventPage, FixtureChronologyService, FixtureError, FixtureSnapshot, RelationDraft,
+        EventChoice, EventPage, FixtureChronologyService, FixtureError, FixtureSnapshot, RelationDraft,
     },
 };
 use rusqlite::{Connection, TransactionState};
@@ -290,13 +290,9 @@ impl FixtureEventReader {
         if !(1..=9_007_199_254_740_991).contains(&request_id) {
             return Err(ActorError::Domain(FixtureError::Stop("invalid request id")));
         }
-        let valid_id = |id: &str| {
-            (1..=160).contains(&id.len())
-                && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-        };
         if query.kind != "list_events" || query.universe_id != self.universe
-            || !self.universe.starts_with("fiction-") || !valid_id(&self.universe)
-            || query.after_id.as_deref().is_some_and(|id| !valid_id(id))
+            || !self.universe.starts_with("fiction-") || !EventChoice::valid_id(&self.universe)
+            || query.after_id.as_deref().is_some_and(|id| !EventChoice::valid_id(id))
             || !(1..=32).contains(&query.limit)
         {
             return Err(ActorError::Domain(FixtureError::Stop("invalid event query")));
@@ -308,9 +304,8 @@ impl FixtureEventReader {
         }
         let mut previous = query.after_id.as_deref();
         for event in &page.events {
-            if !valid_id(&event.id) || previous.is_some_and(|id| event.id.as_str() <= id)
-                || event.name.is_empty() || event.name.encode_utf16().take(161).count() > 160
-                || event.name.chars().any(char::is_control)
+            if !EventChoice::valid_id(&event.id) || previous.is_some_and(|id| event.id.as_str() <= id)
+                || !EventChoice::valid_name(&event.name)
             {
                 return Err(ActorError::Domain(FixtureError::Stop("invalid event reply")));
             }
@@ -1308,7 +1303,31 @@ mod tests {
                ('fiction-event-b','fiction-one','event','Eclipse'),
                ('fiction-event-a','fiction-one','event','Eclipse');"
         ).unwrap();
+        // Keep the shared wire examples unchanged. Exercise the service
+        // boundary itself, before the outer reader can mask a bad page.
+        db.execute("INSERT INTO universes(id,name) VALUES ('fiction-bounds','Bounds')", []).unwrap();
+        let edge_name = format!("{}🚂", "界".repeat(158));
+        db.execute(
+            "INSERT INTO narrative_entities(id,universe_id,kind,name) VALUES
+             ('a','fiction-bounds','event',?1), ('b','fiction-bounds','event',?2),
+             ('c','fiction-bounds','event',?3), (?4,'fiction-bounds','event','Eclipse')",
+            rusqlite::params![&edge_name, format!("{}🚂", "x".repeat(159)),
+                "界".repeat(161), "z".repeat(161)],
+        ).unwrap();
         let mut owner = FixtureChronologyActor::from_preopened_invented_v7(db).unwrap();
+        let bounded = owner.client();
+        let page = bounded.list_events("fiction-bounds".into(), None, 1).unwrap();
+        assert!(page.has_more);
+        assert_eq!(page.events[0].name, edge_name);
+        // The extra row only indicates continuation. Once requested, a
+        // malformed row rejects the entire page, including any valid prefix.
+        for after in [None, Some("b"), Some("c")] {
+            assert!(matches!(
+                bounded.list_events("fiction-bounds".into(), after.map(str::to_owned), 2),
+                Err(ActorError::Domain(FixtureError::Stop("invalid event row")))
+            ));
+        }
+        drop(bounded);
         let reader = owner.event_reader(universe);
         let pages = &spec["event_pages"];
         let decode = |key: &str| serde_json::from_value::<EventPageQuery>(pages[key].clone()).unwrap();
