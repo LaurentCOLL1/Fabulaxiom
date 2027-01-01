@@ -147,9 +147,22 @@ describe("M3.2 P3a browser-only typed chronology command contract",()=>{
     ]) {
       expect(() => session.begin(s).commit(command as P3Command)).toThrow(/non autorisé|trop long/);
     }
+    const exact = { kind:"exact" as const, calendar:"Calendrier", precision:"" };
+    const create: P3Command = {
+      kind:"create_anchor_with_optional_relation", universe_id:"fiction-one",
+      time:{ ...exact, label:"A\ud800" }, relation:null,
+    };
+    expect(() => session.begin(s).commit(create)).toThrow("Texte de commande invalide ou trop long.");
+    expect(() => session.begin(s).commit({
+      kind:"create_precedence", universe_id:"fiction-one",
+      relation:{ ...relation, reason:"B\udfff" },
+    })).toThrow("Saisissez une justification du lien de 1 à 160 caractères.");
     expect(s.commands_committed).toBe(0);
     expect(s.draft.audit).toHaveLength(0);
-    expect(session.begin(s).commit(anchor()).commands_committed).toBe(1);
+    const label = "A".repeat(158) + "🚂";
+    const next = session.begin(s).commit({ ...create, time:{ ...exact, label } });
+    expect(next.commands_committed).toBe(1);
+    expect(next.draft.snapshot.anchors.slice(-1)[0]?.fictional_label).toBe(label);
   });
   it("07 exact historical revision is selected by immutable r2, not guessed r3",()=>{
     const next=applyP3FictionalCommand(start(),{
