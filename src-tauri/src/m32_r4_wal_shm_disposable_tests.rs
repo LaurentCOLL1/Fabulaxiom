@@ -166,6 +166,24 @@ fn observe_rollback_journal_identity_disposable() {
     assert!(!owned.sidecar("-shm").exists());
 }
 
+// Compare the engine behind the already-open fixture with the upstream
+// 3.53.2 release, not with a version inferred from the Rust package name.
+// This identifies the reported SQLite source, not a database or binary.
+pub(crate) fn assert_fixture_sqlite_source(db: &Connection) {
+    const SOURCE: &str = concat!(
+        "2026-06-03 19:12:13 ",
+        "d6e03d8c777cfa2d35e3b60d8ec3e0187f3e9f99d8e2ee9cac695fd6fcdf1a24"
+    );
+    let (version, source): (String, String) = db
+        .query_row("SELECT sqlite_version(), sqlite_source_id()", [], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })
+        .expect("SQLite source on the disposable connection");
+    assert_eq!(version, "3.53.2");
+    assert_eq!(source, SOURCE);
+    assert_eq!(rusqlite::version_number(), 3_053_002);
+}
+
 #[test]
 fn m32_r4_default_win32_wal_shm_sidecar_identity_and_reader_snapshot_disposable() {
     let owned=OwnedFixture::new();
@@ -177,6 +195,11 @@ fn m32_r4_default_win32_wal_shm_sidecar_identity_and_reader_snapshot_disposable(
     let writer=Connection::open(&main).expect("fresh test-only SQLite writer");
     let mode:String=writer.query_row("PRAGMA journal_mode=WAL",[],|r|r.get(0)).unwrap();
     assert_eq!(mode.to_ascii_lowercase(),"wal");
+    assert_fixture_sqlite_source(&writer);
+    // Observe the effective setting after switching to WAL. Do not set it
+    // here or infer that a power interruption has been exercised.
+    let sync: i64 = writer.query_row("PRAGMA main.synchronous", [], |row| row.get(0)).unwrap();
+    assert_eq!(sync, 2, "expected FULL on the disposable WAL connection");
     writer.execute_batch("PRAGMA wal_autocheckpoint=0;
         CREATE TABLE invented_r4 (value INTEGER NOT NULL);
         INSERT INTO invented_r4(value) VALUES (1);").unwrap();
