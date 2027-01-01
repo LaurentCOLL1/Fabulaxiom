@@ -12,7 +12,7 @@ use crate::{
         EventPage, FixtureChronologyService, FixtureError, FixtureSnapshot, RelationDraft,
     },
 };
-use rusqlite::Connection;
+use rusqlite::{Connection, TransactionState};
 use std::{
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
@@ -29,6 +29,7 @@ const RESPONSE_BUDGET: Duration = Duration::from_secs(5);
 #[derive(Debug)]
 pub(crate) enum ActorError {
     Rejected(FixtureError),
+    RejectedAfterClose(FixtureError),
     Domain(FixtureError),
     QueueFull,
     SessionBusy,
@@ -39,6 +40,7 @@ pub(crate) enum ActorError {
     Disconnected,
     WorkerPanicked,
     PendingTransactionAtClose,
+    TransactionStateUnknownAtClose,
     CloseFailed,
     // The local worker closed successfully, but command results are not settled.
     ClosedWithUnconfirmedOutcome,
@@ -428,15 +430,22 @@ fn run(mut connection: Connection, rx: Receiver<Command>, closing: Arc<AtomicBoo
 }
 
 fn finish_worker(connection: Connection, result: Result<(), ActorError>) -> Result<(), ActorError> {
+    close_idle_fixture(connection)?;
+    result
+}
+
+fn close_idle_fixture(connection: Connection) -> Result<(), ActorError> {
     // SQLite can close successfully by rolling back a pending transaction.
-    // Neither that nor a fallback Drop after a failed close is a clean stop.
-    let pending = !connection.is_autocommit();
+    // Observe both a deferred BEGIN and any active schema transaction.
+    // Even a failed state query must not skip the explicit close.
+    let autocommit = connection.is_autocommit();
+    let state = connection.transaction_state::<&str>(None);
     connection.close().map_err(|_| ActorError::CloseFailed)?;
-    result?;
-    if pending {
-        return Err(ActorError::PendingTransactionAtClose);
+    match state {
+        Ok(TransactionState::None) if autocommit => Ok(()),
+        Ok(_) => Err(ActorError::PendingTransactionAtClose),
+        Err(_) => Err(ActorError::TransactionStateUnknownAtClose),
     }
-    Ok(())
 }
 
 fn run_commands(connection: &mut Connection, rx: Receiver<Command>, closing: Arc<AtomicBool>)
@@ -560,20 +569,29 @@ pub(crate) struct FixtureChronologyActor {
     finished: Option<Receiver<Result<(), ActorError>>>,
 }
 impl FixtureChronologyActor {
-    /// Caller-created fixture only. This is not a source-identity gate.
-    pub(crate) fn from_preopened_invented_v7(mut connection: Connection)
-        -> Result<Self, ActorError>
-    {
-        FixtureChronologyService::from_already_opened_disposable_v7(&mut connection)
-            .map_err(ActorError::Rejected)?;
+    fn validate_before_start(connection: &mut Connection) -> Result<(), FixtureError> {
         // P2b is RAM-only even in tests: never accept a fixture backed by a
         // pathname. This is intentionally stricter than the P2a disk contract.
         let backing: String = connection.query_row(
             "SELECT file FROM pragma_database_list WHERE name='main'",
             [], |row| row.get(0),
-        ).map_err(|_| ActorError::Rejected(FixtureError::Stop("cannot verify RAM-only main")))?;
+        ).map_err(|_| FixtureError::Stop("cannot verify RAM-only main"))?;
         if !backing.is_empty() {
-            return Err(ActorError::Rejected(FixtureError::Stop("disk-backed database refused")));
+            return Err(FixtureError::Stop("disk-backed database refused"));
+        }
+        FixtureChronologyService::from_already_opened_disposable_v7(connection)?;
+        Ok(())
+    }
+
+    /// Caller-created fixture only. This is not a source-identity gate.
+    pub(crate) fn from_preopened_invented_v7(mut connection: Connection)
+        -> Result<Self, ActorError>
+    {
+        // A validation refusal owns the connection but has no worker to
+        // finish it. Do not publish a client or imply a session existed.
+        if let Err(reason) = Self::validate_before_start(&mut connection) {
+            close_idle_fixture(connection)?;
+            return Err(ActorError::RejectedAfterClose(reason));
         }
         let (queue, rx) = mpsc::sync_channel(QUEUE_CAPACITY);
         let closing = Arc::new(AtomicBool::new(false));
@@ -1038,13 +1056,13 @@ mod tests {
         let v6=crate::world_time_schema_tests::v6();
         assert!(matches!(
             FixtureChronologyActor::from_preopened_invented_v7(v6),
-            Err(ActorError::Rejected(_))
+            Err(ActorError::RejectedAfterClose(FixtureError::Stop("not an isolated writable v7 fixture")))
         ));
         let db=invented_v7();
         db.pragma_update(None,"query_only",true).unwrap();
         assert!(matches!(
             FixtureChronologyActor::from_preopened_invented_v7(db),
-            Err(ActorError::Rejected(_))
+            Err(ActorError::RejectedAfterClose(FixtureError::Stop("query_only connection")))
         ));
     }
 
