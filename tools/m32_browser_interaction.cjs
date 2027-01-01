@@ -59,13 +59,25 @@ const serverClosed = new Promise(resolve =>
 // Vite must acknowledge both boundaries on this child's private channel.
 // A late, duplicate or out-of-order message vetoes the entire run.
 let viteState = "starting";
+let viteTotals;
 if (!staticMode) server.on("message", message => {
   const type = viteState === "starting" ? "M32_CI_VITE_LISTENING"
     : viteState === "stopping" ? "M32_CI_VITE_HTTP_CLOSED" : null;
   try {
     assert.ok(type && Number.isSafeInteger(server.pid) && server.pid > 0);
-    assert.deepEqual(message, { type, pid: server.pid, nonce: viteNonce,
-      host: "127.0.0.1", port: 14279 });
+    const expected = { type, pid: server.pid, nonce: viteNonce,
+      host: "127.0.0.1", port: 14279 };
+    if (viteState === "stopping") {
+      const { sockets, closedSockets, responses, closedResponses, finished, interrupted } =
+        message.totals;
+      const counts = { sockets, closedSockets, responses, closedResponses, finished, interrupted };
+      assert.ok(Object.values(counts).every(n => Number.isSafeInteger(n) && n >= 0));
+      assert.ok(sockets > 0 && closedSockets === sockets && responses > 0 &&
+        closedResponses === responses && finished > 0 && finished + interrupted === responses);
+      expected.totals = counts;
+    }
+    assert.deepEqual(message, expected);
+    if (viteState === "stopping") viteTotals = expected.totals;
     viteState = viteState === "starting" ? "listening" : "closed";
   } catch {
     viteState = "invalid";
@@ -307,7 +319,7 @@ async function assertNormalAppNotServed() {
 const hostedWindows = process.platform === "win32" && process.env.GITHUB_ACTIONS === "true"
   && process.env.RUNNER_ENVIRONMENT === "github-hosted";
 const sampleCases = [1, 60, 119];
-const staticSamples = [];
+const serverSamples = [];
 
 // Observe the existing offline command cycle on the hosted Windows runner.
 // These totals include the whole renderer and automation overhead. Never
@@ -360,12 +372,13 @@ async function observeP3Resources(context, page, action) {
   }
 }
 let serverStart;
-function sampleStaticChild(caseNumber) {
-  if (!staticMode || !hostedWindows || !sampleCases.includes(caseNumber)) return;
+function sampleServerChild(caseNumber) {
+  if (!hostedWindows || !sampleCases.includes(caseNumber)) return;
   const pid = server.pid;
   assert.ok(Number.isSafeInteger(pid) && pid > 0 && server.connected &&
     server.exitCode === null && server.signalCode === null);
-  assert.deepEqual(ownedReady.status(), { ready: true, error: null });
+  if (staticMode) assert.deepEqual(ownedReady.status(), { ready: true, error: null });
+  else assert.equal(viteState, "listening");
   const result = spawnSync("pwsh.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command",
     `$ErrorActionPreference = 'Stop'
     $child = [System.Diagnostics.Process]::GetProcessById(${pid})
@@ -380,14 +393,14 @@ function sampleStaticChild(caseNumber) {
     } finally { $child.Dispose() }`],
     { windowsHide: true, shell: false, timeout: 10000, maxBuffer: 4096, encoding: "utf8" });
   assert.ok(result.status === 0 && !result.error && !result.stderr.trim(),
-    "STOP M32-091: static child metrics unavailable");
+    "STOP M32-091: direct child metrics unavailable");
   const values = /^([1-9]\d{0,18}),([1-9]\d*),([1-9]\d*)$/.exec(result.stdout.trim());
   assert.ok(values, "STOP M32-091: malformed child metrics");
   const [, stamp, handles, bytes] = values;
   if (serverStart === undefined) serverStart = stamp;
   assert.ok(stamp === serverStart && Number.isSafeInteger(Number(handles)) &&
     Number.isSafeInteger(Number(bytes)), "STOP M32-091: inconsistent child metrics");
-  staticSamples.push({ caseNumber, handles: Number(handles), privateBytes: Number(bytes) });
+  serverSamples.push({ caseNumber, handles: Number(handles), privateBytes: Number(bytes) });
 }
 
 async function run() {
@@ -469,7 +482,7 @@ async function run() {
       phase = "case-" + (cases.length + 1);
       await fresh();
       // Same network-idle boundary before each selected case acts.
-      sampleStaticChild(cases.length + 1);
+      sampleServerChild(cases.length + 1);
       const before = { ...counts };
       await action();
       assert.equal(await blockedConnections(), 0, "STOP: unexpected connect-src violation");
@@ -2938,13 +2951,16 @@ async function run() {
   assert.equal(outsideRequests, 0, "STOP: late request outside fixture");
   console.log("M32_091_CONNECT_AUDIT_119_PASS " + (staticMode ? "precompiled" : "vite"));
   console.log("M32_091_ACTION_IO_119_PASS " + (staticMode ? "precompiled" : "vite"));
-  if (staticMode && hostedWindows) {
-    assert.deepEqual(staticSamples.map(sample => sample.caseNumber), sampleCases);
-    // Emit measurements only after successful drain and exit. These are
-    // observations, not an arbitrary stability threshold or a runtime gate.
-    console.log("M32_091_STATIC_WIN32_RESOURCE_SAMPLES " + JSON.stringify(staticSamples));
+  if (!staticMode) {
+    // A client can cancel a body. Never silently count that as delivery.
+    assert.ok(viteTotals);
+    console.log("M32_091_VITE_HTTP_TOTALS " + JSON.stringify(viteTotals));
   }
   if (hostedWindows) {
+    assert.deepEqual(serverSamples.map(sample => sample.caseNumber), sampleCases);
+    const label = staticMode ? "M32_091_STATIC_WIN32_RESOURCE_SAMPLES "
+      : "M32_091_VITE_WIN32_RESOURCE_SAMPLES ";
+    console.log(label + JSON.stringify(serverSamples));
     assert.deepEqual(rendererSamples.map(sample => sample.stage), rendererStages);
     console.log("M32_091_P3_RENDERER_SAMPLES " + (staticMode ? "precompiled " : "vite ") +
       JSON.stringify(rendererSamples));

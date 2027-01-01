@@ -7,10 +7,46 @@ import { createServer } from "vite";
 const nonce = process.env.M32_CI_VITE_NONCE;
 const host = "127.0.0.1";
 const port = 14279;
-const notify = type => new Promise((resolve, reject) => {
-  process.send({ type, pid: process.pid, nonce, host, port },
+const notify = (type, totals) => new Promise((resolve, reject) => {
+  const message = { type, pid: process.pid, nonce, host, port };
+  if (totals) message.totals = totals;
+  process.send(message,
     error => error ? reject(error) : resolve());
 });
+
+// Observe the server before listen. Never retain a request, URL or socket.
+// The HTTP server can emit close before the last socket's close callback.
+function observeResources(http) {
+  const totals = { sockets: 0, closedSockets: 0, responses: 0,
+    closedResponses: 0, finished: 0, interrupted: 0 };
+  const drained = Promise.withResolvers();
+  let stopped = false;
+  function check() {
+    if (stopped && totals.sockets === totals.closedSockets &&
+        totals.responses === totals.closedResponses) drained.resolve();
+  }
+  http.prependListener("connection", socket => {
+    totals.sockets++;
+    socket.once("close", () => { totals.closedSockets++; check(); });
+  });
+  http.prependListener("request", (_request, response) => {
+    totals.responses++;
+    let finished = false;
+    response.once("finish", () => { finished = true; totals.finished++; });
+    response.once("close", () => {
+      if (!finished) totals.interrupted++;
+      totals.closedResponses++;
+      check();
+    });
+  });
+  return async () => {
+    stopped = true;
+    check();
+    // The parent applies its existing five-second limit to the entire stop.
+    await drained.promise;
+    return totals;
+  };
+}
 
 let server;
 let finished = false;
@@ -37,6 +73,7 @@ try {
   assert.ok(server.config.server.host === host && server.config.server.port === port &&
     server.config.server.strictPort && server.config.server.hmr === false);
   const http = server.httpServer;
+  const finalTotals = observeResources(http);
   let requested = false;
   let closedAfterRequest = false;
   http.once("close", () => { closedAfterRequest = requested; });
@@ -55,7 +92,7 @@ try {
   // Vite 8.1.7 uses allSettled. Observe the same HTTP server separately.
   await server.close();
   assert.ok(closedAfterRequest && !http.listening && !parentGone);
-  await notify("M32_CI_VITE_HTTP_CLOSED");
+  await notify("M32_CI_VITE_HTTP_CLOSED", await finalTotals());
   finished = true;
 } catch {
   process.exitCode = 1;
