@@ -1204,6 +1204,7 @@ mod d3b_p1_disposable_crash_refusal {
     const WAIT_ABANDONED: u32 = 0x80;
     const ERROR_ALREADY_EXISTS: u32 = 183;
     const CHILD_TERMINATED: i32 = 77;
+    const WAIT_TIMEOUT: u32 = 0x102;
     const CHILD_ROLE: &str = "FABULAXIOM_M32_D3B_CHILD_ROLE";
     const CHILD_DB: &str = "FABULAXIOM_M32_D3B_CHILD_DB";
     const CHILD_MUTEX: &str = "FABULAXIOM_M32_D3B_CHILD_MUTEX";
@@ -1228,11 +1229,16 @@ mod d3b_p1_disposable_crash_refusal {
             assert!(!handle.is_null(), "D3b fixture-only mutex CreateMutexW");
             (Self { handle, held: false }, unsafe { GetLastError() } == ERROR_ALREADY_EXISTS)
         }
-        fn claim(&mut self) -> u32 {
+        fn try_claim(&mut self) -> u32 {
+            assert!(!self.held);
             let outcome = unsafe { WaitForSingleObject(self.handle, 0) };
+            self.held = matches!(outcome, WAIT_OBJECT_0 | WAIT_ABANDONED);
+            outcome
+        }
+        fn claim(&mut self) -> u32 {
+            let outcome = self.try_claim();
             assert!(matches!(outcome, WAIT_OBJECT_0 | WAIT_ABANDONED),
-                "D3b fixture mutex must be immediately claimable after child termination: {outcome}");
-            self.held = true;
+                "D3b fixture mutex must be immediately claimable: {outcome}");
             outcome
         }
         fn release(&mut self) {
@@ -1373,11 +1379,24 @@ mod d3b_p1_disposable_crash_refusal {
 
     #[test]
     fn m32_d3b_busy_close_does_not_attest_restart_even_after_final_close() {
+        // A wait on the owning thread would acquire the mutex recursively.
+        // Give the observer only the name, never a connection or a path.
+        fn assert_claim_retained(name: &str) {
+            std::thread::scope(|scope| {
+                scope.spawn(|| {
+                    let (mut observer, existed) = D3bMutex::open(name);
+                    assert!(existed);
+                    assert_eq!(observer.try_claim(), WAIT_TIMEOUT);
+                });
+            });
+        }
+
         let (_root, path, main_id) = fresh_owned();
         let name = mutex_name();
         let (mut mutex, existed) = D3bMutex::open(&name);
         assert!(!existed);
-        assert_eq!(mutex.claim(), WAIT_OBJECT_0);
+        let initial = mutex.claim();
+        assert_eq!(initial, WAIT_OBJECT_0);
         let gate = RegisteredFixtureVfs::with_d3a(path.clone(), main_id, None, false, false);
         let db = Connection::open_with_flags_and_vfs(
             &path, OpenFlags::SQLITE_OPEN_READ_WRITE, gate.name()).unwrap();
@@ -1391,13 +1410,29 @@ mod d3b_p1_disposable_crash_refusal {
         let first_close = unsafe { ffi::sqlite3_close(db.handle()) };
         assert_eq!(first_close, ffi::SQLITE_BUSY);
         assert_eq!(gate.state.d3a_main_close_successes.load(Ordering::SeqCst), 0);
-        assert_eq!(reject_unattested_restart(WAIT_OBJECT_0),
+        assert_claim_retained(&name);
+        assert_eq!(reject_unattested_restart(initial),
             RestartDecision::RecoveryRequiredNotAuthorized);
-        drop(statement);
+        statement.finalize().expect("finalize the statement that prevented close");
+        assert!(db.is_autocommit());
+        assert_eq!(db.transaction_state::<&str>(None).unwrap(), rusqlite::TransactionState::None);
         assert!(db.close().is_ok(), "fixture cleanup only, not durable attestation");
         assert_eq!(gate.state.d3a_main_close_successes.load(Ordering::SeqCst), 1);
+        assert_claim_retained(&name);
         mutex.release();
-        // Even this completed local close cannot authenticate another process.
+        drop(mutex);
+
+        // The last handle is gone. A new owner in this process can acquire
+        // the name, but cannot infer how its predecessor closed SQLite.
+        std::thread::spawn(move || {
+            let (mut successor, existed) = D3bMutex::open(&name);
+            assert!(!existed);
+            let outcome = successor.claim();
+            assert_eq!(outcome, WAIT_OBJECT_0);
+            assert_eq!(reject_unattested_restart(outcome),
+                RestartDecision::RecoveryRequiredNotAuthorized);
+            successor.release();
+        }).join().expect("mutex-only successor must refuse restart");
     }
 }
 
