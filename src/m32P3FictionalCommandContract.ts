@@ -274,8 +274,14 @@ function createP3SampleReader(
   };
 }
 
+// Keep the UTF-16 length limit. In Unicode mode a valid pair is a single
+// code point outside the surrogate range, so only isolated halves fail.
+function isBoundedText(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 160 && !/[\ud800-\udfff]/u.test(value);
+}
+
 function boundedText(value: unknown): void {
-  if (typeof value !== "string" || value.length > 160)
+  if (!isBoundedText(value))
     refuse("Texte de commande invalide ou trop long.");
 }
 
@@ -323,8 +329,7 @@ function checkRelation(relation: P3Relation): void {
   requireFields(relation, ["before_anchor_id", "after_anchor_id", "reason"]);
   boundedText(relation.before_anchor_id);
   boundedText(relation.after_anchor_id);
-  if (typeof relation.reason !== "string" ||
-      relation.reason.trim() === "" || relation.reason.length > 160)
+  if (!isBoundedText(relation.reason) || relation.reason.trim() === "")
     refuse("Saisissez une justification du lien de 1 à 160 caractères.");
 }
 /** One immutable transaction-like transition: if an edge fails, the new

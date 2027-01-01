@@ -394,10 +394,16 @@ async function run() {
       outsideRequests++;
       return socket.close();
     });
+    // Keep only totals. Snapshot after navigation to exclude fixture assets
+    // while still catching a same-origin request during an interaction.
+    const counts = { requests: 0, sockets: 0, console: 0 };
     context.on("request", req => {
+      counts.requests++;
       if (!req.url().startsWith(origin + "/")) outsideRequests++;
     });
+    context.on("console", () => { counts.console++; });
     const page = await context.newPage();
+    page.on("websocket", () => { counts.sockets++; });
     page.on("pageerror", () => { failures++; });
     // A CSP veto can happen before Playwright sees a request. Count these
     // events from document creation, including startup before networkidle.
@@ -436,8 +442,15 @@ async function run() {
       await fresh();
       // Same network-idle boundary before each selected case acts.
       sampleStaticChild(cases.length + 1);
+      const before = { ...counts };
       await action();
       assert.equal(await blockedConnections(), 0, "STOP: unexpected connect-src violation");
+      for (const key of Object.keys(before)) {
+        if (counts[key] !== before[key]) {
+          phase = "case-" + (cases.length + 1) + "-" + key;
+          throw new Error("STOP: unexpected browser activity during action");
+        }
+      }
       if (failures || outsideRequests) throw new Error("STOP: browser or isolation failure");
       cases.push(name);
       console.log("M32_BROWSER_CASE_PASS " + name);
@@ -1577,13 +1590,7 @@ async function run() {
     // Same observation window for commands, keyboard history and manual
     // corrections. Count events only, never inspect console data or URLs.
     async function withOfflineAudit(action) {
-      const counts = { requests: 0, sockets: 0, console: 0 };
-      const request = () => { counts.requests++; };
-      const socket = () => { counts.sockets++; };
-      const message = () => { counts.console++; };
-      context.on("request", request);
-      page.on("websocket", socket);
-      context.on("console", message);
+      const before = { ...counts };
       try {
         await context.setOffline(true);
         assert.equal(await page.evaluate(() => navigator.onLine), false);
@@ -1592,11 +1599,8 @@ async function run() {
         assert.equal(await page.evaluate(() => navigator.onLine), false);
         assert.equal(await blockedConnections(), 0, "STOP: offline connect-src violation");
         if (phase === "case-84-offline-check") phase = "case-84-offline-counts";
-        assert.deepEqual(counts, { requests: 0, sockets: 0, console: 0 });
+        assert.deepEqual(counts, before);
       } finally {
-        context.off("request", request);
-        page.off("websocket", socket);
-        context.off("console", message);
         await context.setOffline(false);
       }
     }
@@ -2905,6 +2909,7 @@ async function run() {
   assert.equal(failures, 0, "STOP: late browser or child error");
   assert.equal(outsideRequests, 0, "STOP: late request outside fixture");
   console.log("M32_091_CONNECT_AUDIT_119_PASS " + (staticMode ? "precompiled" : "vite"));
+  console.log("M32_091_ACTION_IO_119_PASS " + (staticMode ? "precompiled" : "vite"));
   if (staticMode && hostedWindows) {
     assert.deepEqual(staticSamples.map(sample => sample.caseNumber), sampleCases);
     // Emit measurements only after successful drain and exit. These are
