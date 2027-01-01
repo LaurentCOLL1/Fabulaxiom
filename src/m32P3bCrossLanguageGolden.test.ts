@@ -119,7 +119,8 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
     await expect(reader(foreign.requestBytes, signal)).rejects.toThrow(/Lecture fictive refusée/);
     // An undecodable request must not consume the live request or disclose
     // the decoder's platform-specific diagnostic.
-    await expect(reader(new Uint8Array([0xff]), signal))
+    const invalidBytes = new Uint8Array([0xff]);
+    await expect(reader(invalidBytes, signal))
       .rejects.toThrow(/^P3 fictif : Demande binaire invalide\.$/);
     const ownBytes = await reader(own.requestBytes, signal);
     await expect(reader(own.requestBytes, signal)).rejects.toThrow(/Lecture fictive refusée/);
@@ -181,6 +182,11 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
     const reset = session.reset(state.draft.snapshot, state.draft.revisions);
     const stale = { ...first, request_id: late.request_id };
     const again = session.requestEventPage(reset, pages.first);
+    // A retained handle must refuse before decoding, including the second
+    // reader of the same generation. The new reservation remains intact.
+    for (const old of [reader, indexed]) {
+      await expect(old(invalidBytes, signal)).rejects.toThrow(/^P3 fictif : Lecteur fictif périmé\.$/);
+    }
     expect(again.query).toEqual(late.query);
     expect(again.request_id).toBeGreaterThan(late.request_id);
     expect(() => late.receive(stale)).toThrow(/périmée/);
@@ -192,6 +198,17 @@ describe("P3b shared fixture-only contract in TypeScript", () => {
       .rejects.toThrow(/^P3 fictif : Lecteur fictif périmé\.$/);
     await expect(session.readEventPage(reset, pages.first, session.createSampleReader(reset, catalog)))
       .resolves.toEqual(first.page);
+    // Resetting one panel leaves the other live until its own commit.
+    await expect(other.readEventPage(state, pages.first, otherReader)).resolves.toEqual(first.page);
+    const committed = other.begin(state).commit({
+      kind: "create_anchor_with_optional_relation", universe_id: fixture.universe_id,
+      time: { kind: "unknown", calendar: "", label: "", precision: "" }, relation: null,
+    });
+    await expect(otherReader(invalidBytes, signal)).rejects.toThrow(/^P3 fictif : Lecteur fictif périmé\.$/);
+    const currentReader = other.createSampleReader(committed, catalog);
+    await expect(other.readEventPage(committed, pages.first, currentReader)).resolves.toEqual(first.page);
+    other.close(committed);
+    await expect(currentReader(invalidBytes, signal)).rejects.toThrow(/^P3 fictif : Lecteur fictif périmé\.$/);
     const pending = session.begin(reset);
     session.reset(state.draft.snapshot, state.draft.revisions);
     expect(() => pending.prepareEventPage(pages.next)).toThrow(/périmée/);
