@@ -1206,6 +1206,10 @@ mod tests {
         assert_ne!(historical, head);
 
         let db = invented_v7();
+        // Same source check as the Win32 WAL reference, on the RAM
+        // connection before it is handed to the fictional actor.
+        #[cfg(windows)]
+        crate::m32_r4_wal_shm_disposable_tests::assert_fixture_sqlite_source(&db);
         db.execute_batch(
             "INSERT INTO universes(id,name) VALUES ('fiction-one','Invented P3b world');
              INSERT INTO novels(id,universe_id,series_id,title,sort_order)
