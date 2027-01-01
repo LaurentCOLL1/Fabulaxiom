@@ -208,7 +208,21 @@ function eventPageReply(
 
 // Even two panels created with the very same initial object have distinct
 // generations. This identity never becomes part of either JSON envelope.
-const sampleOwners = new WeakMap<P3FictionalPageReader, symbol>();
+type SampleGeneration = {
+  readers: WeakMap<P3FictionalPageReader, P3FictionalPageReader> | null;
+};
+const sampleOwners = new WeakMap<P3FictionalPageReader, SampleGeneration>();
+
+// A caller may keep an old handle. Its closure must not capture the session,
+// the snapshot, or the implementation that holds the sorted catalog.
+function sampleHandle(): P3FictionalPageReader {
+  const handle: P3FictionalPageReader = async (bytes, signal) => {
+    const read = sampleOwners.get(handle)?.readers?.get(handle);
+    if (!read) return refuse("Lecteur fictif périmé.");
+    return read(bytes, signal);
+  };
+  return handle;
+}
 
 // Bind trusted, invented rows before decoding any request. An envelope
 // cannot select another collection, even when both worlds are in the lab.
@@ -386,7 +400,12 @@ export function createP3Session(initial: P3State, now = () => performance.now())
   let closed = false;
   type Reservation = { deadline: number; revoke?: () => void; requestJson?: string };
   let active: Reservation | undefined;
-  let generation = Symbol();
+  let generation: SampleGeneration = { readers: new WeakMap() };
+  function revokeReaders() {
+    // Drop all implementations together, even if a panel retained a handle.
+    generation.readers = null;
+    generation = { readers: new WeakMap() };
+  }
   const budgetMs = 5000;
   function reserve(expected: P3State) {
     if (expected !== current)
@@ -430,7 +449,7 @@ export function createP3Session(initial: P3State, now = () => performance.now())
           check();
           const next = applyP3FictionalCommand(expected, command);
           check();
-          generation = Symbol();
+          revokeReaders();
           current = next;
           return next;
         } finally {
@@ -453,8 +472,12 @@ export function createP3Session(initial: P3State, now = () => performance.now())
           return refuse("Lecture fictive refusée.");
         delete active.requestJson;
       });
-      sampleOwners.set(reader, owner);
-      return reader;
+      // Catalog access may have re-entered the session during construction.
+      if (!owner.readers || owner !== generation) return refuse("Lecteur fictif périmé.");
+      const handle = sampleHandle();
+      owner.readers.set(handle, reader);
+      sampleOwners.set(handle, owner);
+      return handle;
     },
     requestEventPage(expected: P3State, input: unknown) {
       const { check, cancel, token } = reserve(expected);
@@ -561,14 +584,14 @@ export function createP3Session(initial: P3State, now = () => performance.now())
       // Revocation only: preserve the last accepted snapshot and journal.
       active?.revoke?.();
       active = undefined;
-      generation = Symbol();
+      revokeReaders();
       closed = true;
     },
     reset(snapshot: M32ChronologyProjection, revisions: readonly FictionalRevision[]) {
       const next = startP3FictionalState(snapshot, revisions);
       active?.revoke?.();
       active = undefined;
-      generation = Symbol();
+      revokeReaders();
       current = next;
       closed = false;
       return next;
