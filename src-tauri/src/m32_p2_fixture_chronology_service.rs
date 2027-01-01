@@ -90,6 +90,39 @@ pub(crate) struct EventChoice {
     pub name: String,
 }
 
+impl EventChoice {
+    const MAX_UNITS: usize = 160;
+
+    pub(crate) fn valid_id(id: &str) -> bool {
+        (1..=Self::MAX_UNITS).contains(&id.len())
+            && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+    }
+
+    pub(crate) fn valid_name(name: &str) -> bool {
+        !name.is_empty() && name.encode_utf16().take(Self::MAX_UNITS + 1).count() <= Self::MAX_UNITS
+            && !name.chars().any(char::is_control)
+    }
+
+    fn from_row(row: &rusqlite::Row<'_>) -> Result<Self, FixtureError> {
+        use rusqlite::types::ValueRef::Text;
+        const INVALID: FixtureError = FixtureError::Stop("invalid event row");
+        // Borrow SQLite text until BOTH fields pass. An ASCII ID needs one
+        // byte per unit. UTF-8 needs at most three bytes per UTF-16 unit.
+        let (Text(id), Text(name)) = (row.get_ref(0)?, row.get_ref(1)?) else {
+            return Err(INVALID);
+        };
+        if id.len() > Self::MAX_UNITS || name.len() > 3 * Self::MAX_UNITS {
+            return Err(INVALID);
+        }
+        let id = std::str::from_utf8(id).map_err(|_| INVALID)?;
+        let name = std::str::from_utf8(name).map_err(|_| INVALID)?;
+        if !Self::valid_id(id) || !Self::valid_name(name) {
+            return Err(INVALID);
+        }
+        Ok(Self { id: id.to_owned(), name: name.to_owned() })
+    }
+}
+
 #[derive(Debug, serde::Serialize)]
 pub(crate) struct EventPage {
     pub events: Vec<EventChoice>,
@@ -482,7 +515,7 @@ impl<'a> FixtureChronologyService<'a> {
             if events.len() == usize::from(limit) {
                 return Ok(EventPage { events, has_more: true });
             }
-            events.push(EventChoice { id: row.get(0)?, name: row.get(1)? });
+            events.push(EventChoice::from_row(row)?);
         }
         Ok(EventPage { events, has_more: false })
     }
