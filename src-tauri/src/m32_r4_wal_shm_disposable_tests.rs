@@ -1,6 +1,6 @@
 //! R4 stock Win32 SQLite VFS reference ONLY: a fresh disposable %TEMP% fixture.
 //! NOT the preopened R3 VFS, xShm* admission, operator data or runtime writer.
-use rusqlite::{Connection, OpenFlags};
+use rusqlite::{Connection, OpenFlags, TransactionState};
 use std::{
     ffi::c_void, fs::{self, File, OpenOptions},
     os::windows::{fs::OpenOptionsExt, io::AsRawHandle},
@@ -113,6 +113,17 @@ impl Drop for LiveShmView {
     }
 }
 
+// A successful close can implicitly roll back work. Check the transaction
+// state first and require the close result on this same owned connection.
+fn close_idle(connection: Connection) {
+    assert!(connection.is_autocommit());
+    assert_eq!(
+        connection.transaction_state::<&str>(None).unwrap(),
+        TransactionState::None
+    );
+    connection.close().expect("explicit disposable SQLite close");
+}
+
 // Separate fresh DELETE-mode fixture; not a hot journal or crash/recovery.
 fn observe_rollback_journal_identity_disposable() {
     let owned = OwnedFixture::new();
@@ -130,6 +141,7 @@ fn observe_rollback_journal_identity_disposable() {
     let held_main = hold_read(&main);
     let main_id = held_identity(&held_main);
     db.execute_batch("BEGIN IMMEDIATE; UPDATE invented_journal SET value=42;").unwrap();
+    assert_eq!(db.transaction_state(Some("main")).unwrap(), TransactionState::Write);
     let held_journal = hold_read(&journal);
     assert!(held_journal.metadata().unwrap().len() > 0);
     let journal_id = held_identity(&held_journal);
@@ -149,7 +161,7 @@ fn observe_rollback_journal_identity_disposable() {
     assert!(!journal.exists(), "DELETE-mode rollback removes its journal");
     assert_eq!(held_identity(&held_main), main_id);
     drop(held_main);
-    drop(db);
+    close_idle(db);
     assert!(!owned.sidecar("-wal").exists());
     assert!(!owned.sidecar("-shm").exists());
 }
@@ -194,6 +206,7 @@ fn m32_r4_default_win32_wal_shm_sidecar_identity_and_reader_snapshot_disposable(
             })
             .expect("passive checkpoint of the disposable WAL")
     };
+    assert_eq!(reader.transaction_state(Some("main")).unwrap(), TransactionState::Read);
     let (busy, total, done) = passive();
     assert_eq!(busy, 0);
     assert!(
@@ -216,6 +229,7 @@ fn m32_r4_default_win32_wal_shm_sidecar_identity_and_reader_snapshot_disposable(
     assert_ne!(wal_id,shm_id);
     live.observe(&shm);
     reader.execute_batch("COMMIT").unwrap();
+    assert_eq!(reader.transaction_state(Some("main")).unwrap(), TransactionState::None);
     let (busy_after, total_after, done_after) = passive();
     assert_eq!(busy_after, 0);
     assert_eq!(total_after, total, "no intervening writes");
@@ -223,7 +237,7 @@ fn m32_r4_default_win32_wal_shm_sidecar_identity_and_reader_snapshot_disposable(
     let new:i64=reader.query_row("SELECT COUNT(*) FROM invented_r4",[],|r|r.get(0)).unwrap();
     assert_eq!(new,2);
     live.observe(&shm);
-    drop(reader);
+    close_idle(reader);
     // Writer is still open; observe same mapping after reader close.
     live.observe(&shm);
     assert_eq!(held_identity(&held_main),main_id);
@@ -233,7 +247,7 @@ fn m32_r4_default_win32_wal_shm_sidecar_identity_and_reader_snapshot_disposable(
     live.release();
     drop(held_wal);
     drop(held_main);
-    drop(writer);
+    close_idle(writer);
     observe_rollback_journal_identity_disposable();
     // These observations are NOT custom xShm*, atomic custody, R4, or recovery admission.
 }

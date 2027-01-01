@@ -658,11 +658,18 @@ class RustSqliteOpenInventoryTests(unittest.TestCase):
                   "PRAGMA journal_mode=WAL", "PRAGMA wal_autocheckpoint=0",
                   'owned.sidecar("-wal")', 'owned.sidecar("-shm")',
                   "m32_r4_default_win32_wal_shm_sidecar_identity_and_reader_snapshot_disposable",
-                  "OpenFlags::SQLITE_OPEN_READ_ONLY", "drop(reader)", "drop(writer)",
+                  "OpenFlags::SQLITE_OPEN_READ_ONLY", "close_idle(reader)", "close_idle(writer)",
+                  "close_idle(db)", "assert!(connection.is_autocommit())",
+                  "connection.transaction_state::<&str>(None).unwrap()",
+                  "TransactionState::None", "connection.close().expect(",
                   "observe_rollback_journal_identity_disposable()",
                   "PRAGMA journal_mode=DELETE", 'owned.sidecar("-journal")',
                   "drop(held_journal)", 'db.execute_batch("ROLLBACK;")'):
             self.assertIn(t, s)
+        self.assertLess(s.index('db.execute_batch("ROLLBACK;")'), s.index("close_idle(db)"))
+        self.assertLess(s.index("assert_eq!(done_after, total_after,"), s.index("close_idle(reader)"))
+        self.assertLess(s.index("close_idle(reader)"), s.index("live.release()"))
+        self.assertLess(s.index("drop(held_main)", s.index("live.release()")), s.index("close_idle(writer)"))
         for t in ("#[tauri::command]", "database::open_database(",
                   "run_migrations(", "app_local_data_dir(", "migration_007"):
             self.assertNotIn(t, s)
