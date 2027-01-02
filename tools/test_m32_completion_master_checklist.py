@@ -293,7 +293,7 @@ EVENT_ROW_BOUNDS_PHASE = "M32_068_091_EVENT_ROW_BOUNDS_NEW_HEAD_CI_REQUIRED"
 OPEN_REVIEW_PHASE = "M32_OPEN_REVIEW_NEW_HEAD_CI_REQUIRED"
 LEASE_CONFLICT_PHASE = "M32_039_LEASE_CONFLICT_NEW_HEAD_CI_REQUIRED"
 OVERLAP_PHASE = "M32_039_OVERLAP_NEW_HEAD_CI_REQUIRED"
-G2D_REVIEW_PHASE = "M32_041_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
+G2D_REVIEW_PHASE = "M32_041_QUALIFIED_SCOPED_DOCUMENTATION_NEW_HEAD_CI_REQUIRED"
 REVIEW_PHASES = (R7_REVIEW_PHASE, RENDERER_PHASE, RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE)
 SAMPLE_INDEX_PHASES = (SAMPLE_INDEX_PHASE, PANEL_CANCEL_PHASE, *REVIEW_PHASES)
 READER_GENERATION_PHASES = (READER_GENERATION_PHASE, EVIDENCE_REVIEW_PHASE, CLOSE_REVIEW_PHASE, *SAMPLE_INDEX_PHASES)
@@ -4575,7 +4575,7 @@ def guard_g2d_review(entry, section, audit_block):
                       "M32_091_ACTION_IO_119_PASS", "P3a 11/11", "P3b 4/4", candidate["driver"], candidate["child"], candidate["marker"], candidate["samples"], candidate["totals"], "8/8 sockets", "4411/4411 réponses", "0 interruption", report.name)
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP G2-D review scope or Chromium audit drift")
-    markers = ("M32-041 SCOPED_CLOSURE_CANDIDATE", "BLOCKED_BEFORE_OPEN", "G2D NOT_AUTHORIZED", "M32-039 ouverte", "code 32", "chevauchement") + audit[4:10] + (candidate["marker"], "160 unités UTF-16", "4411/4411 réponses", candidate["samples"], candidate["totals"]) + ("SQLite 3.53.2", "synchronous=FULL", candidate["expected"], "#53287512218 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53311857315 PENDING_UNQUALIFIED",
+    historic = ("M32-041 SCOPED_CLOSURE_CANDIDATE", "BLOCKED_BEFORE_OPEN", "G2D NOT_AUTHORIZED", "M32-039 ouverte", "code 32", "chevauchement") + audit[4:10] + (candidate["marker"], "160 unités UTF-16", "4411/4411 réponses", candidate["samples"], candidate["totals"]) + ("SQLite 3.53.2", "synchronous=FULL", candidate["expected"], "#53287512218 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53311857315 PENDING_UNQUALIFIED",
                "#165100602378", "#8309257675", "#165025608166", candidate["scope"],
                head["busy_case"], "checkpoint PASSIVE", "TransactionState::None", "trois fermetures explicites", "183 contrôles de passation",
                "M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
@@ -4589,16 +4589,30 @@ def guard_g2d_review(entry, section, audit_block):
                "Les quatre volets de M32-025 restent incomplets", "Aucune preuve de continuité du prédécesseur",
                "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
                "M32_091_P3_RENDERER_SAMPLES", "239/236/236", "24395776/25026560/25235456")
-    parent = (599, head["sha"], head["pending_run"], head["pending_job"],
-              head["job"], head["journal"])
-    return parent, (head["head"], head["run"]), markers
+    prior = (ROOT / "docs/continuity/NEXT.md").read_text(encoding="utf-8").split("\n\n")
+    if not any(all(t in block for t in historic) for block in prior[1:]):
+        raise ValueError("STOP M32-041 candidate checkpoint drift")
+    decision = entry["m32_041_review"]["qualification"]
+    source, postmain = decision["head"], decision["postmain"]
+    markers = ("M32-041 QUALIFIED_SCOPED", "G2D_DOCUMENTARY_REFUSAL_ONLY", "BLOCKED_BEFORE_OPEN",
+               "G2D NOT_AUTHORIZED", "Quiescence NOT_PROVEN", "NOT_ASSESSED", "NOT_RESERVED",
+               "#53311857315 PASS", "M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY",
+               "prospective NOT_STARTED", "G5 non signé", "M32-022 QUALIFIED_SCOPED",
+               "R5 global NON PROVEN", "R2 STOP avant SQLite", "M32-009 QUALIFIED_SCOPED",
+               "Aucune liaison Tauri", "Aucun IPC writer", "Aucune récupération",
+               "M32_SECURITY_PREFLIGHT_STOP", "M32_CSP_UNCONFIGURED", "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT",
+               f"#{source['job']}", f"#{postmain['job']}", f"#{decision['journal']}",
+               f"postmain #{postmain['run']} PASS")
+    parent = (600, postmain["sha"], postmain["run"], postmain["job"], source["job"], decision["journal"])
+    return parent, (source["sha"], source["run"]), markers
 
 
 def guard_dated_status(short, entry, leads, checklist):
     if entry.get("current_phase") == G2D_REVIEW_PHASE:
         review = qualification_041(checklist)
         if (review is None or entry.get("m32_041_review") != review
-                or entry.get("m32_041_status") != "SCOPED_CLOSURE_CANDIDATE"):
+                or entry.get("m32_041_status") != "QUALIFIED_SCOPED"
+                or entry.get("m32_041_qualification") != review["qualification"]):
             raise ValueError("STOP M32-041 scope drift")
     if entry.get("current_phase") == OVERLAP_PHASE:
         lease = entry.get("m32_039_overlap_candidate")
@@ -4717,7 +4731,7 @@ def guard_dated_status(short, entry, leads, checklist):
                                 if phase in WIRE_PHASES:
                                     counts = (67 if phase == REFUSAL_CANDIDATE_PHASE else 66, 66, 38)
                                     if phase in SAMPLE_PHASES:
-                                        counts = (69, 68, 36) if phase == G2D_REVIEW_PHASE else (68, 68, 36) if phase in REVIEW_PHASES else (67, 67, 37)
+                                        counts = (69, 69, 35) if phase == G2D_REVIEW_PHASE else (68, 68, 36) if phase in REVIEW_PHASES else (67, 67, 37)
                     elif phase == LIFETIME_PHASE:
                         counts = (63, 61, 43)
                     elif phase == "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED":
@@ -4744,7 +4758,7 @@ def guard_dated_status(short, entry, leads, checklist):
                             if phase in HOSTED_PHASES:
                                 qualified_counts = (66, 38) if phase in QUALIFIED_OWNER_PHASES else (65, 39)
                                 if phase in SAMPLE_PHASES:
-                                    qualified_counts = (68, 36) if phase in REVIEW_PHASES else (67, 37)
+                                    qualified_counts = (69, 35) if phase == G2D_REVIEW_PHASE else (68, 36) if phase in REVIEW_PHASES else (67, 37)
                         chain_status = "QUALIFIED_SCOPED"
                     elif provenance:
                         chain_status = "MERGED_PENDING_POSTMAIN"
@@ -6420,7 +6434,7 @@ def guard_dated_status(short, entry, leads, checklist):
             raise ValueError("STOP postmain success without same SHA attestation")
     else:
         raise ValueError("STOP postmain status unrecognized")
-    if phase in (HOSTED_PHASE, SAMPLE_PHASE, R7_REVIEW_PHASE, RENDERER_PHASE, CONNECT_AUDIT_PHASE):
+    if phase in (HOSTED_PHASE, SAMPLE_PHASE, R7_REVIEW_PHASE, RENDERER_PHASE, CONNECT_AUDIT_PHASE, G2D_REVIEW_PHASE):
         if post_state != "COMPLETED_SUCCESS_EXACT_MAIN":
             raise ValueError("STOP exact parent postmain proof required")
     elif phase in (*REPLY_PHASES, SERVICE_PHASE, READER_PHASE, COMMAND_PHASE, LIFETIME_PHASE, "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED", "M32_010_084_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED",
