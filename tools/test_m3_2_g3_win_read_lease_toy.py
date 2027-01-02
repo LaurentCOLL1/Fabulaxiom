@@ -11,7 +11,8 @@ import unittest
 from unittest.mock import patch
 
 from m3_2_g3_win_read_lease_toy import (
-    ERROR_SHARING_VIOLATION, PREFIX, TOY_NAME, ToySafetyStop,
+    ERROR_SHARING_VIOLATION, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ,
+    FILE_SHARE_WRITE, GENERIC_WRITE, OPEN_EXISTING, PREFIX, TOY_NAME, ToySafetyStop,
     _ancestors_and_role, _sidecars, _toy_v6, _windows_read_lease,
     header_info, toy_guarded_audit, write_open_while_lease,
 )
@@ -38,9 +39,11 @@ class ToyLeaseTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "nt", "Win32 sharing is Windows-only")
     def test_read_lease_blocks_write_open(self):
+        self.assertEqual(ERROR_SHARING_VIOLATION, 32)
         with _windows_read_lease(self.source):
             error = write_open_while_lease(self.source)
             self.assertEqual(error, ERROR_SHARING_VIOLATION)
+        print("M32_039_READ_FIRST_WRITE_REFUSED_32_LEASE_CLOSED_PASS", flush=True)
 
     @unittest.skipUnless(os.name == "nt", "Win32 sharing is Windows-only")
     def test_existing_writer_blocks_read_lease(self):
@@ -51,16 +54,23 @@ class ToyLeaseTests(unittest.TestCase):
         f.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
                       ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
         f.restype = wintypes.HANDLE
-        h = f(str(self.source), 0x40000000, 0x1 | 0x2, None, 3, 0x80, None)
+        close = kernel.CloseHandle
+        close.argtypes = [wintypes.HANDLE]
+        close.restype = wintypes.BOOL
+        # Allow reads on this handle. The conflict must come from the
+        # incoming lease denying write sharing to the existing writer.
+        h = f(str(self.source), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+              None, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, None)
         if h in (None, ctypes.c_void_p(-1).value):
             self.fail("cannot open disposable writer fixture")
         try:
-            with self.assertRaisesRegex(ToySafetyStop, "read lease refused"):
+            with self.assertRaises(ToySafetyStop) as refused:
                 with _windows_read_lease(self.source):
-                    pass
+                    self.fail("read lease granted despite existing writer")
+            self.assertEqual(str(refused.exception), "Windows read lease refused: error=32")
         finally:
-            kernel.CloseHandle.argtypes = [wintypes.HANDLE]
-            kernel.CloseHandle(h)
+            self.assertTrue(close(h), "disposable writer handle did not close")
+        print("M32_039_WRITE_FIRST_LEASE_REFUSED_32_WRITER_CLOSED_PASS", flush=True)
 
     def test_hot_journal_sentinel_refused_before_sqlite(self):
         journal = Path(str(self.source) + "-journal")
