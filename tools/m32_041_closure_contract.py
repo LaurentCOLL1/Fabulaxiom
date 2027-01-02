@@ -62,6 +62,47 @@ def qualification_041(checklist, matrix=None):
      'issue38': 8309257675,
      'report': 'docs/qualification/M3_2_M32_041_G2D_REFUSAL_20270102.md',
      'sha256': '2295545648a077ca2a90f6802026504d1a8981a3c611b70b240010f77d5056f3'}
+    proof["qualification"] = {'head': {'sha': 'ddaad2b7888f7a84f40a49ce5b5443e9052958fa',
+              'run': 53312711769,
+              'job': 165103284137,
+              'event': 'pull_request',
+              'attempt': 1,
+              'conclusion': 'success',
+              'tree': '6116affceea1b119da8cab37e3cac6a53142e68c',
+              'scope_checks': True,
+              'step_80_utc': {'test_cold_requires_quiescence': '2027-01-02T14:58:39.4364016Z',
+                              'test_unresolved_journal_is_veto': '2027-01-02T14:58:39.4400191Z',
+                              'test_private_destination_plan_required': '2027-01-02T14:58:39.4392547Z',
+                              'test_destination_collision_plan_veto': '2027-01-02T14:58:39.4369890Z',
+                              'test_auto_migration_is_veto': '2027-01-02T14:58:39.4352157Z',
+                              'test_mode_ro_not_safe_proof_even_all_true': '2027-01-02T14:58:39.4380592Z',
+                              'test_raw_live_copy_always_veto_even_all_true': '2027-01-02T14:58:39.4394691Z',
+                              'test_missing_app_owner_never_offers_review': '2027-01-02T14:58:39.4378492Z',
+                              'test_all_true_is_only_design_review_never_real_g3': '2027-01-02T14:58:39.4350135Z'}},
+     'postmain': {'sha': '8f39097b4326cb3827adacee7ea8ac0ce2317aac',
+                  'run': 53314614101,
+                  'job': 165109233119,
+                  'event': 'push',
+                  'attempt': 1,
+                  'conclusion': 'success',
+                  'tree': '6116affceea1b119da8cab37e3cac6a53142e68c',
+                  'scope_checks': True,
+                  'step_80_utc': {'test_cold_requires_quiescence': '2027-01-02T15:17:11.7527262Z',
+                                  'test_unresolved_journal_is_veto': '2027-01-02T15:17:11.7557671Z',
+                                  'test_private_destination_plan_required': '2027-01-02T15:17:11.7551913Z',
+                                  'test_destination_collision_plan_veto': '2027-01-02T15:17:11.7532434Z',
+                                  'test_auto_migration_is_veto': '2027-01-02T15:17:11.7511860Z',
+                                  'test_mode_ro_not_safe_proof_even_all_true': '2027-01-02T15:17:11.7540160Z',
+                                  'test_raw_live_copy_always_veto_even_all_true': '2027-01-02T15:17:11.7553732Z',
+                                  'test_missing_app_owner_never_offers_review': '2027-01-02T15:17:11.7538812Z',
+                                  'test_all_true_is_only_design_review_never_real_g3': '2027-01-02T15:17:11.7508435Z'}},
+     'journal': 8310016346}
+    post = proof["qualification"]["postmain"]
+    head = proof["qualification"]["head"]
+    terminal = ("QUALIFIED_SCOPED", "#600", head["sha"], post["sha"],
+                str(head["run"]), str(post["run"]), str(proof["qualification"]["journal"]))
+    if not all(token in item["evidence"] and token in row for token in terminal):
+        raise ValueError("STOP M32-041 missing terminal proof")
     report = ROOT / proof["report"]
     raw = report.read_text(encoding="utf-8")
     fields = (proof["scope"], proof["decision"], proof["date"], proof["sha"], report.name,
