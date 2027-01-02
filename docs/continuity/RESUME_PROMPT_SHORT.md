@@ -1,15 +1,15 @@
 # Reprise Fabulaxiom (https://github.com/LaurentCOLL1/Fabulaxiom)
 
 ## Dernier checkpoint
-main=7d34a5cc04611d47f73f4389ff56161c43cda4f3 ; #598 MERGED CI #53274551881 PASS HEAD exact 7a5018e39a6d2854bc3952286c8939bb5700868f · postmain #53287512218 PENDING_UNQUALIFIED · date=2027-01-02 · M32-038 QUALIFIED_SCOPED · 68/36 branche, 68/36 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
+main=7a7d12a26d1813002f75f64acbddc762a10ef783 ; #599 MERGED CI #53287947322 PASS HEAD exact 36a28e6f2eaa626315dd06bf53b45bb8944899d3 · postmain #53311857315 PENDING_UNQUALIFIED · date=2027-01-02 · M32-041 SCOPED_CLOSURE_CANDIDATE · 69/35 branche, 68/36 main qualifiées · M3.2 IN_PROGRESS_NOT_ACCEPTED (~45%).
 
 ## Interdictions actives — STOP
 Writer/R1–R9 NOT_PROVEN ; P4 STOP ; G2B NOT_ACCEPTED ; G2C NOT_AUTHORIZED ; G3 STOP_UNAVAILABLE ; PENDING_EXTERNAL_ATTESTATION(21/3/2), prospective NOT_STARTED ; R2 STOP, R3 partiel, D3c conception, D3b-4/5, D3b-5 STOP ; main/WAL/SHM, live SQLite WAL-index et ABA NOT_PROVEN ; #160 CLOSED completed (10 Fixed, preuve opérateur).
 STOP v6/v7, M:\Fabulaxiom, Greenfield, backups, IPC writer, 007, Hello, recovery.
 
 ## Prochaines opérations
-1. #597 postmain PASS. Vérifier #598 postmain #53287512218 sur main exact (75, deux marqueurs M32_039), puis #38 #8305220634.
-2. M32-039, étape 75, exiger chevauchement et quatre marqueurs M32_039 sur HEAD et postmain. Quatre volets incomplets. Aucun avis indépendant. D3c conception uniquement. Aucune autorisation Windows. M32-025/026/027/030/068/091 ouvertes. R5 global NON PROVEN. Aucune liaison Tauri. Aucun IPC writer. CSP et racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
+1. #598 postmain PASS. Vérifier #599 postmain #53311857315 sur main exact (75, quatre marqueurs M32_039), puis #38 #8309257675.
+2. M32-041 refus documentaire uniquement, G2D NOT_AUTHORIZED. Qualifier après CI et postmain. Quatre volets incomplets. Aucun avis indépendant. D3c conception uniquement. Aucune autorisation Windows. M32-025/026/027/030/068/091 ouvertes. R5 global NON PROVEN. Aucune liaison Tauri. Aucun IPC writer. CSP et racine partagée STOP. Grouper 2–3 exigences prouvées. M32-077 suspendue. M32-025/077/102 ouvertes ; #35/#215 DRAFT NON ADMISES. FUTURE_POSTMAIN_REQUIRED. Zéro test facultatif, aucun polling. 🚨 ACTION REQUISE DE TA PART en fin de réponse si intervention manuelle.
 3. PR DRAFT nouvelle CI Windows HEAD exacte, parent postmain PASS, diff/reviews/threads, Protect main ACTIVE strict bypass=[], guarded squash expected_head_sha après PASS, postmain indépendante et #38 ; PRODUCT_FIRST_PARALLEL_SAFETY.
 
 ## Documents d'autorité

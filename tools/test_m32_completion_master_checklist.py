@@ -3,6 +3,7 @@ from pathlib import Path
 import hashlib
 import re
 import unittest
+from m32_041_closure_contract import qualification_041
 from m32_038_closure_contract import qualification_038
 from m32_050_closure_contract import qualification, legacy_gate_valid
 from m32_007_closure_contract import qualification_007
@@ -78,7 +79,7 @@ class M32MasterChecklistContract(unittest.TestCase):
             with self.subTest(task=m.group(2)):
                 self.assertIn("**Preuve de clôture :**", entry)
                 self.assertIn("**Acquis", entry)
-                self.assertRegex(entry, r"2026-12-\d{2}" if m.group(2) in ("M32-050", "M32-007", "M32-101", "M32-066", "M32-065", "M32-063", "M32-055", "M32-057", "M32-056", "M32-062", "M32-080", "M32-082", "M32-081", "M32-059", "M32-061", "M32-053", "M32-079", "M32-060", "M32-058", "M32-083", "M32-054", "M32-086", "M32-078", "M32-092", "M32-093", "M32-064", "M32-015", "M32-019", "M32-017", "M32-014", "M32-020", "M32-016", "M32-018", "M32-013", "M32-012", "M32-011", "M32-010", "M32-084", "M32-024", "M32-029", "M32-023", "M32-028", "M32-052", "M32-021", "M32-009", "M32-022", "M32-038") else r"2026-11-\d{2}")
+                self.assertRegex(entry, r"2027-01-02" if m.group(2) == "M32-041" else r"2026-12-\d{2}" if m.group(2) in ("M32-050", "M32-007", "M32-101", "M32-066", "M32-065", "M32-063", "M32-055", "M32-057", "M32-056", "M32-062", "M32-080", "M32-082", "M32-081", "M32-059", "M32-061", "M32-053", "M32-079", "M32-060", "M32-058", "M32-083", "M32-054", "M32-086", "M32-078", "M32-092", "M32-093", "M32-064", "M32-015", "M32-019", "M32-017", "M32-014", "M32-020", "M32-016", "M32-018", "M32-013", "M32-012", "M32-011", "M32-010", "M32-084", "M32-024", "M32-029", "M32-023", "M32-028", "M32-052", "M32-021", "M32-009", "M32-022", "M32-038") else r"2026-11-\d{2}")
                 self.assertRegex(entry, r"[0-9a-f]{40}")
                 self.assertRegex(entry, r"#[0-9]{7,}")
 
@@ -292,7 +293,8 @@ EVENT_ROW_BOUNDS_PHASE = "M32_068_091_EVENT_ROW_BOUNDS_NEW_HEAD_CI_REQUIRED"
 OPEN_REVIEW_PHASE = "M32_OPEN_REVIEW_NEW_HEAD_CI_REQUIRED"
 LEASE_CONFLICT_PHASE = "M32_039_LEASE_CONFLICT_NEW_HEAD_CI_REQUIRED"
 OVERLAP_PHASE = "M32_039_OVERLAP_NEW_HEAD_CI_REQUIRED"
-REVIEW_PHASES = (R7_REVIEW_PHASE, RENDERER_PHASE, RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE)
+G2D_REVIEW_PHASE = "M32_041_SCOPED_CLOSURE_CANDIDATE_NEW_HEAD_CI_REQUIRED"
+REVIEW_PHASES = (R7_REVIEW_PHASE, RENDERER_PHASE, RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE)
 SAMPLE_INDEX_PHASES = (SAMPLE_INDEX_PHASE, PANEL_CANCEL_PHASE, *REVIEW_PHASES)
 READER_GENERATION_PHASES = (READER_GENERATION_PHASE, EVIDENCE_REVIEW_PHASE, CLOSE_REVIEW_PHASE, *SAMPLE_INDEX_PHASES)
 COMMAND_AUDIT_PHASES = (COMMAND_AUDIT_PHASE, STATIC_REUSE_PHASE, *READER_GENERATION_PHASES)
@@ -2689,6 +2691,11 @@ def guard_policy_decision(entry, checklist):
     proof = qualification_038(checklist)
     remaining = (8, 25, 26, 27, *range(30, 37), *range(39, 49), 67, 68, 77, 85,
                  *range(87, 92), *range(97, 101), 102, 103)
+    if entry.get("current_phase") == G2D_REVIEW_PHASE:
+        review = qualification_041(checklist)
+        if review is None or entry.get("m32_041_review") != review:
+            raise ValueError("STOP M32-041 missing refusal")
+        remaining = tuple(number for number in remaining if number != 41)
     if (proof is None or entry.get("m32_038_policy_qualification") != proof
             or entry.get("m32_573_failed_ci") != failed
             or failed["run"] not in entry.get("prior_failed_ci_runs", [])
@@ -2726,7 +2733,7 @@ def guard_policy_decision(entry, checklist):
             or any(report.name not in checklist.partition(f"- [ ] **M32-{n:03d}**")[2].partition("\n- [")[0]
                    for n in (25, 26, 30))):
         raise ValueError("STOP M32-025/026/030 evidence drift")
-    if entry.get("current_phase") in (RENDERER_PHASE, RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (RENDERER_PHASE, RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_renderer_samples(entry, checklist)
     parent = (573, post["sha"], post["run"], post["job"], qualified["job"], post["journal"])
     source = (qualified["head"], qualified["run"])
@@ -2802,7 +2809,7 @@ def guard_renderer_samples(entry, checklist):
               candidate["source"], "Aucun relevé mémoire admis")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 renderer scope")
-    if entry.get("current_phase") in (RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (RELEASE_PHASE, HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_release_wait(entry, checklist)
     parent = (574, post["sha"], post["run"], post["job"], observed["job"], post["journal"])
     source = (observed["head"], observed["run"])
@@ -2899,7 +2906,7 @@ def guard_release_wait(entry, checklist):
         block = checklist.partition(f"- [ ] **M32-{number}**")[2].partition("\n- [")[0]
         if not all(token in block for token in (*fields, "OPEN_NOT_ACCEPTED")):
             raise ValueError("STOP P3 release scope")
-    if entry.get("current_phase") in (HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (HISTORY_MANUAL_PHASE, BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_history_manual(entry, checklist)
     parent = (575, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -2968,7 +2975,7 @@ def guard_history_manual(entry, checklist):
               observed["sha"], "#52534461136 PENDING_UNQUALIFIED", "#8187678879")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 history and manual scope")
-    if entry.get("current_phase") in (BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (BOUNDED_UTF8_PHASE, LAST_SESSION_PHASE, R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_bounded_utf8(entry, checklist)
     parent = (576, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -3046,7 +3053,7 @@ def guard_bounded_utf8(entry, checklist):
               observed["sha"], "#52669826630 PENDING_UNQUALIFIED", "#8208448030")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 history and manual scope")
-    if entry.get("current_phase") in (LAST_SESSION_PHASE, R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (LAST_SESSION_PHASE, R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_last_session(entry, checklist)
     parent = (577, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -3125,7 +3132,7 @@ def guard_last_session(entry, checklist):
               observed["sha"], "#52715691501 PENDING_UNQUALIFIED", "#8215590787")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 history and manual scope")
-    if entry.get("current_phase") in (R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (R7_TARGETS_PHASE, CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_r7_targets(entry, checklist)
     parent = (578, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -3223,7 +3230,7 @@ def guard_r7_targets(entry, checklist):
               observed["sha"], "#52721490949 PENDING_UNQUALIFIED", "#8216491570")
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 history and manual scope")
-    if entry.get("current_phase") in (CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (CONNECT_AUDIT_PHASE, P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_connect_audit(entry, checklist)
     parent = (579, observed["sha"], observed["pending_run"], None, observed["job"], observed["journal"])
     source = (observed["head"], observed["run"])
@@ -3327,7 +3334,7 @@ def guard_connect_audit(entry, checklist):
               candidate["fixture_config"], candidate["vite_client_marker"])
     if not all(token in block for token in fields):
         raise ValueError("STOP M32-091 connect audit scope")
-    if entry.get("current_phase") in (P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (P2B_AFTER_581_PHASE, P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_p2b_after_581(entry, checklist, block)
     parent = (580, post580["sha"], post580["run"], post580["job"], observed["job"], post580["journal"])
     source = (observed["head"], observed["run"])
@@ -3454,7 +3461,7 @@ def guard_p2b_after_581(entry, checklist, audit_block):
     if not all(token in audit_block for token in markers + (
             observed["head"], observed["sha"], observed["checkout"], observed["tree"])):
         raise ValueError("STOP M32-091 pending postmain drift")
-    if entry.get("current_phase") in (P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (P2B_OUTCOME_PHASE, P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_p2b_outcome(entry, section, audit_block)
     markers += ("M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
                "G5 non signé", "PENDING_EXTERNAL_ATTESTATION(21/3/2)", "M32-022 QUALIFIED_SCOPED",
@@ -3501,7 +3508,7 @@ def guard_p2b_outcome(entry, section, audit_block):
                       "M32_091_CONNECT_AUDIT_119_PASS", "M32_091_CONTEXT_AND_CHILD_CLOSED_PASS")
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP P2b close scope or Chromium audit drift")
-    if entry.get("current_phase") in (P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (P2B_COMMIT_REPLY_PHASE, PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_p2b_commit_reply(entry, section, audit_block)
     markers = audit[4:] + ("#52920897447 PASS", "#52925546183 PENDING_UNQUALIFIED",
                "#163855665026", "#8247929970", "#163842639916", candidate["scope"],
@@ -3552,7 +3559,7 @@ def guard_p2b_commit_reply(entry, section, audit_block):
                       "M32_091_CONNECT_AUDIT_119_PASS", "M32_091_CONTEXT_AND_CHILD_CLOSED_PASS")
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP P2b commit reply scope or Chromium audit drift")
-    if entry.get("current_phase") in (PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (PASSIVE_READER_PHASE, IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_passive_reader(entry, section, audit_block)
     markers = audit[4:] + ("veto SQLite 531", "#52937968024 PENDING_UNQUALIFIED",
                "#163896753260", "#8249867127", "#163857523408", candidate["scope"],
@@ -3603,7 +3610,7 @@ def guard_passive_reader(entry, section, audit_block):
                       "M32_091_CONNECT_AUDIT_119_PASS", "M32_091_CONTEXT_AND_CHILD_CLOSED_PASS")
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP R4 passive reader scope or Chromium audit drift")
-    if entry.get("current_phase") in (IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (IDLE_CLOSE_PHASE, BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_idle_close(entry, section, audit_block)
     markers = audit[4:] + ("#52937968024 PASS", "veto SQLite 531", "#53012443920 PENDING_UNQUALIFIED",
                "#164145350359", "#8261624549", "#163899092064", candidate["scope"],
@@ -3658,7 +3665,7 @@ def guard_idle_close(entry, section, audit_block):
                       "M32_091_CONNECT_AUDIT_119_PASS", "M32_091_CONTEXT_AND_CHILD_CLOSED_PASS")
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP R4 idle close scope or Chromium audit drift")
-    if entry.get("current_phase") in (BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (BUSY_SUCCESSOR_PHASE, SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_busy_successor(entry, section, audit_block)
     markers = audit[4:] + ("#53012443920 PASS", "veto SQLite 531", "#53096989346 PENDING_UNQUALIFIED",
                "#164421101318", "#8274329931", "#164148261911", candidate["scope"],
@@ -3712,7 +3719,7 @@ def guard_busy_successor(entry, section, audit_block):
                       "M32_091_CONNECT_AUDIT_119_PASS", "M32_091_CONTEXT_AND_CHILD_CLOSED_PASS")
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP D3b-3 busy successor scope or Chromium audit drift")
-    if entry.get("current_phase") in (SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (SESSION_EVIDENCE_PHASE, ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_session_evidence(entry, section, audit_block)
     markers = audit[4:] + ("#53096989346 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", candidate["required_decision"], "#53098748037 PENDING_UNQUALIFIED",
                "#164426649846", "#8274606697", "#164422230226", candidate["scope"],
@@ -3768,7 +3775,7 @@ def guard_session_evidence(entry, section, audit_block):
                       "M32_091_CONNECT_AUDIT_119_PASS", "M32_091_CONTEXT_AND_CHILD_CLOSED_PASS")
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP R7/R9 session scope or Chromium audit drift")
-    if entry.get("current_phase") in (ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (ACTION_AUDIT_PHASE, READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_action_audit(entry, section, audit_block)
     markers = audit[4:] + ("#53098748037 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53115372798 PENDING_UNQUALIFIED",
                "#164478327786", "#8277342772", "#164428030967", candidate["scope"],
@@ -3822,7 +3829,7 @@ def guard_action_audit(entry, section, audit_block):
                       candidate["scope"], candidate["driver"], candidate["marker"])
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP P3 action scope or Chromium audit drift")
-    if entry.get("current_phase") in (READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (READER_RELEASE_PHASE, SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_reader_release(entry, section, audit_block)
     markers = audit[4:8] + (candidate["marker"],) + ("#53115372798 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53119016381 PENDING_UNQUALIFIED",
                "#164489799986", "#8277928852", "#164480043099", candidate["scope"],
@@ -3874,7 +3881,7 @@ def guard_reader_release(entry, section, audit_block):
                       "+371 nœuds et +70 écouteurs", "Aucun lien causal établi")
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP P3 reader release scope or Chromium audit drift")
-    if entry.get("current_phase") in (SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (SQLITE_SOURCE_PHASE, REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_sqlite_source(entry, section, audit_block)
     markers = audit[4:7] + (candidate["marker"], "P3a 11/11", "P3b 4/4", "#53119016381 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53133446978 PENDING_UNQUALIFIED",
                "#164534899024", "#8280218292", "#164492151326", candidate["scope"],
@@ -3930,7 +3937,7 @@ def guard_sqlite_source(entry, section, audit_block):
                       "M32_091_ACTION_IO_119_PASS", "−2297 et −6921 nœuds", "+371 dans les deux modes")
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP SQLite source scope or Chromium audit drift")
-    if entry.get("current_phase") in (REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (REFUSED_START_PHASE, WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_refused_start(entry, section, audit_block)
     markers = audit[4:8] + ("SQLite 3.53.2", "synchronous=FULL", "P3a 11/11", "P3b 4/4", "#53133446978 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53150830523 PENDING_UNQUALIFIED",
                "#164589398510", "#8283070586", "#164536437538", candidate["scope"],
@@ -3987,7 +3994,7 @@ def guard_refused_start(entry, section, audit_block):
                       "M32_091_ACTION_IO_119_PASS", "P3a 11/11", "P3b 4/4")
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP P2b refused start scope or Chromium audit drift")
-    if entry.get("current_phase") in (WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (WORKER_READY_PHASE, VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_worker_ready(entry, section, audit_block)
     markers = audit[4:] + ("SQLite 3.53.2", "synchronous=FULL", candidate["expected"], "#53150830523 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53154361666 PENDING_UNQUALIFIED",
                "#164600515716", "#8283644440", "#164591422733", candidate["scope"],
@@ -4045,7 +4052,7 @@ def guard_worker_ready(entry, section, audit_block):
                       "M32_091_ACTION_IO_119_PASS", "P3a 11/11", "P3b 4/4")
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP P2b worker ready scope or Chromium audit drift")
-    if entry.get("current_phase") in (VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (VITE_HTTP_CLOSE_PHASE, SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_vite_http_close(entry, section, audit_block)
     markers = audit[4:] + ("SQLite 3.53.2", "synchronous=FULL", candidate["expected"], "#53154361666 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53158361547 PENDING_UNQUALIFIED",
                "#164613011548", "#8284308723", "#164602801210", candidate["scope"],
@@ -4107,7 +4114,7 @@ def guard_vite_http_close(entry, section, audit_block):
                       "M32_091_ACTION_IO_119_PASS", "P3a 11/11", "P3b 4/4", candidate["driver"], candidate["child"], candidate["marker"], report.name)
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP Vite HTTP close scope or Chromium audit drift")
-    if entry.get("current_phase") in (SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (SERVER_RESOURCES_PHASE, EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_server_resources(entry, section, audit_block)
     markers = audit[4:10] + (candidate["marker"],)  + ("SQLite 3.53.2", "synchronous=FULL", candidate["expected"], "#53158361547 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53168580039 PENDING_UNQUALIFIED",
                "#164645204568", "#8285989764", "#164616108519", candidate["scope"],
@@ -4172,7 +4179,7 @@ def guard_server_resources(entry, section, audit_block):
                       "M32_091_ACTION_IO_119_PASS", "P3a 11/11", "P3b 4/4", candidate["driver"], candidate["child"], candidate["marker"], candidate["samples"], candidate["totals"], report.name)
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP server resource scope or Chromium audit drift")
-    if entry.get("current_phase") in (EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (EVENT_ROW_BOUNDS_PHASE, OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_event_row_bounds(entry, section, audit_block)
     markers = audit[4:10] + (candidate["marker"], candidate["samples"], candidate["totals"]) + ("SQLite 3.53.2", "synchronous=FULL", candidate["expected"], "#53168580039 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53202923528 PENDING_UNQUALIFIED",
                "#164753957656", "#8291453719", "#164647413364", candidate["scope"],
@@ -4241,7 +4248,7 @@ def guard_event_row_bounds(entry, section, audit_block):
                       "M32_091_ACTION_IO_119_PASS", "P3a 11/11", "P3b 4/4", candidate["driver"], candidate["child"], candidate["marker"], candidate["samples"], candidate["totals"], "8/8 sockets", "4411/4411 réponses", "0 interruption", report.name)
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP event row bounds scope or Chromium audit drift")
-    if entry.get("current_phase") in (OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (OPEN_REVIEW_PHASE, LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_open_review(entry, section, audit_block)
     markers = audit[4:10] + (candidate["marker"], "160 unités UTF-16", "4411/4411 réponses", candidate["samples"], candidate["totals"]) + ("SQLite 3.53.2", "synchronous=FULL", candidate["expected"], "#53202923528 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53206796586 PENDING_UNQUALIFIED",
                "#164766261162", "#8292069946", "#164755844722", candidate["scope"],
@@ -4349,7 +4356,7 @@ def guard_open_review(entry, section, audit_block):
                       "M32_091_ACTION_IO_119_PASS", "P3a 11/11", "P3b 4/4", candidate["driver"], candidate["child"], candidate["marker"], candidate["samples"], candidate["totals"], "8/8 sockets", "4411/4411 réponses", "0 interruption", report.name)
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP open review scope or Chromium audit drift")
-    if entry.get("current_phase") in (LEASE_CONFLICT_PHASE, OVERLAP_PHASE):
+    if entry.get("current_phase") in (LEASE_CONFLICT_PHASE, OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_lease_conflict(entry, section, audit_block)
     markers = audit[4:10] + (candidate["marker"], "160 unités UTF-16", "4411/4411 réponses", candidate["samples"], candidate["totals"]) + ("SQLite 3.53.2", "synchronous=FULL", candidate["expected"], "#53206796586 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53210806677 PENDING_UNQUALIFIED",
                "#164778971921", "#8292701914", "#164768764703", candidate["scope"],
@@ -4432,7 +4439,7 @@ def guard_lease_conflict(entry, section, audit_block):
                       "M32_091_ACTION_IO_119_PASS", "P3a 11/11", "P3b 4/4", candidate["driver"], candidate["child"], candidate["marker"], candidate["samples"], candidate["totals"], "8/8 sockets", "4411/4411 réponses", "0 interruption", report.name)
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP lease conflict scope or Chromium audit drift")
-    if entry.get("current_phase") == OVERLAP_PHASE:
+    if entry.get("current_phase") in (OVERLAP_PHASE, G2D_REVIEW_PHASE):
         return guard_overlap(entry, section, audit_block)
     markers = audit[4:10] + (candidate["marker"], "160 unités UTF-16", "4411/4411 réponses", candidate["samples"], candidate["totals"]) + ("SQLite 3.53.2", "synchronous=FULL", candidate["expected"], "#53210806677 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53274135831 PENDING_UNQUALIFIED",
                "#164981471062", "#8303044013", "#164781711773", candidate["scope"],
@@ -4520,6 +4527,8 @@ def guard_overlap(entry, section, audit_block):
                       "M32_091_ACTION_IO_119_PASS", "P3a 11/11", "P3b 4/4", candidate["driver"], candidate["child"], candidate["marker"], candidate["samples"], candidate["totals"], "8/8 sockets", "4411/4411 réponses", "0 interruption", report.name)
     if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
         raise ValueError("STOP overlap scope or Chromium audit drift")
+    if entry.get("current_phase") == G2D_REVIEW_PHASE:
+        return guard_g2d_review(entry, section, audit_block)
     markers = ("M32-039 ouverte", "code 32", "chevauchement") + audit[4:10] + (candidate["marker"], "160 unités UTF-16", "4411/4411 réponses", candidate["samples"], candidate["totals"]) + ("SQLite 3.53.2", "synchronous=FULL", candidate["expected"], "#53274135831 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53287512218 PENDING_UNQUALIFIED",
                "#165024223297", "#8305220634", "#164982816241", candidate["scope"],
                head["busy_case"], "checkpoint PASSIVE", "TransactionState::None", "trois fermetures explicites", "183 contrôles de passation",
@@ -4539,7 +4548,58 @@ def guard_overlap(entry, section, audit_block):
     return parent, (head["head"], head["run"]), markers
 
 
+def guard_g2d_review(entry, section, audit_block):
+    candidate = entry["m32_039_overlap_candidate"]
+    post = entry.get("m32_598_postmain_observation")
+    head = entry.get("m32_599_observation")
+    # Keep the complete CI records pinned, including the per-mode samples.
+    records = json.dumps([post, head], sort_keys=True, separators=(",", ":")).encode()
+    if (hashlib.sha256(records).hexdigest() != "52e9f7dd0c5289c708ef59ced13d174ebe47a81cc32b1d9ea1db68064a246599"
+            or entry.get("m32_041_review", {}).get("scope") != "G2D_DOCUMENTARY_REFUSAL_ONLY"):
+        raise ValueError("STOP G2-D records drift")
+    if (post["step_80_cases"] != entry["m32_041_review"]["cases"]
+            or set(head["step_80_cases"]) != set(post["step_80_cases"])
+            or set(head["lease_markers"]) != {candidate[k] for k in ("read_first", "write_first", "overlap", "released")}):
+        raise ValueError("STOP G2-D review and #599 attribution drift")
+    report = ROOT / candidate["report"]
+    shared = ("#53287947322 PASS", "#165025608166", head["head"])
+    fields = shared + (candidate["scope"], candidate["actor"], candidate["refusal"], candidate["shutdown"],
+                       report.name, candidate["unconfirmed"], candidate["expected"], post["fixture"], "SQLite 3.53.2",
+                       head["ram_case"], "FULL (2)", head["busy_case"], post["busy_fixture"],
+                       "RecoveryRequiredNotAuthorized", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "TransactionState::None",
+                       head["fixture"], head["case"], head["busy_fixture"], head["sha"], "#8309257675",
+                       "#53311857315 PENDING_UNQUALIFIED", "#165100602378")
+    audit = shared + (post["sha"], "#53287512218 PASS", "#165024223297",
+                      "M32_091_VITE_CLIENT_AUTOCONNECT_REMOVED_PASS",
+                      "M32_091_CONNECT_AUDIT_119_PASS", "M32_091_CONTEXT_AND_CHILD_CLOSED_PASS",
+                      "M32_091_ACTION_IO_119_PASS", "P3a 11/11", "P3b 4/4", candidate["driver"], candidate["child"], candidate["marker"], candidate["samples"], candidate["totals"], "8/8 sockets", "4411/4411 réponses", "0 interruption", report.name)
+    if not all(token in section for token in fields) or not all(token in audit_block for token in audit):
+        raise ValueError("STOP G2-D review scope or Chromium audit drift")
+    markers = ("M32-041 SCOPED_CLOSURE_CANDIDATE", "BLOCKED_BEFORE_OPEN", "G2D NOT_AUTHORIZED", "M32-039 ouverte", "code 32", "chevauchement") + audit[4:10] + (candidate["marker"], "160 unités UTF-16", "4411/4411 réponses", candidate["samples"], candidate["totals"]) + ("SQLite 3.53.2", "synchronous=FULL", candidate["expected"], "#53287512218 PASS", "SQLITE_BUSY", "WAIT_TIMEOUT", "WAIT_OBJECT_0", "RecoveryRequiredNotAuthorized", "#53311857315 PENDING_UNQUALIFIED",
+               "#165100602378", "#8309257675", "#165025608166", candidate["scope"],
+               head["busy_case"], "checkpoint PASSIVE", "TransactionState::None", "trois fermetures explicites", "183 contrôles de passation",
+               "M32-038 QUALIFIED_SCOPED", "APPROVED_POLICY_ONLY", "prospective NOT_STARTED",
+               "G5 non signé", "PENDING_EXTERNAL_ATTESTATION(21/3/2)", "M32-022 QUALIFIED_SCOPED",
+               "R5 global NON PROVEN", "M32-009 QUALIFIED_SCOPED", "R2 STOP avant SQLite",
+               "R1 global NON PROVEN", "M32-068 ouverte", "Aucune liaison Tauri", "Aucun IPC writer",
+               "M32-091 ouverte", "M32_SECURITY_PREFLIGHT_STOP", "M32_CSP_UNCONFIGURED",
+               "M32_NORMAL_APP_COHOSTED_IN_VITE_ROOT", "Aucune récupération", "Aucun lancement Tauri",
+               "M32-025 ouverte", "M32-026 et M32-030 ouvertes", "47 noms distincts",
+               "Aucune interruption interne attestée", "Aucun avis indépendant",
+               "Les quatre volets de M32-025 restent incomplets", "Aucune preuve de continuité du prédécesseur",
+               "Aucune conclusion de stabilité applicative", "M32_091_STATIC_WIN32_RESOURCE_SAMPLES",
+               "M32_091_P3_RENDERER_SAMPLES", "239/236/236", "24395776/25026560/25235456")
+    parent = (599, head["sha"], head["pending_run"], head["pending_job"],
+              head["job"], head["journal"])
+    return parent, (head["head"], head["run"]), markers
+
+
 def guard_dated_status(short, entry, leads, checklist):
+    if entry.get("current_phase") == G2D_REVIEW_PHASE:
+        review = qualification_041(checklist)
+        if (review is None or entry.get("m32_041_review") != review
+                or entry.get("m32_041_status") != "SCOPED_CLOSURE_CANDIDATE"):
+            raise ValueError("STOP M32-041 scope drift")
     if entry.get("current_phase") == OVERLAP_PHASE:
         lease = entry.get("m32_039_overlap_candidate")
         page = checklist.partition("- [ ] **M32-039**")[2].partition("\n- [")[0]
@@ -4657,7 +4717,7 @@ def guard_dated_status(short, entry, leads, checklist):
                                 if phase in WIRE_PHASES:
                                     counts = (67 if phase == REFUSAL_CANDIDATE_PHASE else 66, 66, 38)
                                     if phase in SAMPLE_PHASES:
-                                        counts = (68, 68, 36) if phase in REVIEW_PHASES else (67, 67, 37)
+                                        counts = (69, 68, 36) if phase == G2D_REVIEW_PHASE else (68, 68, 36) if phase in REVIEW_PHASES else (67, 67, 37)
                     elif phase == LIFETIME_PHASE:
                         counts = (63, 61, 43)
                     elif phase == "M32_024_029_SCOPED_CLOSURE_CANDIDATES_NEW_HEAD_CI_REQUIRED":
@@ -6398,7 +6458,7 @@ class M32DatedStatusTruth(unittest.TestCase):
         sha,run,closed=guard_dated_status(self.short,self.entry,self.leads,self.checklist)
         self.assertRegex(sha,r"^[0-9a-f]{40}$")
         self.assertGreater(run,0)
-        self.assertEqual(closed,21 + int(qualification_038(self.checklist) is not None) + int(qualification(self.checklist) is not None) + int(qualification_007(self.checklist) is not None) + int(qualification_101(self.checklist) is not None) + int(qualification_066(self.checklist) is not None) + int(qualification_065(self.checklist) is not None) + int(qualification_063(self.checklist) is not None) + int(qualification_055(self.checklist) is not None) + int(qualification_057(self.checklist) is not None) + int(qualification_056(self.checklist) is not None) + int(qualification_062(self.checklist) is not None) + int(qualification_080(self.checklist) is not None) + int(qualification_082(self.checklist) is not None) + int(qualification_081(self.checklist) is not None) + int(qualification_059(self.checklist) is not None) + int(qualification_061(self.checklist) is not None) + int(qualification_053(self.checklist) is not None) + int(qualification_052(self.checklist) is not None) + int(qualification_079(self.checklist) is not None) + int(qualification_060(self.checklist) is not None) + int(qualification_058(self.checklist) is not None) + int(qualification_083(self.checklist) is not None) + int(qualification_054(self.checklist) is not None) + int(qualification_086(self.checklist) is not None) + int(qualification_078(self.checklist) is not None) + sum(qualification_security(self.checklist, task) is not None for task in ("M32-092", "M32-093")) + int(qualification_064(self.checklist) is not None) + int(qualification_015(self.checklist) is not None) + int(qualification_019(self.checklist) is not None) + int(qualification_017(self.checklist) is not None) + int(qualification_014(self.checklist) is not None) + int(qualification_020(self.checklist) is not None) + int(qualification_016(self.checklist) is not None) + int(qualification_018(self.checklist) is not None) + int(qualification_013(self.checklist) is not None) + int(qualification_012(self.checklist) is not None) + int(qualification_011(self.checklist) is not None)
+        self.assertEqual(closed,21 + int(qualification_041(self.checklist) is not None) + int(qualification_038(self.checklist) is not None) + int(qualification(self.checklist) is not None) + int(qualification_007(self.checklist) is not None) + int(qualification_101(self.checklist) is not None) + int(qualification_066(self.checklist) is not None) + int(qualification_065(self.checklist) is not None) + int(qualification_063(self.checklist) is not None) + int(qualification_055(self.checklist) is not None) + int(qualification_057(self.checklist) is not None) + int(qualification_056(self.checklist) is not None) + int(qualification_062(self.checklist) is not None) + int(qualification_080(self.checklist) is not None) + int(qualification_082(self.checklist) is not None) + int(qualification_081(self.checklist) is not None) + int(qualification_059(self.checklist) is not None) + int(qualification_061(self.checklist) is not None) + int(qualification_053(self.checklist) is not None) + int(qualification_052(self.checklist) is not None) + int(qualification_079(self.checklist) is not None) + int(qualification_060(self.checklist) is not None) + int(qualification_058(self.checklist) is not None) + int(qualification_083(self.checklist) is not None) + int(qualification_054(self.checklist) is not None) + int(qualification_086(self.checklist) is not None) + int(qualification_078(self.checklist) is not None) + sum(qualification_security(self.checklist, task) is not None for task in ("M32-092", "M32-093")) + int(qualification_064(self.checklist) is not None) + int(qualification_015(self.checklist) is not None) + int(qualification_019(self.checklist) is not None) + int(qualification_017(self.checklist) is not None) + int(qualification_014(self.checklist) is not None) + int(qualification_020(self.checklist) is not None) + int(qualification_016(self.checklist) is not None) + int(qualification_018(self.checklist) is not None) + int(qualification_013(self.checklist) is not None) + int(qualification_012(self.checklist) is not None) + int(qualification_011(self.checklist) is not None)
                          + sum(qualification_windows(self.checklist, task) is not None for task in ("M32-009", "M32-010", "M32-021", "M32-022", "M32-084"))
                          + sum(qualification_refusals(self.checklist, task) is not None for task in ("M32-024", "M32-029"))
                          + sum(qualification_lifetime(self.checklist, task) is not None for task in ("M32-023", "M32-028")))

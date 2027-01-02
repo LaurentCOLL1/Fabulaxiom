@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import re
 import unittest
+from m32_041_closure_contract import qualification_041
 from m32_038_closure_contract import qualification_038
 from m32_050_closure_contract import qualification, legacy_gate_valid, forged_checked
 from m32_007_closure_contract import qualification_007
@@ -177,6 +178,9 @@ if observed is not None:
 observed = qualification_038(CHECK, MATRIX)
 if observed is not None:
     WINDOWS_PROOFS["M32-038"] = observed
+observed = qualification_041(CHECK, MATRIX)
+if observed is not None:
+    WINDOWS_PROOFS["M32-041"] = observed
 SCOPED_CLOSED_IDS = SCOPED_CLOSED_IDS | frozenset(WINDOWS_PROOFS)
 M32_018_PROOF = qualification_018(CHECK, MATRIX)
 if M32_018_PROOF is not None:
@@ -241,6 +245,15 @@ class TraceabilityAndScope(unittest.TestCase):
                     self.assertIs(M32_063_PROOF["duplicate_refusal_only"], True)
                     for key in ("distributed_replay_proven", "native_writer_proven", "runtime_admission", "operator_acceptance"):
                         self.assertIs(M32_063_PROOF[key], False)
+                elif n == 41 and "M32-041" in WINDOWS_PROOFS:
+                    review = WINDOWS_PROOFS["M32-041"]
+                    self.assertEqual(index["M32-041"]["status"], "CLOSED_SCOPED")
+                    self.assertEqual(review["decision"], "BLOCKED_BEFORE_OPEN")
+                    self.assertEqual(review["writer_absence"], "NOT_PROVEN")
+                    self.assertEqual(review["g2d"], "NOT_AUTHORIZED")
+                    for key in ("windows_authorized", "source_opened", "backup_created",
+                                "runtime_admission", "writer_admission", "operator_acceptance"):
+                        self.assertIs(review[key], False)
                 elif n == 38 and "M32-038" in WINDOWS_PROOFS:
                     decision = WINDOWS_PROOFS["M32-038"]
                     self.assertEqual(index["M32-038"]["status"], "CLOSED_SCOPED")
