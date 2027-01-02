@@ -1,4 +1,5 @@
 """Offline handoff policy checks; not a live GitHub or operator authorization."""
+import hashlib
 import json
 import re
 import unittest
@@ -72,6 +73,46 @@ class HandoffContractTests(unittest.TestCase):
         self.assertEqual(self.data['governance']['tauri_runtime'], 'NOT_TESTED')
         self.assertIn('STOP_STAGE: WEBVIEW2_PARENTAGE', self.doc)
         self.assertIn('STOP_PROCESS_NAMES', self.doc)
+
+        # M32-008 verifies published source only. Never invoke PowerShell.
+        review = self.data["m32_20270102_008_after_pr601_postmain_pass"]["m32_008_review"]
+        self.assertEqual(review["status"], "OPEN_NOT_ACCEPTED")
+        self.assertEqual(review["operator_request"], "NO_OPERATOR_REQUEST")
+        self.assertIs(review["operator_authorized"], False)
+        self.assertEqual(review["notice_required_before_consent"], [
+            "exact_script", "purpose_and_scope", "disk", "logs", "uac", "network",
+            "duration_with_unit", "interaction", "stop_conditions",
+        ])
+        report = (ROOT / "docs/qualification/M3_2_M32_008_OPERATOR_NOTICE_20270102.md").read_text(
+            encoding="utf-8")
+        self.assertIn("OPEN_NOT_ACCEPTED", report)
+        self.assertIn("NO_OPERATOR_REQUEST", report)
+        expected = (
+            ("G2-B0", 6393215331, "93eba0ae4801e5a0a73121fef305dc9212e52761",
+             "docs/qualification/M3_2_G2B0_METADATA_ONLY_OPERATOR_REVIEW_20261024.md",
+             "38342862bb3d3716203ab128da15c7ff9e44d22813a11ab06a52d60c2ddd0426",
+             "9a9aed1f32e7e62ca8e9123f96ec3bd8c2e63ef9de70f5d313d7de8114220703"),
+            ("G2-B1", 6395247470, "a33600120f78f20477f4680737e87cb9fabf818b",
+             "docs/qualification/M3_2_G2B1_ACTIVATION_SELECTOR_REVIEW_20261025.md",
+             "bb559284cf025575f8b6861974db83e65c2a12c59175b5b1c8b61b26ca6ce457",
+             "bdda7d1693370b2b6b8bd051c11b91df77409af8173b5eaba81f91434a334c2a"),
+        )
+        self.assertEqual(len(review["history"]), len(expected))
+        for record, (operation, comment, commit, path, notice_hash, digest) in zip(review["history"], expected):
+            with self.subTest(operation=operation):
+                self.assertEqual(record, {
+                    "operation": operation, "issue38_comment": comment, "source_commit": commit,
+                    "source": path, "notice_sha256_lf": notice_hash, "block_sha256_lf": digest,
+                    "scope": "OBSERVED_PARTIAL_ONLY",
+                    "consent": "CONSUMED", "advance_duration": "NOT_EVIDENCED",
+                })
+                source = (ROOT / path).read_text(encoding="utf-8")
+                self.assertEqual(hashlib.sha256(source.encode("utf-8")).hexdigest(), notice_hash)
+                blocks = re.findall(r"^```powershell\n(.*?)^```$", source, re.MULTILINE | re.DOTALL)
+                self.assertEqual(len(blocks), 1)
+                self.assertEqual(hashlib.sha256(blocks[0].encode("utf-8")).hexdigest(), digest)
+                for token in (operation, f"issuecomment-{comment}", f"{commit}/{path}", digest):
+                    self.assertIn(token, report)
 
     def test_11_new_candidate_stays_unexecuted_and_separate(self):
         c = self.data["g2a"]["future_candidate"]
